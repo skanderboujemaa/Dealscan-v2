@@ -1,0 +1,1563 @@
+{
+  "schema_version": "1.0",
+  "country": "CA",
+  "created": "2026-12-10",
+  "import_mode": "staging_only",
+  "policies": [
+    {
+      "id": "DPL-CA-WALMART",
+      "merchant": "Walmart",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [
+        "store"
+      ],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Reçu Walmart"
+      ],
+      "exclusions": [
+        "Liquidation"
+      ],
+      "claim": "Magasin Walmart",
+      "source_urls": [
+        "https://www.walmart.ca/fr/help/article/politique-de-prix/f748be9369fd474ca5a1e153c6a1a8a3"
+      ],
+      "notes": "Achats web et catégories alimentaires non précisés.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-IKEA",
+      "merchant": "IKEA",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Même numéro article",
+        "Preuve achat",
+        "Critères promotionnels respectés",
+        "Promotion encore active"
+      ],
+      "exclusions": [
+        "Services",
+        "Aliments",
+        "Tel-quel",
+        "Comptoirs et panneaux sur mesure",
+        "Cumul de rabais",
+        "Offres limitées selon leurs conditions"
+      ],
+      "claim": "Magasin initial ou chat/téléphone pour achat web",
+      "source_urls": [
+        "https://www.ikea.com/ca/fr/customer-service/knowledge/articles/cgbc0842-8g98-4dgg-bgd4-e124fb058274.html"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": false,
+      "refund_method": "Paiement initial; carte cadeau IKEA vers crédit magasin"
+    },
+    {
+      "id": "DPL-CA-DECATHLON",
+      "merchant": "Decathlon",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Un seul ajustement",
+        "Prix encore actif",
+        "Preuve achat"
+      ],
+      "exclusions": [
+        "Decathlon Pro"
+      ],
+      "claim": "Magasin pour achat magasin; formulaire pour achat web",
+      "source_urls": [
+        "https://www.decathlon.ca/en/lp/i/price-adjustment-policy"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial",
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-HOMEDEPOT",
+      "merchant": "Home Depot",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Prix local ou web Home Depot",
+        "Preuve achat et nouveau prix",
+        "Gros électroménagers seulement: laveuses, sécheuses, tours, réfrigérateurs/congélateurs >12 pi³, cuisinières, fours et surfaces encastrés, lave-vaisselle encastrés, centres boissons/vin encastrés, micro-ondes à hotte intégrée, hottes"
+      ],
+      "exclusions": [
+        "Liquidation",
+        "Boîte ouverte",
+        "Exposition",
+        "Endommagé",
+        "Tiers",
+        "Prix commerciaux",
+        "Services et livraison"
+      ],
+      "claim": "Comptoir services ou chat/téléphone pour web",
+      "source_urls": [
+        "https://www.homedepot.ca/fr/accueil/service-a-la-clientele/garantie-de-prix-de-home-depot.html"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial; carte cadeau vers crédit magasin"
+    },
+    {
+      "id": "DPL-CA-BESTBUY",
+      "merchant": "Best Buy",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": true,
+      "conditions": [
+        "Même produit",
+        "Reçu",
+        "Concurrent autorisé canadien",
+        "Prix disponible dans la province",
+        "Vendu et expédié par Best Buy"
+      ],
+      "exclusions": [
+        "Marketplace",
+        "Best Buy Affaires",
+        "Liquidation",
+        "Boîte ouverte",
+        "Reconditionné",
+        "Coupons",
+        "Offres membres et événements spéciaux selon conditions"
+      ],
+      "claim": "Service clientèle avec preuve prix et reçu",
+      "source_urls": [
+        "https://www.bestbuy.ca/en-ca/help/paying-and-purchasing/low-price-guarantee",
+        "https://www.bestbuy.ca/en-ca/help/policies-and-terms-and-conditions/online-policies"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "member_days": 60
+    },
+    {
+      "id": "DPL-CA-APPLE",
+      "merchant": "Apple",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "receipt_of_goods",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Produit Apple acheté directement",
+        "Baisse officielle"
+      ],
+      "exclusions": [
+        "Réductions temporaires et événements spéciaux"
+      ],
+      "claim": "Apple Store ou assistance Apple",
+      "source_urls": [
+        "https://price.apple.com/ca",
+        "https://www.apple.com/ca/shop/help/policies",
+        "https://www.apple.com/legal/sales-support/sales-policies/retail_ca.html"
+      ],
+      "notes": "Sources officielles divergent 14/15 jours; jour 15 et délai de demande à valider selon canal.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-TOYSRUS",
+      "merchant": "Toys R Us",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Reçu original",
+        "Baisse propre prix"
+      ],
+      "exclusions": [
+        "Certaines offres spéciales, dont Black Friday et Boxing Day"
+      ],
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://www.toysrus.ca/faq/policy"
+      ],
+      "notes": "Page complète inaccessible; extrait officiel confirme 30 jours propre prix. Concurrent et canaux à vérifier.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-GAP",
+      "merchant": "Gap",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "order",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Ajustement unique"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle web",
+      "source_urls": [
+        "https://www.gapcanada.ca/customerService/info.do?cid=40959"
+      ],
+      "notes": "Exclusions promotionnelles et canal magasin à compléter.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-OLDNAVY",
+      "merchant": "Old Navy",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "order",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Ajustement unique"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle web",
+      "source_urls": [
+        "https://oldnavy.gapcanada.ca/customerService/info.do?cid=3317&locale=fr_CA"
+      ],
+      "notes": "Exclusions promotionnelles et canal magasin à compléter.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-BANANAREPUBLIC",
+      "merchant": "Banana Republic",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "order",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Ajustement unique"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle web",
+      "source_urls": [
+        "https://bananarepublic.gapcanada.ca/customerService/info.do?cid=40960&locale=fr_CA"
+      ],
+      "notes": "Exclusions promotionnelles et canal magasin à compléter.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-ATHLETA",
+      "merchant": "Athleta",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "order",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Ajustement unique"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle web",
+      "source_urls": [
+        "https://athleta.gapcanada.ca/customerService/info.do?cid=1180466"
+      ],
+      "notes": "Exclusions promotionnelles et canal magasin à compléter.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-ROOTS",
+      "merchant": "Roots",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 7,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat initial plein tarif",
+        "Ajustement unique"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://help.roots.com/en_ca/exchange-and-return-policy-BkO_HVEHq"
+      ],
+      "notes": "Canaux et exclusions supplémentaires à préciser.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-STRUCTUBE",
+      "merchant": "Structube",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Reçu original"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://www.structube.com/faq",
+        "https://www.structube.com/fr_ca/retours-et-echanges"
+      ],
+      "notes": "FAQ indique livraison/retrait; conditions retours indiquent achat. Date achat conservatrice, validation manuelle pour extension.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-MEMORYEXPRESS",
+      "merchant": "Memory Express",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 15,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [],
+      "exclusions": [
+        "DRAM",
+        "SSD",
+        "HDD (exclusion temporaire)"
+      ],
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://www.memoryexpress.com/Policies/PriceProtection.print.aspx"
+      ],
+      "notes": "Canaux et autres exclusions à compléter.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-SPORTCHEK",
+      "merchant": "Sport Chek",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 15,
+      "start": "purchase",
+      "channels": [
+        "store"
+      ],
+      "own_price": true,
+      "competitor_price": true,
+      "conditions": [
+        "Reçu original",
+        "Preuve prix",
+        "Même marque modèle taille couleur",
+        "Disponible immédiatement",
+        "Détaillant canadien autorisé"
+      ],
+      "exclusions": [
+        "Offres web",
+        "Démonstration",
+        "Tiers",
+        "Erreurs",
+        "Coupons",
+        "Lots",
+        "Offres limitées",
+        "Événements spéciaux",
+        "Liquidation"
+      ],
+      "claim": "En magasin",
+      "source_urls": [
+        "https://www.sportchek.ca/en/customer-service/policies.html"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-LEONS",
+      "merchant": "Leon’s",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "delivery_or_pickup",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": true,
+      "conditions": [
+        "Même marque et modèle",
+        "Prix annoncé actif",
+        "Détaillant canadien autorisé"
+      ],
+      "exclusions": [
+        "Tel-quel",
+        "Quantité ou durée limitée",
+        "Discontinué",
+        "Exclusivité",
+        "Points",
+        "Prix professionnels",
+        "Prix membres",
+        "Hors stock",
+        "Coupons",
+        "Enchères",
+        "Détaillant web uniquement",
+        "Offre web uniquement",
+        "Faillite"
+      ],
+      "claim": "Service clientèle avec preuve",
+      "source_urls": [
+        "https://www.leons.ca/pages/price-guarantee",
+        "https://www.leons.ca/pages/terms-and-conditions"
+      ],
+      "notes": "Canaux à préciser.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-THEBRICK",
+      "merchant": "The Brick",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "delivery_or_pickup",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": true,
+      "conditions": [
+        "Même marque et modèle",
+        "Prix annoncé actif"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://csr.thebrick.com/pages/help-centre"
+      ],
+      "notes": "Exclusions et règles particulières électroménager à compléter.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-VISIONSELECTRONICS",
+      "merchant": "Visions Electronics",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": null,
+      "channels": [],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Membre admissible: 60 jours"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://www.visions.ca/pricing-policies/lowest-price-guarantee"
+      ],
+      "notes": "Détail des conditions et date de départ à confirmer.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "member_days": 60
+    },
+    {
+      "id": "DPL-CA-COSTCOCA",
+      "merchant": "Costco.ca",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "order",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat Costco.ca",
+        "Baisse sur Costco.ca dans les 30 jours"
+      ],
+      "exclusions": null,
+      "claim": "Formulaire ajustement Costco.ca",
+      "source_urls": [
+        "https://costco-ca-en--tst3.custhelp.com/app/answers/answer_view/a_id/1017251"
+      ],
+      "notes": "Source assistance sur sous-domaine de test apparent; URL publique de production et exclusions à confirmer. Entrepôts non couverts.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-UNIQLO",
+      "merchant": "Uniqlo",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Un seul ajustement",
+        "Reçu et moyen de paiement originaux",
+        "Offres application réservées aux membres concernés"
+      ],
+      "exclusions": [
+        "Achats en ligne"
+      ],
+      "claim": "Tout magasin Uniqlo Canada",
+      "source_urls": [
+        "https://faq-ca.uniqlo.com/articles/fr/Knowledge/Est-ce-que-Uniqlo-Canada-offre-des-ajustements-de-prix"
+      ],
+      "notes": "En vigueur depuis le 19 novembre 2026; article non requis.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-AMERICANEAGLE",
+      "merchant": "American Eagle",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online",
+        "app"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat initial au plein tarif",
+        "Un ajustement par article",
+        "Preuve originale"
+      ],
+      "exclusions": [
+        "Articles initialement remisés",
+        "Coupons et promotions sauf récompenses Real Rewards"
+      ],
+      "claim": "Magasin AEO ou service client",
+      "source_urls": [
+        "https://www.ae.com/CA/EN/content/help/price-adjustment-policy"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-AERIE",
+      "merchant": "Aerie",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online",
+        "app"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat initial au plein tarif",
+        "Un ajustement par article",
+        "Preuve originale"
+      ],
+      "exclusions": [
+        "Articles initialement remisés",
+        "Coupons et promotions sauf récompenses Real Rewards"
+      ],
+      "claim": "Magasin AEO ou service client",
+      "source_urls": [
+        "https://www.ae.com/CA/EN/content/help/price-adjustment-policy"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-OFFLINE",
+      "merchant": "OFFLINE by Aerie",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online",
+        "app"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat initial au plein tarif",
+        "Un ajustement par article",
+        "Preuve originale"
+      ],
+      "exclusions": [
+        "Articles initialement remisés",
+        "Coupons et promotions sauf récompenses Real Rewards"
+      ],
+      "claim": "Magasin AEO ou service client",
+      "source_urls": [
+        "https://www.ae.com/CA/EN/content/help/price-adjustment-policy"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-CARTERS",
+      "merchant": "Carter’s",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Prix du même canal",
+        "Magasin: reçu original, ajustement unique",
+        "Internet: un ajustement par commande, produit disponible pour expédition"
+      ],
+      "exclusions": [],
+      "claim": "Magasin ou téléphone 1-844-557-2120 pour Internet",
+      "source_urls": [
+        "https://www.cartersoshkosh.ca/en_CA/cs-returns.html"
+      ],
+      "notes": "Ajustement Internet au niveau de la commande; exclusions additionnelles non précisées.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Carte initiale pour paiements concernés"
+    },
+    {
+      "id": "DPL-CA-OSHKOSH",
+      "merchant": "OshKosh",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Prix du même canal",
+        "Magasin: reçu original, ajustement unique",
+        "Internet: un ajustement par commande, produit disponible pour expédition"
+      ],
+      "exclusions": [],
+      "claim": "Magasin ou téléphone 1-844-557-2120 pour Internet",
+      "source_urls": [
+        "https://www.cartersoshkosh.ca/en_CA/cs-returns.html"
+      ],
+      "notes": "Ajustement Internet au niveau de la commande; exclusions additionnelles non précisées.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Carte initiale pour paiements concernés"
+    },
+    {
+      "id": "DPL-CA-REITMANS",
+      "merchant": "Reitmans",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 10,
+      "start": "purchase",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Prix encore actif",
+        "Magasin: preuve originale ou reçu cadeau et étiquette attachée",
+        "Internet: ajustement unique"
+      ],
+      "exclusions": [
+        "Vente finale",
+        "Coupon ou code promotionnel initial",
+        "Vente flash",
+        "Promotion des fêtes",
+        "Grand événement commercial",
+        "Promotion limitée à 48 h ou moins"
+      ],
+      "claim": "Magasin pour achat magasin; service client pour Internet",
+      "source_urls": [
+        "https://www.reitmans.com/pages/returns-exchanges-refunds"
+      ],
+      "notes": "Délai magasin non explicitement confirmé; traiter manuellement. Date de commande comme départ en ligne.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-RWCO",
+      "merchant": "RW&CO",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 10,
+      "start": "purchase",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Prix encore actif",
+        "Magasin: preuve originale ou reçu cadeau et étiquette attachée",
+        "Internet: ajustement unique"
+      ],
+      "exclusions": [
+        "Vente finale",
+        "Coupon ou code promotionnel initial",
+        "Vente flash",
+        "Promotion des fêtes",
+        "Grand événement commercial",
+        "Promotion limitée à 48 h ou moins"
+      ],
+      "claim": "Magasin pour achat magasin; service client pour Internet",
+      "source_urls": [
+        "https://www.rw-co.com/pages/returns-exchanges-refunds"
+      ],
+      "notes": "Délai magasin non explicitement confirmé; traiter manuellement. Date de commande comme départ en ligne.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-PENNINGTONS",
+      "merchant": "Penningtons",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 10,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Prix encore actif",
+        "Magasin: preuve originale ou reçu cadeau et étiquette attachée",
+        "Internet: contacter service client"
+      ],
+      "exclusions": [
+        "Vente finale",
+        "Coupon ou code promotionnel initial",
+        "Vente flash",
+        "Promotion des fêtes",
+        "Grand événement commercial",
+        "Promotion limitée à 48 h ou moins"
+      ],
+      "claim": "Magasin pour achat magasin; service client pour Internet",
+      "source_urls": [
+        "https://www.penningtons.com/pages/returns-exchanges-refunds"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-SHOPSANTE",
+      "merchant": "Shop Santé",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 10,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Reçu original",
+        "Prix réduit toujours actif"
+      ],
+      "exclusions": [
+        "Achat initial en promotion",
+        "Cumul de promotions"
+      ],
+      "claim": "Contacter enseigne; canal à confirmer",
+      "source_urls": [
+        "https://shopsante.ca/policies/terms-of-service"
+      ],
+      "notes": "Canaux et mode de remboursement non précisés; exceptions événementielles à vérifier.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-STAPLES",
+      "merchant": "Staples / Bureau en Gros",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "receipt_of_goods",
+      "channels": [],
+      "own_price": null,
+      "competitor_price": true,
+      "conditions": [
+        "Prix admissible vérifiable",
+        "Électronique : 14 jours"
+      ],
+      "exclusions": [
+        "Liquidation",
+        "Quantités limitées",
+        "Fermeture",
+        "Événements spéciaux"
+      ],
+      "claim": null,
+      "source_urls": [
+        "https://help.staples.ca/hc/en-us/articles/360026191891-Price-match-information-and-policies"
+      ],
+      "notes": "Extrait officiel indexé seulement; ouverture intégrale impossible. Confirmer portée propre prix, canaux et procédure avant activation.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "electronics_days": 14
+    },
+    {
+      "id": "DPL-CA-SAIL",
+      "merchant": "SAIL",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": true,
+      "conditions": [
+        "Reçu original",
+        "Prix réduit encore actif",
+        "Produit identique et disponible",
+        "Preuve du prix concurrent canadien",
+        "Prix avant taxes"
+      ],
+      "exclusions": [
+        "Liquidation",
+        "Fermeture",
+        "Occasion",
+        "Démonstration",
+        "Amazon et eBay",
+        "Grossistes",
+        "Cartes cadeaux",
+        "Atelier",
+        "Événements de vente",
+        "Cumul promotionnel"
+      ],
+      "claim": "Comptoir service clientèle ou courriel service client pour commandes web",
+      "source_urls": [
+        "https://www.sail.ca/en-ca/pages/price-policy"
+      ],
+      "notes": "Toute demande soumise à approbation; détails additionnels des événements à vérifier.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-JACKJONES",
+      "merchant": "Jack & Jones",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat au prix régulier",
+        "Un ajustement"
+      ],
+      "exclusions": [
+        "Articles déjà soldés"
+      ],
+      "claim": null,
+      "source_urls": [
+        "https://www.jack-jones.ca/en-ca/content/faq"
+      ],
+      "notes": "FAQ web; canal magasin et procédure à confirmer.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-UNITEDSPORT",
+      "merchant": "United Sport & Cycle",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store"
+      ],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Reçu",
+        "Achat plein tarif"
+      ],
+      "exclusions": [
+        "Promotions générales magasin",
+        "Crédits accessoires",
+        "Liquidation",
+        "Articles saisonniers ou événementiels limités"
+      ],
+      "claim": "Présenter le reçu",
+      "source_urls": [
+        "https://unitedsport.ca/pages/purchasing-and-ordering"
+      ],
+      "notes": "Canal web et application post-achat de la garantie concurrent non établis.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Carte-cadeau United Sport & Cycle"
+    },
+    {
+      "id": "DPL-CA-LEGRENIER",
+      "merchant": "Le Grenier",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Facture",
+        "Achat au prix régulier"
+      ],
+      "exclusions": [
+        "Achats en promotion",
+        "Rabais",
+        "Coupons",
+        "Black Friday",
+        "Cyber Monday",
+        "Boxing Day",
+        "Événements spéciaux",
+        "Ventes VIP"
+      ],
+      "claim": "Demande avec facture",
+      "source_urls": [
+        "https://www.legrenier.ca/en/policies/terms-of-service"
+      ],
+      "notes": "Canaux précis et mode de remboursement à confirmer.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-BUFFALOJEANS",
+      "merchant": "Buffalo Jeans",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Achat plein tarif",
+        "Un ajustement",
+        "Numéro de commande et référence article",
+        "Date ou nom de promotion"
+      ],
+      "exclusions": [
+        "Achats soldés",
+        "Promotions initiales",
+        "Liquidation",
+        "Cartes cadeaux"
+      ],
+      "claim": "Courriel service@buffalojeans.ca, objet Price Adjustment Order BDB…",
+      "source_urls": [
+        "https://www.buffalojeans.ca/pages/shipping-returns"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial",
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-DUEWEST",
+      "merchant": "Due West",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Même modèle, taille et couleur disponibles",
+        "Un ajustement par commande",
+        "Achat initial soldé : 10 jours"
+      ],
+      "exclusions": [],
+      "claim": null,
+      "source_urls": [
+        "https://duewest.ca/pages/frequently-asked-questions"
+      ],
+      "notes": "Délai exprimé par rapport à la date de la nouvelle promotion; délai de dépôt, canaux et remboursement non précisés.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "sale_purchase_days": 10,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-LITTLECANADIAN",
+      "merchant": "Little Canadian",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Reçu original en magasin pour remboursement sur paiement initial"
+      ],
+      "exclusions": [
+        "Black Friday",
+        "Boxing Day",
+        "Cyber Monday",
+        "Certaines ventes désignées"
+      ],
+      "claim": "Présenter reçu en magasin; contacter service client pour web",
+      "source_urls": [
+        "https://littlecanadian.ca/pages/lowest-price-gurantee"
+      ],
+      "notes": "Portée concurrent après achat et procédure web à confirmer; enseigne conserve droit de refuser certaines ventes.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial ou carte-cadeau"
+    },
+    {
+      "id": "DPL-CA-LONDONDRUGS",
+      "merchant": "London Drugs",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": null,
+      "competitor_price": true,
+      "conditions": [
+        "Produit identique et disponible immédiatement",
+        "Concurrent canadien autorisé, vendu et expédié au Canada",
+        "Prix CAD ajusté pour frais et taxes",
+        "Un par client, article et jour"
+      ],
+      "exclusions": [
+        "Ordonnances",
+        "Laboratoire photo",
+        "Cartes-cadeaux",
+        "Tabac",
+        "Assurances",
+        "Marketplace et tiers",
+        "Liquidations et quantités limitées",
+        "Erreurs de prix",
+        "Produits ouverts, exposition, retournés, usagés ou reconditionnés",
+        "Offres spéciales potentiellement exclues"
+      ],
+      "claim": "Magasin recommandé ou service clientèle en ligne",
+      "source_urls": [
+        "https://www.londondrugs.com/our-guarantee"
+      ],
+      "notes": "Baisse du propre prix, canaux d’achat distincts et mode de remboursement non explicitement précisés; validation manuelle.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    },
+    {
+      "id": "DPL-CA-LINENCHEST",
+      "merchant": "Linen Chest",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": true,
+      "conditions": [
+        "Même SKU",
+        "Prix encore actif",
+        "Reçu et paiement initial",
+        "Un ajustement propre prix"
+      ],
+      "exclusions": [
+        "Ventes finales",
+        "Cadeau promotionnel ou cadeau avec achat",
+        "Coupons à usage unique"
+      ],
+      "claim": "Magasin; chat pour PayPal/Affirm",
+      "source_urls": [
+        "https://www.linenchest.com/en_ca/faq-return-exchanges-cancellations",
+        "https://www.linenchest.com/en_ca/garantie-prix-linen-chest"
+      ],
+      "notes": "Garantie concurrentielle distincte: ne pas appliquer le délai de 30 jours aux concurrents; moteur doit supporter règles séparées.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial; garantie concurrentielle: crédit magasin si paiement intégral par carte-cadeau",
+      "max_adjustments": 1,
+      "competitor_days": 365,
+      "competitor_bonus_fraction": 0.1,
+      "competitor_conditions": [
+        "Concurrent direct canadien autorisé",
+        "Produit identique en stock et non limité",
+        "Prix actif, hors erreur",
+        "Vendu et expédié au Canada",
+        "Non cumulable avec autres offres"
+      ],
+      "competitor_window": "one_year_calendar"
+    },
+    {
+      "id": "DPL-CA-ANTHROPOLOGIE",
+      "merchant": "Anthropologie",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "store",
+        "online",
+        "phone"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Ajustement unique",
+        "Reçu original",
+        "Prix régulier ou promotion temporaire"
+      ],
+      "exclusions": [
+        "Articles définitivement démarqués",
+        "Frais de livraison"
+      ],
+      "claim": "Service client pour commande web/téléphone; magasin local pour achat magasin",
+      "source_urls": [
+        "https://www.anthropologie.com/en-ca/help/international-faq"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null,
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-GAPFACTORY",
+      "merchant": "Gap Factory",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "order",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Ajustement unique",
+        "Numéro de commande"
+      ],
+      "exclusions": [
+        "Vente finale",
+        "Code promotionnel ou autre rabais sauf réduction de livraison seule, selon conditions"
+      ],
+      "claim": "Chat ou téléphone 844-437-6654; pas en magasin",
+      "source_urls": [
+        "https://www.gapfactory.ca/customerService/info.do?cid=1192794"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial",
+      "max_adjustments": 1
+    },
+    {
+      "id": "DPL-CA-LEE",
+      "merchant": "Lee",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 14,
+      "start": "purchase",
+      "channels": [
+        "online"
+      ],
+      "own_price": true,
+      "competitor_price": false,
+      "conditions": [
+        "Même style, couleur, taille",
+        "Achat plein tarif ou remise ID.me sur plein tarif",
+        "Un seul ajustement",
+        "Numéro de commande; preuve prix éventuellement requise"
+      ],
+      "exclusions": [
+        "Vente finale",
+        "Black Friday",
+        "Cyber Monday",
+        "Achats magasin ou tiers"
+      ],
+      "claim": "Service clientèle Lee.com",
+      "source_urls": [
+        "https://www.lee.com/en-ca/help/faq.html"
+      ],
+      "notes": null,
+      "policy_status": "confirmed_scope",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": "Paiement initial",
+      "max_adjustments": 1,
+      "excluded_regions": [
+        "QC"
+      ]
+    },
+    {
+      "id": "DPL-CA-BABIESRUS",
+      "merchant": "Babies R Us",
+      "country": "CA",
+      "currency": "CAD",
+      "version": 1,
+      "review_date": "2026-12-10",
+      "post_purchase": true,
+      "days": 30,
+      "start": "purchase",
+      "channels": [],
+      "own_price": true,
+      "competitor_price": null,
+      "conditions": [
+        "Reçu original",
+        "Baisse du propre prix"
+      ],
+      "exclusions": null,
+      "claim": "Service clientèle",
+      "source_urls": [
+        "https://www.babiesrus.ca/faq/policy"
+      ],
+      "notes": "Extrait officiel indexé; page intégrale inaccessible. Exclusions et canaux à confirmer. Politique concurrentielle de 14 jours à vérifier avant intégration comme règle de baisse postérieure.",
+      "policy_status": "confirmed_with_review",
+      "automatic_eligibility_enabled": false,
+      "price_source_status": "not_tested",
+      "perishables": null,
+      "refund_method": null
+    }
+  ],
+  "rules": {
+    "unknown": "manual_review",
+    "empty_channels": "unknown_not_all",
+    "null_exclusions": "unknown_not_none",
+    "never_enable_on_import": true,
+    "no_wallet_changes": true
+  },
+  "library_version": "4.0",
+  "revision_note": "Ajout de 6 fiches; anciennes fiches inchangées; règles concurrentielles distinctes Linen Chest."
+}

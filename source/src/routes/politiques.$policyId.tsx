@@ -6,7 +6,8 @@ import { AppShell } from "@/components/dealscan/app-shell";
 import { policiesQuery } from "@/lib/policies.queries";
 import { POLICY_STATUS_LABELS } from "@/lib/policy-schema";
 import { useLocale } from "@/hooks/use-locale";
-import { translate } from "@/lib/i18n";
+import { intlLocale, translate } from "@/lib/i18n";
+import { policyStartLabel } from "@/lib/policy-labels";
 
 export const Route = createFileRoute("/politiques/$policyId")({
   loader: async ({ context, params }) => {
@@ -79,7 +80,10 @@ function PolicyDetail() {
   const d = p.data;
   const st = POLICY_STATUS_LABELS[p.status];
   const warn = st?.tone !== "success";
-  const startLabel = d.start === "purchase" ? t("policy.startPurchase") : d.start === "delivery" ? t("policy.startDelivery") : d.start ? t("policy.startOther", { start: d.start }) : "";
+  const startLabel = policyStartLabel(t, d.start);
+  const pct = new Intl.NumberFormat(intlLocale(locale), { style: "percent", maximumFractionDigits: 1 });
+  const hasCompetitorRule = d.competitor_days != null || d.competitor_window != null || d.competitor_bonus_fraction != null || d.competitor_conditions != null;
+  const hasOtherRules = d.max_adjustments != null || d.member_days != null || d.electronics_days != null || d.sale_purchase_days != null || (d.excluded_regions ?? []).length > 0;
   const UNKNOWN = <Unknown />;
 
   return (
@@ -95,7 +99,7 @@ function PolicyDetail() {
       <section className="mt-5 rounded-3xl border border-border bg-card px-5">
         <dl className="divide-y divide-border">
           <Row label={t("policy.postPurchase")}><YesNo value={d.post_purchase} /></Row>
-          <Row label={t("policy.delay")}>{d.days != null ? `${tn("policies.days", d.days)} ${startLabel}`.trim() : UNKNOWN}</Row>
+          <Row label={t("policy.delay")}>{d.days != null ? `${tn("policies.days", d.days)} ${startLabel}` : UNKNOWN}</Row>
           <Row label={t("policy.channels")}>{d.channels && d.channels.length > 0 ? d.channels.map((c) => code("channel", c)).join(", ") : UNKNOWN}</Row>
           <Row label={t("policy.ownPrice")}><YesNo value={d.own_price} /></Row>
           <Row label={t("policy.competitor")}><YesNo value={d.competitor_price} /></Row>
@@ -114,6 +118,33 @@ function PolicyDetail() {
         <h2 className="mb-3 font-bold text-destructive">{t("policy.exclusions")}</h2>
         <List items={d.exclusions} empty={t("policy.exclusionsUnknown")} />
       </section>
+      {hasOtherRules ? (
+        <section className="mt-4 rounded-3xl border border-border bg-card px-5" aria-label={t("policy.otherRules")}>
+          <h2 className="pt-5 font-bold">{t("policy.otherRules")}</h2>
+          <dl className="divide-y divide-border">
+            {d.max_adjustments != null ? <Row label={t("policy.maxAdjustments")}>{d.max_adjustments}</Row> : null}
+            {d.member_days != null ? <Row label={t("policy.memberDays")}>{tn("policies.days", d.member_days)}</Row> : null}
+            {d.electronics_days != null ? <Row label={t("policy.electronicsDays")}>{tn("policies.days", d.electronics_days)}</Row> : null}
+            {d.sale_purchase_days != null ? <Row label={t("policy.salePurchaseDays")}>{tn("policies.days", d.sale_purchase_days)}</Row> : null}
+            {(d.excluded_regions ?? []).length > 0 ? <Row label={t("policy.excludedRegions")}>{(d.excluded_regions ?? []).join(", ")}</Row> : null}
+          </dl>
+        </section>
+      ) : null}
+      {hasCompetitorRule ? (
+        <section className="mt-4 rounded-3xl border border-border bg-card p-5" aria-label={t("policy.competitorRule")}>
+          <h2 className="font-bold">{t("policy.competitorRule")}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{t("policy.competitorRuleNote")}</p>
+          <dl className="divide-y divide-border">
+            <Row label={t("policy.competitorDays")}>
+              {d.competitor_days != null ? tn("policies.days", d.competitor_days) : UNKNOWN}
+              {d.competitor_window ? ` · ${code("policy.window", d.competitor_window)}` : ""}
+            </Row>
+            {d.competitor_bonus_fraction != null ? <Row label={t("policy.competitorBonus")}>{pct.format(d.competitor_bonus_fraction)}</Row> : null}
+          </dl>
+          <h3 className="mb-2 mt-3 text-sm font-semibold">{t("policy.competitorConditions")}</h3>
+          <List items={d.competitor_conditions} empty={t("policy.conditionsUnknown")} />
+        </section>
+      ) : null}
       {d.notes ? (
         <section className="mt-4 rounded-3xl border border-warning/40 bg-warning/10 p-5 text-sm">
           <h2 className="mb-1 font-bold">{t("policy.notes")}</h2>

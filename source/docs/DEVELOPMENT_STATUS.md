@@ -63,3 +63,9 @@ Restant (phase 1b) : Mes tickets et détail, Politiques, Notifications, fiche de
 ## V2 Phase 1b — Bilinguisme FR/EN terminé (2026-12-19)
 Écrans traduits : Mes tickets et détail du ticket, Politiques (liste et fiche), Notifications, fiche de remboursement, réinitialisation du mot de passe, visualiseur de document, suppression de ticket. Les codes serveur (statuts, raisons, étapes, types de ligne, éligibilité, historique, pilote) sont traduits côté client par `translateCode` ; un code inconnu s'affiche tel quel. Une valeur nulle de politique s'affiche « Inconnu / Unknown ».
 Limites : le contenu des politiques (conditions, exclusions, notes) et les textes de notifications enregistrés restent dans leur langue d'origine (avis affiché en anglais). Écrans admin (coûts) et module pilote non utilisé laissés en français.
+
+## V2 — Import CA V4
+- Bibliothèque CA V4 versionnée dans `data/policies/`, validée (43/43, id uniques, pays CA) et importée dans la base jetable uniquement.
+- Import hors ligne : `src/lib/policy-import.ts` et `scripts/policies/import-library.ts`. Idempotent, atomique, éligibilité automatique toujours coupée.
+- Schéma : champs V4 supplémentaires. Détail politique : points de départ traduits, départ manquant affiché « inconnu », règles particulières, garantie concurrentielle distincte, canaux Application/Téléphone.
+- Tests : `src/test/policy-import.test.tsx` (11). Le moteur n'applique pas encore les règles concurrentielles séparées.
