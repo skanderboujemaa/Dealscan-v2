@@ -70,7 +70,8 @@ export const fr = {
   "file.invalid": "Fichier invalide.",
 
   "home.metaTitle": "Accueil",
-  "home.metaDescription": "Vos tickets, votre potentiel et vos surveillances en cours sur DealScan.",
+  "home.metaDescription":
+    "Vos tickets, votre potentiel et vos surveillances en cours sur DealScan.",
   "home.receiptsTitle": "Mes tickets",
   "home.receiptsCount.one": "{n} ticket",
   "home.receiptsCount.other": "{n} tickets",
@@ -102,7 +103,8 @@ export const fr = {
   "home.nextCheck": "Prochaine vérification : {date}",
   "home.noNextCheck": "Aucune vérification programmée",
   "home.noMonitoringTitle": "Aucune surveillance en cours",
-  "home.noMonitoringText": "Les produits de vos tickets apparaîtront ici dès qu'ils seront surveillés.",
+  "home.noMonitoringText":
+    "Les produits de vos tickets apparaîtront ici dès qu'ils seront surveillés.",
   "home.unavailable": "Données indisponibles pour le moment.",
   "home.loadFailed": "Impossible de charger l'accueil. Réessayez dans un instant.",
 
@@ -402,6 +404,21 @@ export const fr = {
   "reason.conditions_to_present": "Conditions de la politique à présenter",
   "reason.automatic_eligibility_disabled":
     "Admissibilité automatique non activée pour cette enseigne",
+  "reason.unknown_rule": "Règle de la politique non reconnue : à confirmer",
+  "reason.policy_needs_review": "Politique à confirmer en magasin",
+  "reason.member_status_unknown": "Statut de membre inconnu : délai membre à confirmer",
+  "reason.electronics_unknown": "Catégorie électronique inconnue : délai électronique à confirmer",
+  "reason.sale_purchase_unknown": "Achat soldé ou non inconnu : délai à confirmer",
+  "reason.special_windows_conflict": "Délais particuliers en conflit : à confirmer",
+  "reason.competitor_window_unknown": "Délai de la garantie concurrentielle à confirmer",
+  "reason.competitor_conditions_to_present":
+    "Conditions de la garantie concurrentielle à présenter",
+  "reason.competitor_bonus_not_computed":
+    "Bonus de la garantie concurrentielle non calculé : à confirmer",
+  "reason.adjustment_count_unknown": "Nombre d'ajustements déjà obtenus inconnu",
+  "reason.max_adjustments_reached": "Nombre maximal d'ajustements atteint",
+  "reason.region_unknown": "Province de l'achat inconnue : à confirmer",
+  "reason.region_excluded": "Province exclue par la politique",
   "refund.evidence": "Justificatifs",
   "refund.receiptLine": "Ligne du ticket",
   "refund.receiptTotal": "Total du ticket",
@@ -628,9 +645,11 @@ export const fr = {
   "cost.ocrAlert.watch": "75 % ou plus",
   "cost.ocrAlert.ok": "Sous 75 %",
   "cost.capUnknown": "État du plafond inconnu : migration ou lecture à vérifier.",
-  "cost.capNote": "Limite du nombre de réservations, pas des dollars facturés. Les tentatives incertaines restent comptées. Configuration SQL réservée à l'exploitant ; aucune notification externe automatique.",
+  "cost.capNote":
+    "Limite du nombre de réservations, pas des dollars facturés. Les tentatives incertaines restent comptées. Configuration SQL réservée à l'exploitant ; aucune notification externe automatique.",
   "cost.registryTitle": "Registre permanent OCR — {month} (UTC)",
-  "cost.registryNote": "Depuis la migration RE06 uniquement. Réservations, pas preuve de facturation. Ne pas additionner aux journaux historiques ci-dessous.",
+  "cost.registryNote":
+    "Depuis la migration RE06 uniquement. Réservations, pas preuve de facturation. Ne pas additionner aux journaux historiques ci-dessous.",
   "cost.reg.reserved": "Réservations",
   "cost.reg.completed": "Résultats enregistrés",
   "cost.reg.unresolved": "Réservations non résolues",
@@ -646,7 +665,8 @@ export const fr = {
   "cost.tokensUnknown": "tokens inconnus",
   "cost.perUserTitle": "Coût par utilisateur — {month}",
   "cost.minimum": "minimum",
-  "cost.thresholds": "Seuils : {watch} vigilance · {risk} risque · {ceiling} plafond. Abonnement {subscription}. Plafond de {ceiling} par utilisateur et par mois : Non démontré tant que les coûts complets, les droits commerciaux et les performances réelles ne sont pas validés.",
+  "cost.thresholds":
+    "Seuils : {watch} vigilance · {risk} risque · {ceiling} plafond. Abonnement {subscription}. Plafond de {ceiling} par utilisateur et par mois : Non démontré tant que les coûts complets, les droits commerciaux et les performances réelles ne sont pas validés.",
   "cost.partialNote": "Certaines opérations ont un coût inconnu : ce montant est un minimum.",
   "cost.monthTitle": "Coûts réels du mois",
   "cost.m.credits": "Crédits fournisseurs consommés",
@@ -681,23 +701,31 @@ export const fr = {
   "cost.p.rateUnknown": "Tarif récurrent inconnu",
   "cost.p.fxToConfirm": " (taux de change à confirmer)",
   "cost.projectionTitle": "Projection par utilisateur et par mois",
-  "cost.projectionNote": "{tickets} tickets × {products} produits, surveillance quotidienne pendant {days} jours, sans mutualisation. Projection, pas une dépense réelle.",
+  "cost.projectionNote":
+    "{tickets} tickets × {products} produits, surveillance quotidienne pendant {days} jours, sans mutualisation. Projection, pas une dépense réelle.",
   "cost.projectionRow": "{total} (identification {identification} · surveillance {watch})",
-  "cost.projectionSharing": " · plafond non démontré ; hypothèse théorique : au moins {n} acheteurs par relevé",
+  "cost.projectionSharing":
+    " · plafond non démontré ; hypothèse théorique : au moins {n} acheteurs par relevé",
   "cost.projectionIdOnly": " · identification seule au-dessus du plafond",
   "cost.ticketTitle": "Coût par ticket",
   "cost.unknownMerchant": "Enseigne inconnue",
-  "cost.ticketRow": "{credits} crédits (identification {identification} · surveillance {watch}) · {commercial} · payé {paid}",
+  "cost.ticketRow":
+    "{credits} crédits (identification {identification} · surveillance {watch}) · {commercial} · payé {paid}",
   "cost.unrecoverableTitle": "Coûts non récupérables",
-  "cost.unrecoverable.ocr_billing": "Prix facturé de la lecture du ticket par IA (durée connue, montant non journalisé)",
-  "cost.unrecoverable.pre_tracking_calls": "Appels fournisseurs antérieurs au suivi des crédits par fiche (écart entre le solde réel et le journal)",
-  "cost.unrecoverable.infrastructure": "Infrastructure variable et notifications (aucun compteur par opération)",
-  "cost.unrecoverable.payment_fees": "Frais de paiement et de distribution (aucun fournisseur de paiement actif)",
+  "cost.unrecoverable.ocr_billing":
+    "Prix facturé de la lecture du ticket par IA (durée connue, montant non journalisé)",
+  "cost.unrecoverable.pre_tracking_calls":
+    "Appels fournisseurs antérieurs au suivi des crédits par fiche (écart entre le solde réel et le journal)",
+  "cost.unrecoverable.infrastructure":
+    "Infrastructure variable et notifications (aucun compteur par opération)",
+  "cost.unrecoverable.payment_fees":
+    "Frais de paiement et de distribution (aucun fournisseur de paiement actif)",
   "ccc.title": "Centre de contrôle des coûts",
   "ccc.all": "Tous",
   "ccc.refresh": "Actualiser",
   "ccc.refreshing": "Actualisation…",
-  "ccc.snapshot": "Relevé UTC : {at}. Journaux partiels du pilote, pas une comptabilité exhaustive. Les dates de certains relevés cumulés sont approximatives.",
+  "ccc.snapshot":
+    "Relevé UTC : {at}. Journaux partiels du pilote, pas une comptabilité exhaustive. Les dates de certains relevés cumulés sont approximatives.",
   "ccc.from": "Du (UTC)",
   "ccc.to": "Au (UTC)",
   "ccc.provider": "Fournisseur",
@@ -713,18 +741,22 @@ export const fr = {
   "ccc.dailyTitle": "Dépenses par jour — tarif commercial",
   "ccc.empty": "Aucune opération disponible pour ces filtres.",
   "ccc.dayUnknown": " · {n} inconnue(s)",
-  "ccc.footer": "Les crédits Build, Cloud, les factures IA et les commissions ne sont pas encore synchronisés. Aucun plafond fournisseur n'est modifié par cet écran.",
+  "ccc.footer":
+    "Les crédits Build, Cloud, les factures IA et les commissions ne sont pas encore synchronisés. Aucun plafond fournisseur n'est modifié par cet écran.",
   "monitorSelect.title": "Choisissez les produits à surveiller",
-  "monitorSelect.intro": "{n} surveillances disponibles. Le scan seul ne déduit aucune unité. Les articles sont classés par montant payé, sans garantie de baisse.",
+  "monitorSelect.intro":
+    "{n} surveillances disponibles. Le scan seul ne déduit aucune unité. Les articles sont classés par montant payé, sans garantie de baisse.",
   "monitorSelect.reserved": "Déjà réservé",
   "monitorSelect.selectable": "Sélection possible",
   "monitorSelect.unavailable": "Non disponible",
-  "monitorSelect.summary": "{required} nouvelles réservations · {remaining} restantes après confirmation.",
+  "monitorSelect.summary":
+    "{required} nouvelles réservations · {remaining} restantes après confirmation.",
   "monitorSelect.insufficient": "Quota insuffisant. Réduisez votre sélection.",
   "monitorSelect.failed": "Réservation non confirmée. Actualisez votre solde avant de réessayer.",
   "monitorSelect.checking": "Vérification…",
   "monitorSelect.reserve": "Réserver {n} surveillances",
-  "monitorSelect.pilotNote": "Module pilote : une réservation ne vaut pas confirmation de surveillance active.",
+  "monitorSelect.pilotNote":
+    "Module pilote : une réservation ne vaut pas confirmation de surveillance active.",
 } as const;
 
 export type MessageKey = keyof typeof fr;

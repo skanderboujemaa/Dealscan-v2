@@ -88,3 +88,9 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Trois sections : tickets (total, en traitement, action requise, 3 derniers), potentiel (à confirmer, admissible, réclamation en cours, reçu séparé), surveillance (produits surveillés, baisses, identification, suspendus, relevés à vérifier, prochaine vérification).
 - Une section illisible s'affiche « indisponible », jamais 0 $. États vides soignés avec lien vers le scanner. Anciens textes fixes (actualités, partenaires) retirés.
 - Tests : `src/test/home.test.tsx` (7). Vérifié dans le navigateur en FR/EN sur la base jetable (utilisateurs synthétiques).
+
+## V2 Phase 2.4 — Règles spéciales CA V4 dans le moteur
+- Règle pure `src/lib/special-rules.ts`, appelée par `assessEligibility` : nombre d'ajustements (propre prix), délai membres, délai électronique, délai achat soldé, régions exclues, garantie concurrentielle séparée (son propre délai, jamais `days`).
+- Fait inconnu, champ de politique inconnu, fenêtre concurrentielle inconnue ou délais en conflit ⇒ « à confirmer ». Seule une fiche `confirmed_scope` peut être « admissible » (et l'import garde l'admissibilité automatique désactivée). Le bonus concurrentiel n'est jamais ajouté au montant.
+- Nouveaux motifs traduits FR/EN. Les faits (membre, région, ajustements…) ne sont pas encore fournis par le serveur : ils restent inconnus, donc « à confirmer ».
+- Tests : `src/test/special-rules.test.ts` (50), sur les fiches réelles CA V4 (Decathlon, Best Buy, Staples, Due West, Lee, Linen Chest) et des politiques synthétiques.

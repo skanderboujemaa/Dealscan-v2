@@ -2,6 +2,7 @@
 // Le prix en ligne n'est pas un prix vérifié en rayon : l'opportunité reste toujours « à confirmer en magasin ».
 import type { PolicyData } from "./policy-schema";
 import { assessEligibility } from "./price-verify";
+import type { PurchaseFacts } from "./special-rules";
 
 export const OPPORTUNITY_TITLE = "Remboursement potentiel — À confirmer en magasin";
 
@@ -13,6 +14,19 @@ export const REASON_LABELS: Record<string, string> = {
   exclusions_unconfirmed: "Exclusions de la politique à vérifier",
   conditions_to_present: "Conditions de la politique à présenter",
   automatic_eligibility_disabled: "Admissibilité automatique non activée pour cette enseigne",
+  unknown_rule: "Règle de la politique non reconnue : à confirmer",
+  policy_needs_review: "Politique à confirmer en magasin",
+  member_status_unknown: "Statut de membre inconnu : délai membre à confirmer",
+  electronics_unknown: "Catégorie électronique inconnue : délai électronique à confirmer",
+  sale_purchase_unknown: "Achat soldé ou non inconnu : délai à confirmer",
+  special_windows_conflict: "Délais particuliers en conflit : à confirmer",
+  competitor_window_unknown: "Délai de la garantie concurrentielle à confirmer",
+  competitor_conditions_to_present: "Conditions de la garantie concurrentielle à présenter",
+  competitor_bonus_not_computed: "Bonus de la garantie concurrentielle non calculé : à confirmer",
+  adjustment_count_unknown: "Nombre d'ajustements déjà obtenus inconnu",
+  max_adjustments_reached: "Nombre maximal d'ajustements atteint",
+  region_unknown: "Province de l'achat inconnue : à confirmer",
+  region_excluded: "Province exclue par la politique",
 };
 
 export type OnlineDropInput = {
@@ -24,6 +38,8 @@ export type OnlineDropInput = {
   localized: boolean;
   /** Le prix vient-il du site de l'enseigne de l'achat ? Sinon aucune opportunité (prix d'une autre enseigne non traité). */
   same_merchant: boolean;
+  /** Faits pour les règles spéciales CA V4 (ajustements, membre, région…) ; absents = inconnus. */
+  facts?: PurchaseFacts;
 };
 
 export type HistoryEntry = { at: string; event: "opened" | "price_changed" | "ended" | "reopened" | "refunded" | "corrected"; price: number | null; amount: number | null };
@@ -49,7 +65,7 @@ export function assessOnlineDrop(policy: PolicyData | null, d: OnlineDropInput) 
   const channel = d.channel ?? policy?.channels?.[0] ?? "";
   const base = assessEligibility(policy, {
     purchase_date: d.purchase_date, paid_unit_price: d.paid_unit_price, quantity: d.quantity ?? 1, channel,
-    prior_refunds: d.prior_refunds, excluded: null, same_merchant: true,
+    prior_refunds: d.prior_refunds, excluded: null, same_merchant: true, ...(d.facts ? { facts: d.facts } : {}),
   }, d.price, d.observed_on);
   if ((base.status !== "eligible" && base.status !== "to_confirm") || base.amount <= 0) return { open: false as const, reasons: base.reasons, amount: 0 };
   const reasons = ["online_price_to_confirm_in_store", ...(d.quantity == null ? ["quantity_unknown"] : []), ...(d.channel == null ? ["channel_unconfirmed"] : []), ...base.reasons];

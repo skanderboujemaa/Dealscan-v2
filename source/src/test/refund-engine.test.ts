@@ -9,7 +9,7 @@ const now = new Date("2026-12-12T12:00:00Z");
 const ctx = { gtin: "0123", variant_key: "725g", seller: "walmart", zone_key: "store:03007", channel: "store", currency: "CAD", is_complete: true };
 const ev: Evidence = { ...ctx, unit_price: 5, fetched_at: "2026-12-12T08:00:00Z", available: true, usage_rights: "internal_use_and_mutualization", kind: "verified" };
 const policy = { id: "P", merchant: "W", country: "CA", currency: "CAD", version: 1, post_purchase: true, days: 30, start: "purchase",
-  channels: ["store"], own_price: true, policy_status: "x", automatic_eligibility_enabled: true, exclusions: [], conditions: [] } as PolicyData;
+  channels: ["store"], own_price: true, policy_status: "confirmed_scope", automatic_eligibility_enabled: true, exclusions: [], conditions: [] } as PolicyData;
 const buyers = [{ paid: 7, qty: 2 }, { paid: 6, qty: 1 }, { paid: 7.5, qty: 3 }];
 
 describe("Chaîne de bout en bout (scénario isolé, sans base)", () => {

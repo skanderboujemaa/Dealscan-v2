@@ -8,7 +8,7 @@ const ctx = { gtin: "0123", variant_key: "725g", seller: "walmart", zone_key: "s
 const ev: Evidence = { gtin: "0123", variant_key: "725g", seller: "walmart", zone_key: "store:03007", channel: "store", unit_price: 5, currency: "CAD",
   fetched_at: "2026-12-12T08:00:00Z", available: true, usage_rights: "internal_use_and_mutualization", kind: "verified" };
 const policy = { id: "P", merchant: "Walmart", country: "CA", currency: "CAD", version: 1, post_purchase: true, days: 30, start: "purchase",
-  channels: ["store"], own_price: true, policy_status: "x", automatic_eligibility_enabled: true, exclusions: [], conditions: [] } as PolicyData;
+  channels: ["store"], own_price: true, policy_status: "confirmed_scope", automatic_eligibility_enabled: true, exclusions: [], conditions: [] } as PolicyData;
 const buy = { purchase_date: "2026-12-01", paid_unit_price: 7, quantity: 2, channel: "store", prior_refunds: 0, excluded: false, same_merchant: true };
 
 describe("Price Verify", () => {

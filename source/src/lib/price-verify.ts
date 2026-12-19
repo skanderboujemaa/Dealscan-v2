@@ -1,5 +1,6 @@
 // Price Verify + Eligibility Engine : règles pures (aucune I/O). Un champ inconnu n'est jamais supposé.
 import type { PolicyData } from "./policy-schema";
+import { applySpecialRules, type PurchaseFacts } from "./special-rules";
 const cents = (n: number) => Math.round(n * 100);
 
 export const VERIFY_MAX_AGE_HOURS = 24;
@@ -32,7 +33,9 @@ export function verifyPrice(e: Evidence, c: Ctx, now: Date) {
   return { passed, checks };
 }
 
-export type Purchase = { purchase_date: string; paid_unit_price: number; quantity: number | null; channel: string; prior_refunds: number | null; excluded: boolean | null; same_merchant: boolean };
+export type Purchase = { purchase_date: string; paid_unit_price: number; quantity: number | null; channel: string; prior_refunds: number | null; excluded: boolean | null; same_merchant: boolean;
+  /** Faits utiles aux règles spéciales CA V4 ; absents = inconnus. */
+  facts?: PurchaseFacts };
 export type EligibilityStatus = "eligible" | "to_confirm" | "not_eligible" | "policy_unknown";
 
 /** (payé − vérifié) × quantité − remboursements antérieurs, minimum 0, au cent près. */
@@ -47,8 +50,9 @@ export function assessEligibility(policy: PolicyData | null, p: Purchase, verifi
   if (!policy || policy.post_purchase == null || policy.days == null || policy.start !== "purchase" || !policy.channels?.length)
     return { status: "policy_unknown" as EligibilityStatus, reasons: ["policy_missing_or_ambiguous"], amount: 0 };
   if (policy.post_purchase === false) return { status: "not_eligible" as EligibilityStatus, reasons: ["no_post_purchase_adjustment"], amount: 0 };
-  const deadline = new Date(`${p.purchase_date}T00:00:00Z`); deadline.setUTCDate(deadline.getUTCDate() + policy.days);
-  if (verifiedOn <= p.purchase_date || verifiedOn > deadline.toISOString().slice(0, 10)) reasons.push("outside_window");
+  // Délais (base, membres, électronique, achat soldé, garantie concurrentielle séparée), ajustements, régions, statut.
+  const special = applySpecialRules(policy, p.facts ?? {}, p.same_merchant, p.purchase_date, verifiedOn);
+  reasons.push(...special.blockers);
   // « in_store » (contextes de prix) et « store » (bibliothèque des politiques) désignent le même canal.
   if (!policy.channels.map(normalizeChannel).includes(normalizeChannel(p.channel))) reasons.push("channel_not_covered");
   if (p.excluded === true) reasons.push("excluded_product");
@@ -58,13 +62,14 @@ export function assessEligibility(policy: PolicyData | null, p: Purchase, verifi
   if (p.prior_refunds == null) reasons.push("prior_refunds_unknown");
   const pendingOnly = ["quantity_unknown", "prior_refunds_unknown"];
   if (reasons.some((r) => !pendingOnly.includes(r))) return { status: "not_eligible" as EligibilityStatus, reasons, amount: 0 };
-  if (reasons.length) return { status: "to_confirm" as EligibilityStatus, reasons, amount: 0 };
+  if (reasons.length) return { status: "to_confirm" as EligibilityStatus, reasons: [...reasons, ...special.pending], amount: 0 };
   const amount = potentialRefund(p.paid_unit_price, verifiedUnitPrice, p.quantity!, p.prior_refunds!);
   if (amount === 0) return { status: "not_eligible" as EligibilityStatus, reasons: ["already_refunded"], amount };
-  const pending: string[] = [];
+  const pending: string[] = [...special.pending];
   if (p.excluded == null && policy.exclusions?.length) pending.push("exclusions_unconfirmed");
   if (policy.conditions?.length) pending.push("conditions_to_present");
   if (policy.automatic_eligibility_enabled !== true) pending.push("automatic_eligibility_disabled");
+  // « admissible » seulement si la fiche est confirmed_scope et qu'aucune règle ne reste à confirmer (special.pending).
   // Le montant reste « potentiel » ; il n'entre jamais dans le Wallet ici.
   return { status: (pending.length ? "to_confirm" : "eligible") as EligibilityStatus, reasons: pending, amount };
 }
