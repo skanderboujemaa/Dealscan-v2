@@ -16,9 +16,13 @@ export function compareLocks(old,next){
   assert.deepEqual(records(b),records(a),'esbuild package versions, integrity or metadata changed');
   assert.equal(b.esbuild?.[0],'esbuild@0.28.2','root esbuild must satisfy Vite');
 }
+// Git on Windows (core.autocrlf) may check text files out with CRLF: hash the LF form so the same content passes.
+// Only CRLF pairs are folded; any other byte change still alters the digest.
+export const lockDigest=buf=>createHash('sha256').update(Buffer.from(buf).toString('latin1').replace(/\r\n/g,'\n'),'latin1').digest('hex');
+export const HISTORICAL_LOCK_SHA256=oldHash;
 export function validateLock(root){
   const old=fs.readFileSync(path.join(root,'scripts/x1-release/bun-0030-3.lock'));
-  assert.equal(createHash('sha256').update(old).digest('hex'),oldHash,'historical lock altered');
+  assert.equal(lockDigest(old),oldHash,'historical lock altered');
   const current=fs.readFileSync(path.join(root,'bun.lock'));
   compareLocks(parseLock(old.toString()),parseLock(current.toString()));
   return createHash('sha256').update(current).digest('hex');

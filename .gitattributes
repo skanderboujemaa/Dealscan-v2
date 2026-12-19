@@ -1,0 +1,22 @@
+# Same bytes on every OS: text files are checked out with LF, even on Windows with core.autocrlf=true.
+# Hash-verified files (lock files, release manifests, SQL migrations) must never be converted.
+* text=auto eol=lf
+
+# Locked files: stored and checked out byte for byte, never converted.
+*.lock -text
+source/scripts/x1-release/bun-0030-3.lock -text
+source/bun.lock -text
+MANIFEST.json -text
+source/X1_RELEASE_SHA256.txt -text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary

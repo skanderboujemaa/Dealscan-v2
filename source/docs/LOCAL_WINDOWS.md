@@ -53,6 +53,9 @@ docker version
 
 ## 2. Récupérer le code (une seule fois)
 
+Le dépôt force les fins de ligne LF (`.gitattributes`), même si Git est réglé avec `core.autocrlf=true`
+(réglage par défaut de Git et de GitHub Desktop sur Windows). Rien à configurer pour un nouveau clone.
+
 ```powershell
 cd $HOME
 ```
@@ -156,6 +159,71 @@ npx supabase@3.7.0 stop
 
 Pour la relancer un autre jour : `npx supabase@3.7.0 start ...` (étape 3) puis `bun run dev`. Les données locales
 sont conservées tant que vous ne faites pas `db reset`.
+
+## Déjà cloné avant le correctif des fins de ligne
+
+Symptôme : `bun install` échoue au postinstall avec `AssertionError: historical lock altered`
+(valeur `actual: 44da4ae1…`). Cause : Git a extrait les fichiers en CRLF ; le fichier verrouillé
+`scripts/x1-release/bun-0030-3.lock` n'a alors plus le même hash.
+
+Enregistrez ou commitez d'abord vos modifications en cours : la dernière commande remet les fichiers suivis
+dans l'état du dépôt (`.env.local`, ignoré par git, n'est pas touché). Dans PowerShell, à la racine du clone
+(le dossier `dealscan-v2`, pas `source`) :
+
+```powershell
+cd $HOME\dealscan-v2
+```
+
+```powershell
+git status
+```
+
+(doit afficher « nothing to commit, working tree clean » ; sinon, commitez ou mettez de côté vos changements)
+
+```powershell
+git pull origin v2
+```
+
+```powershell
+git rm --cached -r -q .
+```
+
+```powershell
+git reset --hard
+```
+
+Vérification : la commande suivante ne doit rien afficher (aucun fichier en CRLF dans la copie de travail).
+
+```powershell
+git ls-files --eol | Select-String "w/crlf"
+```
+
+Puis, dans `source` :
+
+```powershell
+cd source
+```
+
+```powershell
+bun install --frozen-lockfile
+```
+
+Avec GitHub Desktop : faites d'abord « Fetch origin » puis « Pull origin », et tapez les commandes
+`git rm` et `git reset` dans PowerShell (menu Repository → Open in Command Prompt / PowerShell).
+
+Ce n'est plus bloquant même sans ces commandes : la vérification ignore maintenant les CRLF ajoutés par Git
+(elle compare le contenu en LF, et la valeur attendue n'a pas changé). Les commandes restent utiles pour que
+tous les fichiers aient exactement les mêmes octets que le dépôt.
+
+Si le postinstall échoue pour une autre raison, en dépannage local seulement :
+
+```powershell
+bun install --frozen-lockfile --ignore-scripts
+```
+
+Cette option saute aussi les scripts des dépendances ; `bun run dev` marche quand même, et `bun run build`
+relance la même vérification (rien n'est désactivé pour le build ni pour la CI). Ne l'utilisez pas pour
+préparer une version.
 
 ## En cas de problème
 
