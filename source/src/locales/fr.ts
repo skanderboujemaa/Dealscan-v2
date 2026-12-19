@@ -2,7 +2,7 @@
 export const fr = {
   "app.tagline": "Un ticket scanné, des dollars à la clé.",
   "app.description":
-    "DealScan surveille les prix après vos achats et vous aide à récupérer la différence.",
+    "DealScan surveille les prix après vos achats et vous signale une baisse possible, à confirmer en magasin.",
   "app.titleSuffix": "DealScan",
 
   "nav.main": "Navigation principale",
@@ -39,7 +39,7 @@ export const fr = {
   "scanner.headline": "Un ticket scanné,",
   "scanner.headlineAccent": "des dollars à la clé.",
   "scanner.lead":
-    "Nous surveillons les prix après votre achat et vous aidons à récupérer la différence.",
+    "Nous surveillons les prix après votre achat et vous signalons une baisse possible, à confirmer en magasin.",
   "scanner.cta": "Scanner un ticket",
   "scanner.featureWatch": "Baisses de prix surveillées",
   "scanner.featurePolicies": "Politiques vérifiées",
@@ -83,7 +83,7 @@ export const fr = {
   "home.scan": "Scanner un ticket",
   "home.unknownMerchant": "Enseigne inconnue",
   "home.potentialTitle": "Potentiel",
-  "home.potentialTotal": "Potentiel encore récupérable",
+  "home.potentialTotal": "Potentiel estimé, à confirmer en magasin",
   "home.toConfirm": "À confirmer",
   "home.eligible": "Admissible",
   "home.claimInProgress": "Réclamation en cours",
@@ -110,7 +110,7 @@ export const fr = {
 
   "auth.metaTitle": "Connexion",
   "auth.metaDescription":
-    "Connectez-vous à DealScan pour récupérer la différence de prix sur vos achats.",
+    "Connectez-vous à DealScan pour repérer les baisses de prix possibles après vos achats.",
   "auth.signin": "Connexion",
   "auth.signup": "Créer un compte",
   "auth.forgot": "Mot de passe oublié",
@@ -142,7 +142,7 @@ export const fr = {
     "Certaines transactions nécessitent un rapprochement. Les montants affichés sont partiels et excluent les achats concernés.",
   "wallet.totalSavings": "Total de vos économies",
   "wallet.thanks": "Grâce à DealScan",
-  "wallet.potentialLeft": "Montant potentiel restant à récupérer : {amount}",
+  "wallet.potentialLeft": "Montant potentiel estimé, à confirmer en magasin : {amount}",
   "wallet.potentialNotReceived": "Un montant potentiel n'est pas un remboursement reçu.",
   "wallet.withdrawable": "Retirable : {amount}",
   "wallet.withdrawDisabled":
@@ -760,26 +760,34 @@ export const fr = {
   "privacy.metaTitle": "Politique de confidentialité",
   "privacy.metaDescription": "Comment DealScan traite vos renseignements personnels (Loi 25).",
   "privacy.title": "Politique de confidentialité",
-  "privacy.draft": "Version provisoire du 19 décembre 2026, qui décrit la version 1 en préparation. Elle doit être validée par un juriste avant le lancement.",
+  "privacy.draft":
+    "Version provisoire du 19 décembre 2026, qui décrit la version 1 en préparation. Elle doit être validée par un juriste avant le lancement.",
   "privacy.officerTitle": "Responsable de la protection des renseignements personnels",
   "privacy.officerContact": "{name} · {email}",
   "privacy.officerMissing": "À compléter : nom et courriel du responsable.",
   "privacy.collectTitle": "Ce que nous recueillons",
-  "privacy.collectText": "Votre courriel et votre mot de passe (compte), les photos de vos tickets et ce que nous y lisons (enseigne, date, articles, prix), les prix que vous nous indiquez et leurs preuves, les remboursements que vous déclarez, votre langue et vos préférences.",
+  "privacy.collectText":
+    "Votre courriel et votre mot de passe (compte), les photos de vos tickets et ce que nous y lisons (enseigne, date, articles, prix), les prix que vous nous indiquez et leurs preuves, les remboursements que vous déclarez, votre langue et vos préférences.",
   "privacy.useTitle": "Pourquoi",
-  "privacy.useText": "Uniquement pour lire vos tickets, calculer le délai d'ajustement de prix de l'enseigne, vous rappeler de vérifier les prix et estimer un remboursement possible. Nous ne vendons pas vos données et ne faisons pas de publicité ciblée.",
+  "privacy.useText":
+    "Uniquement pour lire vos tickets, calculer le délai d'ajustement de prix de l'enseigne, vous rappeler de vérifier les prix et estimer un remboursement possible. Nous ne vendons pas vos données et ne faisons pas de publicité ciblée.",
   "privacy.ocrTitle": "Lecture des tickets hors du Québec",
-  "privacy.ocrText": "Pour lire un ticket, sa photo est envoyée à Anthropic, un fournisseur d'intelligence artificielle situé aux États-Unis, seulement si vous y avez consenti. Sans ce consentement, vos tickets ne sont pas lus automatiquement. Pour retirer votre consentement, écrivez au responsable.",
+  "privacy.ocrText":
+    "Pour lire un ticket, sa photo est envoyée à Anthropic, un fournisseur d'intelligence artificielle situé aux États-Unis, seulement si vous y avez consenti. Sans ce consentement, vos tickets ne sont pas lus automatiquement. Pour retirer votre consentement, écrivez au responsable.",
   "privacy.keepTitle": "Combien de temps nous gardons vos tickets",
-  "privacy.keepText": "Un ticket et tout ce qui s'y rattache sont gardés jusqu'à la fin du délai d'ajustement de prix de l'enseigne (par exemple Best Buy : 30 jours après l'achat, 60 jours pour les membres). Si ce délai est inconnu, 30 jours après l'envoi. Ensuite, tout est effacé, y compris une réclamation en cours et l'historique du Wallet lié à ce ticket.",
+  "privacy.keepText":
+    "Un ticket et tout ce qui s'y rattache sont gardés jusqu'à la fin du délai d'ajustement de prix de l'enseigne (par exemple Best Buy : 30 jours après l'achat, 60 jours pour les membres). Si ce délai est inconnu, 30 jours après l'envoi. Ensuite, tout est effacé, y compris une réclamation en cours et l'historique du Wallet lié à ce ticket.",
   "privacy.rightsTitle": "Vos droits",
-  "privacy.rightsText": "Vous pouvez obtenir une copie de vos données (Profil → Exporter mes données), corriger un ticket, supprimer votre compte à tout moment (Profil → Supprimer mon compte : effacement immédiat de vos données et de vos fichiers) et retirer un consentement. Vous pouvez aussi porter plainte auprès de la Commission d'accès à l'information du Québec.",
+  "privacy.rightsText":
+    "Vous pouvez obtenir une copie de vos données (Profil → Exporter mes données), corriger un ticket, supprimer votre compte à tout moment (Profil → Supprimer mon compte : effacement immédiat de vos données et de vos fichiers) et retirer un consentement. Vous pouvez aussi porter plainte auprès de la Commission d'accès à l'information du Québec.",
   "privacy.securityTitle": "Sécurité",
-  "privacy.securityText": "Vos fichiers sont stockés de façon privée et chaque compte ne voit que ses propres données. En cas d'incident de confidentialité présentant un risque de préjudice sérieux, nous vous en aviserons, ainsi que la Commission d'accès à l'information.",
+  "privacy.securityText":
+    "Vos fichiers sont stockés de façon privée et chaque compte ne voit que ses propres données. En cas d'incident de confidentialité présentant un risque de préjudice sérieux, nous vous en aviserons, ainsi que la Commission d'accès à l'information.",
   "privacy.back": "Retour",
   "auth.consentPrivacyPrefix": "J'ai lu et j'accepte la",
   "auth.consentPrivacyLink": "politique de confidentialité",
-  "auth.consentOcr": "J'accepte que la photo de mes tickets soit envoyée à Anthropic (États-Unis) pour être lue. Sans cela, mes tickets ne seront pas lus automatiquement.",
+  "auth.consentOcr":
+    "J'accepte que la photo de mes tickets soit envoyée à Anthropic (États-Unis) pour être lue. Sans cela, mes tickets ne seront pas lus automatiquement.",
   "auth.errConsent": "Acceptez la politique de confidentialité pour créer un compte.",
   "auth.privacyLink": "Politique de confidentialité",
   "profile.privacyPolicy": "Politique de confidentialité",

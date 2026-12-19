@@ -3,7 +3,8 @@ import type { MessageKey } from "./fr";
 /** English texts. Typed against fr.ts: a missing or extra key fails the type check and src/test/i18n.test.ts. */
 export const en: Record<MessageKey, string> = {
   "app.tagline": "Scan a receipt, get money back.",
-  "app.description": "DealScan watches prices after you buy and helps you get the difference back.",
+  "app.description":
+    "DealScan watches prices after you buy and flags a possible drop for you to confirm in store.",
   "app.titleSuffix": "DealScan",
 
   "nav.main": "Main navigation",
@@ -38,7 +39,8 @@ export const en: Record<MessageKey, string> = {
   "scanner.metaDescription": "Scan your receipt and DealScan watches for price drops for you.",
   "scanner.headline": "Scan a receipt,",
   "scanner.headlineAccent": "get money back.",
-  "scanner.lead": "We watch prices after you buy and help you get the difference back.",
+  "scanner.lead":
+    "We watch prices after you buy and flag a possible drop for you to confirm in store.",
   "scanner.cta": "Scan a receipt",
   "scanner.featureWatch": "Price drops watched",
   "scanner.featurePolicies": "Verified policies",
@@ -81,7 +83,7 @@ export const en: Record<MessageKey, string> = {
   "home.scan": "Scan a receipt",
   "home.unknownMerchant": "Unknown store",
   "home.potentialTitle": "Potential",
-  "home.potentialTotal": "Potential still recoverable",
+  "home.potentialTotal": "Estimated potential, to confirm in store",
   "home.toConfirm": "To confirm",
   "home.eligible": "Eligible",
   "home.claimInProgress": "Claim in progress",
@@ -106,7 +108,7 @@ export const en: Record<MessageKey, string> = {
   "home.loadFailed": "Couldn't load the home page. Try again in a moment.",
 
   "auth.metaTitle": "Sign in",
-  "auth.metaDescription": "Sign in to DealScan to get price differences back on your purchases.",
+  "auth.metaDescription": "Sign in to DealScan to spot possible price drops after you buy.",
   "auth.signin": "Sign in",
   "auth.signup": "Create an account",
   "auth.forgot": "Forgot password",
@@ -138,7 +140,7 @@ export const en: Record<MessageKey, string> = {
     "Some transactions need reconciliation. The amounts shown are partial and exclude the purchases involved.",
   "wallet.totalSavings": "Your total savings",
   "wallet.thanks": "Thanks to DealScan",
-  "wallet.potentialLeft": "Potential amount still recoverable: {amount}",
+  "wallet.potentialLeft": "Estimated potential, to confirm in store: {amount}",
   "wallet.potentialNotReceived": "A potential amount is not a received refund.",
   "wallet.withdrawable": "Withdrawable: {amount}",
   "wallet.withdrawDisabled":
@@ -743,26 +745,34 @@ export const en: Record<MessageKey, string> = {
   "privacy.metaTitle": "Privacy policy",
   "privacy.metaDescription": "How DealScan handles your personal information (Quebec Law 25).",
   "privacy.title": "Privacy policy",
-  "privacy.draft": "Draft of December 19, 2026, describing version 1 under preparation. It must be reviewed by a lawyer before launch.",
+  "privacy.draft":
+    "Draft of December 19, 2026, describing version 1 under preparation. It must be reviewed by a lawyer before launch.",
   "privacy.officerTitle": "Person in charge of the protection of personal information",
   "privacy.officerContact": "{name} · {email}",
   "privacy.officerMissing": "To be completed: name and email of the person in charge.",
   "privacy.collectTitle": "What we collect",
-  "privacy.collectText": "Your email and password (account), photos of your receipts and what we read on them (store, date, items, prices), the prices you tell us and their proof, the refunds you declare, your language and preferences.",
+  "privacy.collectText":
+    "Your email and password (account), photos of your receipts and what we read on them (store, date, items, prices), the prices you tell us and their proof, the refunds you declare, your language and preferences.",
   "privacy.useTitle": "Why",
-  "privacy.useText": "Only to read your receipts, work out the store's price adjustment period, remind you to check prices and estimate a possible refund. We do not sell your data and do not run targeted advertising.",
+  "privacy.useText":
+    "Only to read your receipts, work out the store's price adjustment period, remind you to check prices and estimate a possible refund. We do not sell your data and do not run targeted advertising.",
   "privacy.ocrTitle": "Receipt reading outside Quebec",
-  "privacy.ocrText": "To read a receipt, its photo is sent to Anthropic, an artificial intelligence provider located in the United States, only if you have consented. Without this consent, your receipts are not read automatically. To withdraw your consent, write to the person in charge.",
+  "privacy.ocrText":
+    "To read a receipt, its photo is sent to Anthropic, an artificial intelligence provider located in the United States, only if you have consented. Without this consent, your receipts are not read automatically. To withdraw your consent, write to the person in charge.",
   "privacy.keepTitle": "How long we keep your receipts",
-  "privacy.keepText": "A receipt and everything linked to it are kept until the end of the store's price adjustment period (for example Best Buy: 30 days after purchase, 60 days for members). If that period is unknown, 30 days after upload. Then everything is deleted, including a claim in progress and the Wallet history linked to that receipt.",
+  "privacy.keepText":
+    "A receipt and everything linked to it are kept until the end of the store's price adjustment period (for example Best Buy: 30 days after purchase, 60 days for members). If that period is unknown, 30 days after upload. Then everything is deleted, including a claim in progress and the Wallet history linked to that receipt.",
   "privacy.rightsTitle": "Your rights",
-  "privacy.rightsText": "You can get a copy of your data (Profile → Export my data), correct a receipt, delete your account at any time (Profile → Delete my account: immediate deletion of your data and files) and withdraw a consent. You can also file a complaint with the Commission d'accès à l'information du Québec.",
+  "privacy.rightsText":
+    "You can get a copy of your data (Profile → Export my data), correct a receipt, delete your account at any time (Profile → Delete my account: immediate deletion of your data and files) and withdraw a consent. You can also file a complaint with the Commission d'accès à l'information du Québec.",
   "privacy.securityTitle": "Security",
-  "privacy.securityText": "Your files are stored privately and each account sees only its own data. If a confidentiality incident presents a risk of serious injury, we will notify you and the Commission d'accès à l'information.",
+  "privacy.securityText":
+    "Your files are stored privately and each account sees only its own data. If a confidentiality incident presents a risk of serious injury, we will notify you and the Commission d'accès à l'information.",
   "privacy.back": "Back",
   "auth.consentPrivacyPrefix": "I have read and accept the",
   "auth.consentPrivacyLink": "privacy policy",
-  "auth.consentOcr": "I agree that photos of my receipts are sent to Anthropic (United States) to be read. Without this, my receipts will not be read automatically.",
+  "auth.consentOcr":
+    "I agree that photos of my receipts are sent to Anthropic (United States) to be read. Without this, my receipts will not be read automatically.",
   "auth.errConsent": "Accept the privacy policy to create an account.",
   "auth.privacyLink": "Privacy policy",
   "profile.privacyPolicy": "Privacy policy",
