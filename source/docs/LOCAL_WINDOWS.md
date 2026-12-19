@@ -233,6 +233,35 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
+## V1 — base locale compacte (phase 1 : socle)
+
+La V1 utilise **sa propre base**, vide : ses tables portent les mêmes noms que l'ancien moteur. Ne chargez pas
+`load-local.ps1` sur la même base. Pour passer de l'une à l'autre : `npx supabase@3.7.0 db reset`.
+
+```powershell
+npx supabase@3.7.0 start -x vector,logflare,imgproxy,mailpit,realtime,edge-runtime,supavisor
+```
+
+```powershell
+npx supabase@3.7.0 db reset
+```
+
+```powershell
+.\scripts\v1\load-v1-local.ps1
+```
+
+Le script applique 0001 à 0003, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
+Il refuse une base non vide et une base qui contient un compte réel.
+
+**Vérifier dans le navigateur (Supabase Studio) :** http://127.0.0.1:54323, menu *Table Editor* :
+`merchants` (Best Buy), `policies` (`DPL-CA-BESTBUY`, `confirmed_scope`), `profiles` (2 comptes, consentement
+enregistré), `price_provider_budget` (fermé, 10 $, 20 produits), `v1_settings` (OCR global 0, 3 par utilisateur).
+
+L'app ne lit pas encore la V1 (phases 2 à 5) : ne lancez pas `bun run dev` sur cette base pour l'instant.
+Les modes simulés des phases suivantes exigeront `DEALSCAN_V1_SIMULATION=true` **et** une base locale
+(`http://127.0.0.1`) ; ils sont refusés en production.
+
 ## Arrêter
 
 Dans la fenêtre de l'app : `Ctrl + C`. Puis la base :

@@ -171,3 +171,14 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Tests : `src/test/v1-price-provider.test.ts` (22, réponses simulées, tout appel réseau réel fait échouer le test),
   statiques 0003, intégration locale 0003 + bout en bout PostgREST (18, passé 2 fois).
 - **Rien d'activé, aucun appel réel.** Risque juridique : les conditions de Best Buy Canada interdisent le scraping.
+
+## V1 — Branchement de l'app, phase 1 : socle local (fait)
+
+- `scripts/v1/load-v1-local.ps1` (et `.sh`) : 0001 à 0003 + Best Buy, politique CA V4 `DPL-CA-BESTBUY`
+  (admissibilité automatique forcée à faux), deux comptes fictifs `@example.test`. Refuse une base non vide ou
+  avec un compte réel.
+- `src/lib/v1/local-mode.ts` : les modes simulés exigent `DEALSCAN_V1_SIMULATION=true`, une base locale et hors
+  production.
+- Vérifié sur Supabase local : connexion réelle du compte fictif, profil et consentement créés, RLS (le compte voit
+  son seul profil, pas le budget du fournisseur), second chargement refusé.
+- Slogan : en attente du choix du propriétaire (1, 2 ou 3).
