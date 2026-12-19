@@ -94,3 +94,11 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Fait inconnu, champ de politique inconnu, fenêtre concurrentielle inconnue ou délais en conflit ⇒ « à confirmer ». Seule une fiche `confirmed_scope` peut être « admissible » (et l'import garde l'admissibilité automatique désactivée). Le bonus concurrentiel n'est jamais ajouté au montant.
 - Nouveaux motifs traduits FR/EN. Les faits (membre, région, ajustements…) ne sont pas encore fournis par le serveur : ils restent inconnus, donc « à confirmer ».
 - Tests : `src/test/special-rules.test.ts` (50), sur les fiches réelles CA V4 (Decathlon, Best Buy, Staples, Due West, Lee, Linen Chest) et des politiques synthétiques.
+
+## OCR Anthropic (v2)
+
+- `@lovable.dev/ai-gateway` remplacé dans `receipt-ocr.server.ts` par l'API Anthropic (HTTP direct, sans SDK, lock inchangé).
+- `ANTHROPIC_API_KEY` vide par défaut ; modèle via `DEALSCAN_RECEIPT_OCR_MODEL` (opus-5-5 par défaut, sonnet-5-5, haiku-5-5).
+- Garde-fous conservés : `ocr_reservation_budget.daily_limit`, mode OCR seul, workers en pause, fournisseurs fermés.
+- Tests avec réponses simulées (`src/test/receipt-ocr-anthropic.test.ts`) ; aucun appel réel effectué.
+- Variables `LOVABLE_*` non renommées (plan séparé à valider).

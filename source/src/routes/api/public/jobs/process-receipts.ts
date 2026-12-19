@@ -55,7 +55,7 @@ export const Route = createFileRoute("/api/public/jobs/process-receipts")({
           const { runIdentityQueue } = await import("@/lib/identity-queue.server");
           return runIdentityQueue(supabaseAdmin, body.identityToken, isolated, process.env["DEALSCAN_DEV_OPEN_CATALOG"] === "1");
         }
-        const gateway = await import("@lovable.dev/ai-gateway");
+        const { OcrProviderError } = await import("@/lib/receipt-ocr-anthropic");
         if (body.reidentify) {
           // Reprise de l'identification d'un ticket déjà lu : aucune lecture OCR, aucun fournisseur marchand, appelant authentifié.
           const authFailure = await authenticateCronRequest(request);
@@ -255,10 +255,12 @@ export const Route = createFileRoute("/api/public/jobs/process-receipts")({
               if (receipt.mime_type === "image/heic" || receipt.mime_type === "image/heif") {
                 throw new PermanentReceiptError("Le format HEIC doit être converti en JPEG avant la lecture OCR.");
               }
+              const { readReceiptWithAI, ReceiptOcrValidationError, assertReceiptOcrReady } = await import("@/lib/receipt-ocr.server");
+              // Clé et modèle vérifiés avant toute réservation : sans clé, rien n'est réservé ni envoyé (le worker se met en pause).
+              assertReceiptOcrReady(process.env);
               const { data: file, error: downloadError } = await supabaseAdmin.storage.from("receipts").download(receipt.storage_path);
               if (downloadError || !file) throw new Error("Le fichier privé est temporairement inaccessible.");
               const bytes = await file.arrayBuffer();
-              const { readReceiptWithAI, ReceiptOcrValidationError } = await import("@/lib/receipt-ocr.server");
               // Reserve durably before a potentially billable dispatch. Never retry an ambiguous call.
               const { data: reserved, error: reservationError } = await supabaseAdmin.rpc("reserve_receipt_ocr_call", {
                 p_job: job.id, p_analysis: analysis.id, p_worker: workerId,
@@ -276,7 +278,7 @@ export const Route = createFileRoute("/api/public/jobs/process-receipts")({
               try {
                 result = await readReceiptWithAI({ bytes, mimeType: receipt.mime_type, knowledgeHints: hints, correlationId: job.id });
               } catch (error) {
-                if (error instanceof gateway.GatewayError) throw error;
+                if (error instanceof OcrProviderError) throw error;
                 if (error instanceof ReceiptOcrValidationError) {
                   await supabaseAdmin.from("receipt_analyses").update({
                     raw_ocr_text: error.rawText,
@@ -289,7 +291,7 @@ export const Route = createFileRoute("/api/public/jobs/process-receipts")({
                 throw new PermanentReceiptError(safeError(error));
               }
               extracted = result.extracted;
-              ocrMetrics = { ...ocrMetrics, ocrMs: result.durationMs, aiCalls: Number(ocrMetrics["aiCalls"] ?? 0) + 1, providerRunId: result.runId, ocrUsage: result.usage, ocrModel: result.model, ocrBillingStatus: "unknown", ocrRecordedAt: new Date().toISOString() };
+              ocrMetrics = { ...ocrMetrics, ocrMs: result.durationMs, aiCalls: Number(ocrMetrics["aiCalls"] ?? 0) + 1, providerRunId: result.runId, ocrUsage: result.usage, ocrModel: result.model, ocrServedModel: result.servedModel, ocrBillingStatus: "unknown", ocrRecordedAt: new Date().toISOString() };
               const { data: saved, error: saveOcrError } = await supabaseAdmin.from("receipt_analyses").update({
                 provider: result.provider,
                 model: result.model,
@@ -436,16 +438,13 @@ export const Route = createFileRoute("/api/public/jobs/process-receipts")({
             summary.processed += 1;
           } catch (error) {
             const message = safeError(error);
-            const isPaymentPause = error instanceof gateway.PaymentRequiredError || error instanceof gateway.PermissionDeniedError;
-            const isRateLimit = error instanceof gateway.RateLimitError;
+            const ocrKind = error instanceof OcrProviderError ? error.kind : null;
+            // Clé absente, crédits ou autorisation : le ticket attend (rien n'a été réservé pour une clé absente).
+            const isPaymentPause = ocrKind === "missing_key" || ocrKind === "payment" || ocrKind === "permission";
+            const isRateLimit = ocrKind === "rate_limit";
+            // Après un envoi, tout autre échec est définitif : la réservation couvrait cet unique appel.
             const isPermanent = error instanceof PermanentReceiptError
-              || error instanceof gateway.RequestRejectedError
-              || error instanceof gateway.InvalidResponseError
-              || error instanceof gateway.CancelledError
-              || error instanceof gateway.NetworkError
-              || error instanceof gateway.TimeoutError
-              || error instanceof gateway.OperationFailedError
-              || error instanceof gateway.UnknownGatewayError;
+              || (ocrKind !== null && !isPaymentPause && !isRateLimit);
             const exhausted = job.attempts >= job.max_attempts || new Date(job.deadline_at) <= new Date();
             const nextStatus = isPaymentPause ? "queued" : isRateLimit || (!isPermanent && !exhausted) ? "retry" : "dead_letter";
             const pauseUntil = isRateLimit ? new Date(Date.now() + 60_000) : null;

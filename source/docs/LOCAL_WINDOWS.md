@@ -132,7 +132,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=<valeur de ANON_KEY>
 SUPABASE_SERVICE_ROLE_KEY=<valeur de SERVICE_ROLE_KEY>
 ```
 
-Laissez **vides** toutes les clés de fournisseurs (`LOVABLE_API_KEY`, `BLUECART_API_KEY`, `SCAVIO_API_KEY`,
+Laissez **vides** toutes les clés de fournisseurs (`ANTHROPIC_API_KEY`, `LOVABLE_API_KEY`, `BLUECART_API_KEY`, `SCAVIO_API_KEY`,
 `DATAFORSEO_*`) et gardez les interrupteurs de sécurité tels quels (`...ENABLED=false` ou `0`).
 `.env.local` est ignoré par git : il ne doit jamais être commité.
 
@@ -151,11 +151,17 @@ fermés, voir « Lecture OCR des tickets »), Politiques (43 enseignes), Profil 
 
 ## Lecture OCR des tickets (état actuel)
 
-**Il n'existe aujourd'hui aucun OCR gratuit dans l'app.** Le seul moteur branché est la passerelle IA de Lovable
-(`@lovable.dev/ai-gateway`, fichier `src/lib/receipt-ocr.server.ts`) avec un modèle OpenAI
-(`openai/gpt-6-astra` par défaut, ou `openai/gpt-5.6-luna`, `openai/gpt-5.4-mini` via `DEALSCAN_RECEIPT_OCR_MODEL`).
-Elle demande `LOVABLE_API_KEY` et chaque lecture est facturée en crédits Lovable (usage au jeton).
-Tesseract n'est utilisé nulle part : ni dans le code, ni dans les dépendances.
+**Il n'existe aujourd'hui aucun OCR gratuit dans l'app.** Le moteur branché est l'**API Anthropic** (Claude avec
+vision), appelée directement en HTTP, sans SDK (`src/lib/receipt-ocr-anthropic.ts` et
+`src/lib/receipt-ocr.server.ts`). Lovable n'est plus utilisé pour la lecture des tickets.
+
+- Clé : `ANTHROPIC_API_KEY` (vide par défaut ; vide = lecture refusée avant tout envoi ou appel).
+- Modèle : `DEALSCAN_RECEIPT_OCR_MODEL` = `claude-opus-5-5` (défaut si vide), `claude-sonnet-5-5` ou
+  `claude-haiku-5-5`. Toute autre valeur est refusée.
+- Chaque lecture est **payante** (facturation au jeton par Anthropic). Ordre de grandeur estimé, non vérifié :
+  quelques milliers de jetons par ticket, soit quelques centimes avec Opus 5.5 ou Sonnet 5.5 et bien moins
+  avec Haiku 5.5. Une lecture = un seul appel, sans nouvelle tentative automatique.
+- Tesseract n'est utilisé nulle part.
 
 En local, sans clé :
 
@@ -166,7 +172,7 @@ En local, sans clé :
 
 ### Tester avec UN ticket fictif (sans OCR)
 
-1. Utilisez une image fictive (JPEG, PNG ou PDF, sans données réelles ; pas de HEIC).
+1. Utilisez une image fictive (JPEG, PNG, WebP ou PDF, sans données réelles ; pas de HEIC).
 2. Onglet **Scanner** → « Télécharger un ticket » → choisir le fichier → **Confirmer**.
 3. Résultat attendu : l'app ouvre **Mes tickets** et affiche le ticket « En attente d'analyse ».
    Un second envoi du même fichier affiche « Ce ticket est déjà enregistré. » (non testé ici).
@@ -178,21 +184,36 @@ date d'achat, total, et les lignes du ticket dans sa fiche. En cas d'échec : «
 
 ### Activation payante : NE RIEN FAIRE sans accord écrit
 
-Étapes prévues, à faire seulement après accord, la clé étant saisie dans `.env.local` (jamais dans le chat ni
-dans git). Mode « OCR seul » : le passage n'exécute que la lecture ; collecte, pilote, BlueCart, Scavio et
-DataForSEO restent fermés.
+Étapes prévues, à faire seulement après accord écrit. Mode « OCR seul » : le passage n'exécute que la lecture ;
+collecte, pilote, workers, BlueCart, Scavio et DataForSEO restent fermés.
 
-1. Plafond avant tout : une lecture par jour au maximum sur la base locale.
+1. **Créer la clé** (Console Anthropic, compte distinct de claude.ai) :
+   - ouvrir https://platform.claude.com et se connecter ;
+   - **Settings → Billing** : ajouter un moyen de paiement ou des crédits ; puis **Settings → Limits** :
+     fixer une **limite de dépense mensuelle** basse (ex. 5 $) ;
+   - **Settings → API Keys → Create Key**, nommer la clé `dealscan-local`, copier la valeur (affichée une
+     seule fois).
+   - La clé ne va **que** dans `.env.local` : jamais dans le chat, jamais dans git, jamais dans `.env.example`.
+2. **Plafond** avant tout : une lecture par jour au maximum sur la base locale.
 
 ```powershell
 docker exec supabase_db_fzhjuhrndumwnuibyybj psql -U postgres -c "update public.ocr_reservation_budget set daily_limit = 1"
 ```
 
-2. Dans `.env.local` : `LOVABLE_API_KEY=<votre clé>`, `DEALSCAN_RECEIPT_OCR_MODEL=openai/gpt-5.4-mini`,
-   `DEALSCAN_MONITORING_PREVIEW=1`, `DEALSCAN_DEV_OCR_ONLY=1`, `DEALSCAN_DEV_OCR_BILLING_APPROVED=1`.
+3. Dans `.env.local` (avec Bloc-notes) :
+
+```text
+ANTHROPIC_API_KEY=<collez votre clé ici>
+DEALSCAN_RECEIPT_OCR_MODEL=claude-haiku-5-5
+DEALSCAN_MONITORING_PREVIEW=1
+DEALSCAN_DEV_OCR_ONLY=1
+DEALSCAN_DEV_OCR_BILLING_APPROVED=1
+```
+
    Laisser vides `DEALSCAN_MONITORING_PREVIEW_USER`, `DEALSCAN_LAUNCH_PILOT_TICK`, `DEALSCAN_DEV_IDENT_BLUECART`
-   et toutes les autres clés de fournisseurs. Relancer `bun run dev`.
-3. Lancer la lecture d'un seul ticket à la main (jeton à usage unique, valable 10 minutes) :
+   et toutes les autres clés de fournisseurs. Arrêter puis relancer `bun run dev`.
+4. Envoyer **un seul** ticket fictif (section ci-dessus), puis lancer sa lecture à la main
+   (jeton à usage unique, valable 10 minutes) :
 
 ```powershell
 $token = docker exec supabase_db_fzhjuhrndumwnuibyybj psql -U postgres -Atc "insert into public.job_wakeups default values returning token"
@@ -202,9 +223,15 @@ $token = docker exec supabase_db_fzhjuhrndumwnuibyybj psql -U postgres -Atc "ins
 Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/public/jobs/process-receipts -ContentType "application/json" -Body ('{"token":"' + $token.Trim() + '"}')
 ```
 
-4. Vérifier dans **Mes tickets**, puis remettre les trois interrupteurs à vide et la clé à vide.
+5. Vérifier dans **Mes tickets** (« Lecture terminée », « Lecture à vérifier » ou « Lecture impossible »).
+6. Tout refermer : dans `.env.local`, remettre à vide `ANTHROPIC_API_KEY`, `DEALSCAN_MONITORING_PREVIEW`,
+   `DEALSCAN_DEV_OCR_ONLY` et `DEALSCAN_DEV_OCR_BILLING_APPROVED`, puis relancer `bun run dev`.
+   Si la clé n'est plus utile : Console → API Keys → la désactiver.
 
-Ces étapes 1 à 4 n'ont pas encore été testées (aucune clé utilisée).
+En cas d'erreur de paiement, de clé refusée ou de clé vide, le ticket est remis en file et le worker se met en
+pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est reporté.
+
+Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
 ## Arrêter
 
