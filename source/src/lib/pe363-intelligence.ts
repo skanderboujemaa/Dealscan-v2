@@ -1,4 +1,5 @@
 /** Pure advisory policy. Trusted server snapshots only; never grants dispatch or publishes prices. */
+import { DEFAULT_FREQUENCY, SLOT_MS, readingsPerDay, type FrequencyConfig } from './monitoring-frequency';
 export type WatchState = { id:string; revision:number; context:string; active:boolean; deadline:number; dueAt:number };
 export type Cursor = { revision:number; context:string };
 const time = (n:number) => Number.isSafeInteger(n) && n >= 0;
@@ -17,13 +18,16 @@ export function incremental(snapshot:readonly WatchState[], previous:ReadonlyMap
  for(const id of previous.keys())if(!seen.has(id))remove.push(id);
  return {refresh,remove,unchanged};
 }
-/** Cadence never exceeds policy maximum or purchase deadline. null means expired. */
-export function nextDue(now:number, deadline:number, volatility:'high'|'normal'|'low', maxIntervalMs:number):number|null {
+/** Cadence from the shared frequency rule (monitoring-frequency.ts): one reading a day by default, more only
+ * for a close deadline or a variable source, never more than 6 a day (one every 4 h), never after the deadline.
+ * maxIntervalMs can only lengthen the wait up to the policy maximum, never shorten it below 4 h. null means expired. */
+export function nextDue(now:number, deadline:number, volatility:'high'|'normal'|'low', maxIntervalMs:number, cfg:FrequencyConfig=DEFAULT_FREQUENCY):number|null {
  if(!time(now)||!time(deadline)||!time(maxIntervalMs)||maxIntervalMs===0||!['high','normal','low'].includes(volatility))throw Error('invalid cadence');
  if(deadline<=now)return null;
- const hour=3600000, remaining=deadline-now;
- const interval=remaining<=24*hour?hour:volatility==='high'?2*hour:volatility==='normal'?6*hour:24*hour;
- return now+Math.min(interval,maxIntervalMs,remaining);
+ const {perDay}=readingsPerDay({now,deadline,buyers:null,priceChanges:volatility==='high'?Number.MAX_SAFE_INTEGER:null},cfg);
+ if(perDay===0)return null;
+ const interval=Math.max(SLOT_MS,Math.min(86400000/perDay,maxIntervalMs));
+ return now+Math.min(interval,deadline-now);
 }
 export type CachePrice={context:string;owner:string;authorizationEpoch:string;observedAt:number;expiresAt:number;qualified:boolean;sharingAllowed:boolean;priceMinor:number};
 export type CacheRequest={context:string;owner:string;authorizationEpoch:string;sharingAllowed:boolean;authorized:boolean;now:number;maxAgeMs:number;deadline:number};

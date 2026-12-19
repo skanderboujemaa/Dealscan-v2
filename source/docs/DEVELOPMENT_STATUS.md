@@ -75,3 +75,10 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Derniers écrans traduits : administration des coûts, centre de contrôle des coûts, sélection de surveillance (pilote), bouton de fermeture des fenêtres. Le serveur envoie des codes (`unattributed`, coûts non récupérables).
 - Profil : le sélecteur de langue reste disponible même si le profil ne charge pas.
 - Tests : parité des clés dans les deux sens (`i18n-parity`), aucun texte en dur dans routes, composants et hooks (`i18n-hardcoded`), rendu EN des composants traduits.
+
+## V2 Phase 2.2 — Fréquence de surveillance
+- Règle pure `src/lib/monitoring-frequency.ts` : 1 relevé/jour par défaut ; 3/jour si l'échéance est à 3 jours ou moins, 6/jour le dernier jour ; 2/jour si 5 acheteurs ou plus sur le même contexte ; 3/jour si au moins 3 changements de prix sur 7 jours. Fait inconnu = pas de hausse. Plafond 6/jour, abaissable seulement.
+- Grille fixe de 6 créneaux de 4 h à partir de 06:00 (Montréal) ; aucun relevé à l'échéance ou après ; enseigne et magasin d'achat seulement ; un relevé par contexte partagé.
+- Réglages : `engine_controls.monitoring_frequency` (migration manuelle 0034, contrainte CHECK, rollback `scripts/monitoring-frequency/rollback.sql`), testés sur la base jetable seulement.
+- Le moteur shadow PE-363 (`nextDue`) suit la même règle (avant : jusqu'à 24 relevés/jour).
+- Non branché : la file SQL (`pe23_plan`, cycle = date) reste à 1 relevé/jour ; workers en pause, aucun appel fournisseur.
