@@ -147,7 +147,64 @@ Créez un compte avec un courriel inventé (ex. `test@example.test`) : en local,
 et le compte est actif tout de suite.
 
 À tester : Accueil (états vides), Scanner (le ticket reste « En attente d'analyse » : OCR et workers sont
-fermés), Politiques (43 enseignes), Profil (FR/EN).
+fermés, voir « Lecture OCR des tickets »), Politiques (43 enseignes), Profil (FR/EN).
+
+## Lecture OCR des tickets (état actuel)
+
+**Il n'existe aujourd'hui aucun OCR gratuit dans l'app.** Le seul moteur branché est la passerelle IA de Lovable
+(`@lovable.dev/ai-gateway`, fichier `src/lib/receipt-ocr.server.ts`) avec un modèle OpenAI
+(`openai/gpt-6-astra` par défaut, ou `openai/gpt-5.6-luna`, `openai/gpt-5.4-mini` via `DEALSCAN_RECEIPT_OCR_MODEL`).
+Elle demande `LOVABLE_API_KEY` et chaque lecture est facturée en crédits Lovable (usage au jeton).
+Tesseract n'est utilisé nulle part : ni dans le code, ni dans les dépendances.
+
+En local, sans clé :
+
+- le ticket est bien envoyé (photo dans le stockage local, ligne dans `receipts`) ;
+- aucun worker ne le lit : la base locale n'a pas de réglage `receipt_worker` ni d'adresse de réveil,
+  donc rien n'est appelé et rien n'est facturé ;
+- dans **Mes tickets**, le ticket reste « Enseigne à identifier · En attente d'analyse ». C'est normal.
+
+### Tester avec UN ticket fictif (sans OCR)
+
+1. Utilisez une image fictive (JPEG, PNG ou PDF, sans données réelles ; pas de HEIC).
+2. Onglet **Scanner** → « Télécharger un ticket » → choisir le fichier → **Confirmer**.
+3. Résultat attendu : l'app ouvre **Mes tickets** et affiche le ticket « En attente d'analyse ».
+   Un second envoi du même fichier affiche « Ce ticket est déjà enregistré. » (non testé ici).
+
+### Ce qu'on verra quand la lecture sera activée (pas encore)
+
+Statut **« Lecture terminée »** (ou « Lecture à vérifier » si le total ne se recoupe pas), nom de l'enseigne,
+date d'achat, total, et les lignes du ticket dans sa fiche. En cas d'échec : « Lecture impossible » avec le motif.
+
+### Activation payante : NE RIEN FAIRE sans accord écrit
+
+Étapes prévues, à faire seulement après accord, la clé étant saisie dans `.env.local` (jamais dans le chat ni
+dans git). Mode « OCR seul » : le passage n'exécute que la lecture ; collecte, pilote, BlueCart, Scavio et
+DataForSEO restent fermés.
+
+1. Plafond avant tout : une lecture par jour au maximum sur la base locale.
+
+```powershell
+docker exec supabase_db_fzhjuhrndumwnuibyybj psql -U postgres -c "update public.ocr_reservation_budget set daily_limit = 1"
+```
+
+2. Dans `.env.local` : `LOVABLE_API_KEY=<votre clé>`, `DEALSCAN_RECEIPT_OCR_MODEL=openai/gpt-5.4-mini`,
+   `DEALSCAN_MONITORING_PREVIEW=1`, `DEALSCAN_DEV_OCR_ONLY=1`, `DEALSCAN_DEV_OCR_BILLING_APPROVED=1`.
+   Laisser vides `DEALSCAN_MONITORING_PREVIEW_USER`, `DEALSCAN_LAUNCH_PILOT_TICK`, `DEALSCAN_DEV_IDENT_BLUECART`
+   et toutes les autres clés de fournisseurs. Relancer `bun run dev`.
+3. Lancer la lecture d'un seul ticket à la main (jeton à usage unique, valable 10 minutes) :
+
+```powershell
+$token = docker exec supabase_db_fzhjuhrndumwnuibyybj psql -U postgres -Atc "insert into public.job_wakeups default values returning token"
+```
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/public/jobs/process-receipts -ContentType "application/json" -Body ('{"token":"' + $token.Trim() + '"}')
+```
+
+4. Vérifier dans **Mes tickets**, puis remettre les trois interrupteurs à vide et la clé à vide.
+
+Ces étapes 1 à 4 n'ont pas encore été testées (aucune clé utilisée).
 
 ## Arrêter
 
