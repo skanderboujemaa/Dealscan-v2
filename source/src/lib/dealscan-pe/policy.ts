@@ -1,0 +1,12 @@
+import {day} from './admission';
+type Obj=Record<string,unknown>;
+const obj=(v:unknown):Obj=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('invalid object');return v as Obj};
+const str=(v:unknown):v is string=>typeof v==='string'&&!!v.trim();
+const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
+export function importPolicies(rows:unknown,today:string){
+ if(!Array.isArray(rows)||!day(today))throw Error('invalid snapshot');
+ const groups=new Map<string,Obj[]>(),issues:string[]=[],policies:Obj[]=[];let malformed=false;
+ for(const raw of rows){try{const r=obj(raw);if(typeof r['active']!=='boolean')throw Error('active flag');if(!r['active'])continue;if(![r['country'],r['merchant'],r['currency']].every(str))throw Error('context');const key=JSON.stringify([r['country'],r['merchant'],r['currency']]);groups.set(key,[...(groups.get(key)||[]),r]);}catch(e){malformed=true;issues.push(String(e));}}
+ for(const [key,rs] of groups){try{if(rs.length!==1)throw Error('multiple active policies');const r=rs[0]!,d=obj(r['data']);if(!uuid(r['row_id'])||!uuid(r['merchant_id'])||r['country']!=='CA'||r['currency']!=='CAD'||r['merchant_country']!==r['country'])throw Error('market/identity');for(const [a,b] of [['id','external_id'],['merchant','merchant'],['country','country'],['currency','currency'],['version','version'],['policy_status','status']] as const)if(d[a]!==r[b])throw Error('metadata mismatch');if(!Number.isSafeInteger(r['version'])||Number(r['version'])<1||!['confirmed_scope','confirmed_with_review'].includes(String(r['status'])))throw Error('version/status');if(!Array.isArray(d['source_urls'])||!d['source_urls'].length||!d['source_urls'].every(u=>typeof u==='string'&&u.startsWith('https://')))throw Error('source');if(!day(r['review_date'])||r['review_date']>today||d['review_date']!==r['review_date'])throw Error('review date');for(const f of ['post_purchase','own_price','perishables','competitor_price'])if(d[f]!=null&&typeof d[f]!=='boolean')throw Error(f);for(const f of ['channels','conditions','exclusions'])if(d[f]!=null&&(!Array.isArray(d[f])||!(d[f] as unknown[]).every(x=>typeof x==='string')))throw Error(f);if(d['days']!=null&&(!Number.isInteger(d['days'])||Number(d['days'])<0||Number(d['days'])>365))throw Error('days');policies.push({...d,automatic_eligibility_enabled:false,_source_row_id:r['row_id'],_merchant_id:r['merchant_id']});}catch(e){issues.push(key+': '+String(e));}}
+ return {policies:malformed?[]:policies,issues,write_allowed:false};
+}

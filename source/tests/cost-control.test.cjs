@@ -1,0 +1,11 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const {filterCosts,costTotals,costByDay}=require(process.env.DS_COMPILED+'/cost-control.js');const {extractOcrUsage}=require(process.env.DS_COMPILED+'/ocr-usage.js');
+const row={day:'2026-12-14',provider:'Scavio',engine:'Surveillance',merchant:'Walmart',commercialCad:0.02,paidCad:0,status:'estimated',failed:false};
+test('unknown never zero',()=>a.deepEqual(costTotals([{...row,commercialCad:null}]).commercial,{amount:null,unknown:1}));
+test('known zero is zero',()=>a.deepEqual(costTotals([row]).paid,{amount:0,unknown:0}));
+test('partial sum',()=>a.deepEqual(costTotals([row,{...row,commercialCad:null}]).commercial,{amount:0.02,unknown:1}));
+test('no data',()=>a.equal(costTotals([]).paid.amount,null));
+test('inclusive filter',()=>a.equal(filterCosts([row,{...row,provider:'Other'}],{start:row.day,end:row.day,provider:'Scavio'}).length,1));
+test('daily grouping',()=>a.equal(costByDay([row,row])[0].commercial.amount,0.04));
+test('usage provider reported',()=>a.deepEqual(extractOcrUsage({type:'response.completed',response:{usage:{input_tokens:100,output_tokens:20,total_tokens:120}}}),{inputTokens:100,outputTokens:20,totalTokens:120}));
+test('missing usage remains unknown',()=>a.equal(extractOcrUsage({type:'response.completed',response:{}}),null));
+test('invalid token values',()=>a.equal(extractOcrUsage({type:'response.completed',response:{usage:{input_tokens:-1,output_tokens:'2'}}}),null));

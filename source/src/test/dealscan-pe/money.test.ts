@@ -1,0 +1,26 @@
+// @ts-nocheck — tests PE-09 fournis en JavaScript, convertis vers Vitest sans réécriture.
+import { test } from 'vitest';import a from 'node:assert/strict';import {potential,budget,cadToMicro,cadToCents} from '@/lib/dealscan-pe/money';;
+const base={paidUnitCad:'10.00',newUnitCad:'8.00',quantity:'0.740',paidLineCad:'7.40',alreadyRefundedCad:'0',currency:'CAD',paidUnitBasis:'kg',newUnitBasis:'kg'};const p=x=>potential({...base,...x});
+test('weighted 740g',()=>a.equal(p({}).potential_cents,'148'));
+test('partial refund',()=>a.equal(p({alreadyRefundedCad:'0.50'}).potential_cents,'98'));
+test('no double refund',()=>a.equal(p({alreadyRefundedCad:'1.48'}).potential_cents,'0'));
+test('price rise',()=>a.equal(p({newUnitCad:'12'}).potential_cents,'0'));
+test('same price',()=>a.equal(p({newUnitCad:'10'}).potential_cents,'0'));
+test('half cent rounds once',()=>a.equal(p({paidUnitCad:'1',newUnitCad:'0.99',quantity:'0.5',paidLineCad:'0.50'}).potential_cents,'1'));
+test('below half cent',()=>a.equal(p({paidUnitCad:'1',newUnitCad:'0.99',quantity:'0.4',paidLineCad:'0.40'}).potential_cents,'0'));
+test('quantity multiple',()=>a.equal(p({quantity:'2',paidLineCad:'20',paidUnitBasis:'each',newUnitBasis:'each'}).potential_cents,'400'));
+test('fractional each rejected',()=>a.throws(()=>p({paidUnitBasis:'each',newUnitBasis:'each'})));
+test('mismatched unit rejected',()=>a.throws(()=>p({newUnitBasis:'lb'})));
+test('wrong currency',()=>a.throws(()=>p({currency:'USD'})));
+test('inconsistent receipt',()=>a.throws(()=>p({paidLineCad:'7.39'})));
+test('excess refund',()=>a.throws(()=>p({alreadyRefundedCad:'7.41'})));
+test('zero quoted price',()=>a.throws(()=>p({newUnitCad:'0'})));
+test('zero quantity',()=>a.throws(()=>p({quantity:'0'})));
+test('no wallet write',()=>{a.equal(p({}).wallet_credit_cents,'0');a.equal(p({}).requires_policy_check,true)});
+test('micro CAD exact',()=>{a.equal(cadToMicro('0.00009'),'90');a.equal(cadToMicro('0.005'),'5000')});
+test('cent CAD exact',()=>a.equal(cadToCents('213.61'),'21361'));
+test('invalid decimals',()=>{for(const x of ['-1','1e-6','NaN','0.0000001',0.1])a.throws(()=>cadToMicro(x));a.throws(()=>cadToCents('0.001'))});
+test('budget exact boundary',()=>a.deepEqual(budget('0.005','0.003','0.00191','0.00009'),{allowed:true,remaining_microcad:'90',dispatch_allowed:false}));
+test('budget exceeded',()=>a.equal(budget('0.005','0.003','0.00191','0.000091').allowed,false));
+test('invalid budget',()=>{a.throws(()=>budget('0.006','0','0','0'));a.throws(()=>budget('0.005','0.004','0.002','0'))});
+test('large exact arithmetic',()=>a.equal(cadToCents('9007199254740993.01'),'900719925474099301'));

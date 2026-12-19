@@ -1,0 +1,57 @@
+# Statut de développement
+
+## Phase 0 — Architecture : livrée
+Schéma (profiles, user_roles, merchants, policies, policy_imports, receipts, jobs, audit_log), RLS, bucket privé `receipts`, contrats dans AGENTS.md.
+
+## Phase 1 — Fondations : livrée
+Auth email + Google, profil/paramètres, 5 onglets, ouverture sur Scanner, design system violet clair/sombre, dépôt de tickets (photo/fichier) avec anti-doublon, export et suppression du compte.
+
+## Phase 2 (Receipt Engine) — livrée
+OCR réel via fournisseur remplaçable, JSON strict, normalisation, rapprochement du total, produits pesés, 70 lignes du ticket Walmart comptabilisées, doublons SHA-256 et métier, pipeline durable avec checkpoints, verrous, reprise et métriques. Learning Engine initial : connaissances de mise en page validées et mutualisables sans données personnelles. Worker HTTP et planification configurés ; déclenchement automatique à valider après publication (prévisualisation externe HTTP 401). Architecture complète : docs/INTELLIGENCE_ENGINE.md.
+
+## Phase 6 (partielle) — Bibliothèque CA V4 importée : 43 politiques, éligibilité auto désactivée.
+
+## Restant / prochaine phase (3)
+Product Identification Engine et bibliothèque produits, puis Price Discovery/Monitoring. Plus tard : détection de contours caméra, import email (OAuth), Apple Sign-In.
+
+## Phase 3 — Détail interactif des tickets (2026-12-11)
+- Page `/tickets/$receiptId` : date d'achat vs date d'importation, document original (lien signé 5 min), étapes réelles du Receipt Engine (job_events), moteurs suivants affichés « Non développé ».
+- Lignes réparties Produits / Comptables / Autres ; produits pesés fusionnés avec leur ligne de poids (Walmart : 29 produits, 6 comptables, 32 autres = 70 lignes).
+- Champs des moteurs non développés affichés « Non disponible », jamais simulés.
+- Corrections utilisateur via server functions (`correctReceiptItem`, `correctReceiptPurchaseDate`) : valeurs d'origine conservées (`original_values`, `original_purchase_date`) + audit_log.
+- Aucun nouvel OCR : ticket Walmart existant réutilisé.
+
+## Phase A — Product Identity Engine (2026-12-11)
+- Tables products, product_aliases, price_contexts, product_source_lookups; receipt_items reliés au produit et au contexte; 37 enseignes de lancement marquées (17 ajoutées sans politique).
+- Sources : Open Food Facts, Open Beauty Facts, Open Products Facts (ODbL), sans IA. Déclenché à la fin du Receipt Engine.
+- Walmart 213,61 $ (règle stricte) : 7 confirmées, 15 candidates, 7 non identifiées; recherches négatives valables 30 jours; poids variables regroupés par clé VW:2xxxxx; origine/licence ODbL séparée des correspondances propriétaires. Test 2 comptes : 19 correspondances réutilisées, 0 recherche, 0 IA d identification, aucune donnée du 1er compte visible.
+
+## Knowledge & Price Database (B+C réduit)
+Observations anonymes, index inversé des achats surveillés (30 j), signaux de baisse historiques; Radar/Watch/Verify non branchés; aucune source annoncée/vérifiée encore.
+
+## Phase D (démonstration)
+Source testée : Open Prices (ODbL, gratuite). Aucun prix CAD pour les 6 produits confirmés; résultats négatifs mémorisés (product_source_lookups, source open_prices). Contextes complétés avec le magasin 03007 du ticket. Durée de surveillance 30 j provisoire, à dériver des politiques.
+
+## Price Radar + Price Watch (2026-12-12)
+- Radar automatique après observation autorisée; signaux individuels idempotents, indicatifs et hors Wallet.
+- Watch : planificateur SQL quotidien à 05:15 UTC; une tâche `price_collect` par contexte et cycle dans jobs, bloquée sans droits externes validés. Observations du jour réutilisées, aucune collecte externe/IA.
+- Délais calculés depuis la dernière politique active, début explicite purchase et canal compatible; sinon policy_unknown, jamais 30 jours par défaut. Délais réévalués quotidiennement; achats expirés exclus.
+- Connaissances de sources et métriques locales conservées dans receipt_knowledge; coûts et latences externes inconnus restent null. Aucun classement externe prétendu validé.
+- Tests : 18 tests Vitest réussis et scénario SQL isolé avec 1 000 achats, deux contextes, relances, droits, expiration, cache; fixtures intégralement annulées.
+- Price Verify, Eligibility, activation DataForSEO et interface restent hors périmètre.
+- Price Verify + Eligibility Engine : règles et stockage livrés, testés ; aucune source autorisée ne produit encore de prix vérifié.
+- Refund Engine + rapprochement Wallet : demandes, versements confirmés, chaîne Verify→Eligibility→Refund→Wallet branchée ; aucune source de prix vérifié active.
+
+## Validation intégrée locale (2026-12-12)
+- 50 tests réussis, dont 6 scénarios utilisant les fonctions serveur et PostgreSQL/PostgREST isolés; détail dans docs/ENGINE_INTEGRATION_VALIDATION.md.
+- Ticket réel: normalisation 70 lignes / 213,61 CAD, 19 alias réutilisés, 26 observations sans doublon; aucun OCR ni appel externe.
+- Trois achats et prix synthétiques: 1 vérification, 3 décisions/demandes, 6 versements, économies 4 / 1 / 7,50 CAD; accès RLS par trois sujets JWT locaux.
+- Correction: preuve identique encore valide réutilisée sans réécriture de son horodatage.
+- Non validés: comptes/login réels, worker HTTP complet, exécution quotidienne effective, prix marchand réel. Variante et quantités réelles restent incomplètes.
+
+## Automatisation des modules existants (2026-12-12)
+- Le worker planifié existant consomme aussi les tâches `price_collect` avec bail, tentatives et clôture; aucun appel si le fournisseur ou ses identifiants sont absents.
+- Le planificateur quotidien transmet le domaine officiel configuré; les tâches existantes ont été préparées sans les exécuter.
+- Les observations confirmées avec droits de mutualisation et sans vérification sont transmises automatiquement à Price Verify, puis Eligibility et Refund. Les demandes sont seulement préparées.
+- Les prix de ticket, indicatifs non autorisés et preuves incomplètes ou incohérentes ne deviennent pas des prix vérifiés. Wallet inchangé: versements confirmés uniquement.
+- Tests unitaires isolés et scénario PostgreSQL d'intégration mis à jour; aucun appel externe payant ni activation DataForSEO.

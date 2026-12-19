@@ -1,0 +1,18 @@
+# DealScan Engine X1 — lot P0 financier, candidat 0022
+Confidentiel. Laboratoire seulement. Base `dd17ac2` + candidat Resilient 0021 vérifiés par empreinte SHA256. Aucune activation, aucun appel API marchand, aucun changement UI. Le patch ne doit pas être appliqué en DEV/production avant revue et tests de schéma réels.
+
+## Changements
+- RPC transactionnelles `ds_x1_declare_refund`, `ds_x1_record_payment`; verrou commun par ticket en READ COMMITTED; plafond cumulé des fiches et paiements; échec fermé si total inconnu, ticket incomplet/ambigu, devise incohérente, chevauchement non rapproché. Les données historiques ne sont pas modifiées. Les doublons de référence identiques sont idempotents; les conflits de montant échouent.
+- Historique de déclaration/correction et audit dans la même transaction. Une fiche remboursée ne peut être rouverte par un upsert ancien. Les écritures directes sur fiches/paiements rencontrent les triggers; le chemin applicatif de paiement met aussi à jour la demande et son audit atomiquement. Les apprentissages non financiers restent best effort après commit, leur source durable est le journal.
+- Pagination par clé des surveillances (200 par page) et de l'expiration. Écritures de fiches sous contrôle de version `updated_at`; absence ou erreur de relevé ne clôture pas une fiche; seule une preuve locale récente de remontée ou l'expiration peut le faire. Le seuil de fraîcheur de 24h s'aligne sur `VERIFY_MAX_AGE_HOURS` existant.
+- Aucune réécriture des moteurs d'identité / fournisseurs. Les plafonds encore présents dans `onlinePricesFor`, le curseur de synchronisation, les droits et l'outbox notification doivent être revus dans le prochain lot. La pagination nouvelle n'est pas une preuve de capacité de charge.
+
+## Vérifications
+- Local: 44 tests Node d'adaptateurs réussis; 12 assertions exécutables du nouveau module de preuves réussies; syntaxe TypeScript des 5 fichiers modifiés/ajoutés réussie. Pas de PostgreSQL ni dépendances Bun/Vitest dans le conteneur local; aucun résultat SQL, typecheck complet ou build X1 revendiqué.
+- CI: tests 0021 inchangés, migration 0022 sur fixture synthétique, 26 assertions SQL, deux déclarations concurrentes (70 + 70 sur 100), rollback et réinstallation avec conservation des montants, adaptateurs, tsc strict, Vitest et build. Rapport toujours publié, étapes bloquantes et pipefail. Aucun secret ni API marchand. Le fixture n'est pas un dump réel.
+- 12 tests d'intégration historiques restaient ignorés; les fichiers et le schéma nécessaires ne sont pas tous disponibles. Le test de sécurité référence une migration absente (`0013_private_receipt_access_and_role_scope.sql`); ne pas remplacer par une migration fictive. Ce blocage est toujours ouvert.
+
+## Blocages de mise en production
+- Fencing des écritures métier de workers expirés, parallélisme sûr, progression durable des lots, outbox, permissions/RLS et schéma DEV réels, cohérence de devises du Wallet, suppressions/corrections de tickets, rapprochement historique, droits fournisseurs, 12 tests réels et charge à grande échelle. Ne pas considérer X1 comme définitif ou déployable.
+- Après rapport GitHub vert, inspecter `preflight-readonly.sql` sur Remix DEV avec autorisation séparée; contrôler notamment les types/contraintes réels et les grants hérités. Les nouvelles fonctions et les triggers sont dans SQL, pas un snapshot Drizzle: intégrer via migration explicite contrôlée seulement, puis régénérer les types. Pas de migration automatique ni déploiement.
+- `rollback.sql` est prévu pour le laboratoire. En DEV, désactiver le trafic financier avant une opération de retour arrière et utiliser un plan séparé validé.

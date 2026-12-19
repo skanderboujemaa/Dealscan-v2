@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {replaceBundle,tree} from './repair-nf3-semver.mjs';
+const fixture=fn=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'x303-'));const n=path.join(root,'node_modules'),vendor=path.join(n,'nf3'),src=path.join(n,'@typescript-eslint/typescript-estree/node_modules/semver'),dst=path.join(vendor,'dist/node_modules/semver');
+  const pkg=(p,name,version)=>{fs.mkdirSync(p,{recursive:true});fs.writeFileSync(path.join(p,'package.json'),JSON.stringify({name,version,main:'index.js'}));fs.writeFileSync(path.join(p,'index.js'),`module.exports='${version}';`);};
+  pkg(vendor,'nf3','0.3.23');pkg(src,'semver','7.8.6');pkg(dst,'semver','7.8.5');fs.writeFileSync(path.join(src,'extra.js'),'module.exports=1');
+  try{fn({root,src,dst,vendor,pkg});}finally{fs.rmSync(root,{recursive:true,force:true});}};
+test('replaces all bytes, retains original source and adds missing fixed files',()=>fixture(({root,src,dst})=>{const before=tree(src);assert.equal(replaceBundle(root).status,'replaced');assert.deepEqual(tree(dst),before);assert.deepEqual(tree(src),before);assert.equal(fs.readdirSync(path.dirname(dst)).length,1)}));
+test('idempotent and rejects changes after repair',()=>fixture(({root,dst})=>{replaceBundle(root);assert.equal(replaceBundle(root).status,'already-correct');fs.writeFileSync(path.join(dst,'index.js'),'tampered');assert.throws(()=>replaceBundle(root),/bytes differ/)}));
+test('rejects unexpected upstream vendor release',()=>fixture(({root,vendor,pkg})=>{pkg(vendor,'nf3','0.3.24');assert.throws(()=>replaceBundle(root))}));
+test('rejects wrong source version without touching old bundle',()=>fixture(({root,src,dst,pkg})=>{const old=tree(dst);pkg(src,'semver','7.8.5');assert.throws(()=>replaceBundle(root));assert.deepEqual(tree(dst),old)}));
+test('rejects unknown embedded JS paths before modifying anything',()=>fixture(({root,dst})=>{fs.writeFileSync(path.join(dst,'custom.mjs'),'export {}');const old=tree(dst);assert.throws(()=>replaceBundle(root),/entry absent/);assert.deepEqual(tree(dst),old)}));
+test('rejects symlinked destination',()=>fixture(({root,src,dst})=>{fs.rmSync(dst,{recursive:true});fs.symlinkSync(src,dst,'dir');assert.throws(()=>replaceBundle(root),/physical directory/)}));
+test('rejects symlinked source files',()=>fixture(({root,src,dst})=>{fs.symlinkSync(path.join(src,'index.js'),path.join(src,'alias.js'));const old=tree(dst);assert.throws(()=>replaceBundle(root),/non-regular/);assert.deepEqual(tree(dst),old)}));

@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-18T23:10:07Z",
+  "product": {
+    "item_id_requested": "6000200936574",
+    "store_id_requested": "1203",
+    "request_parameters": {
+      "walmart_domain": "walmart.ca"
+    },
+    "location_info": {
+      "store_id": "1061"
+    },
+    "product": {
+      "item_id": "6000200936574",
+      "upc": "629025350459",
+      "title": "IOGO i\u00d6GO nan\u00f6 Drinkable Yogurt, Strawberry-Banana, Lactose-Free , Kids Yogurt Drink , 1%, 6x93ml"
+    }
+  }
+}

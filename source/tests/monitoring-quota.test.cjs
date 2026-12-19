@@ -1,0 +1,14 @@
+const {test}=require('node:test'); const a=require('node:assert/strict');
+const {previewSelection,sortMonitoringCandidates,monitoringEconomics,PROPOSED_MONITORING_PLANS}=require(process.env.DEALSCAN_QUOTA_COMPILED);
+const c=[{id:'tv',label:'TV',paidCents:100000,selectable:true,alreadyReserved:false},{id:'bread',label:'Pain',paidCents:99,selectable:true,alreadyReserved:false},{id:'fee',label:'Frais',paidCents:5,selectable:false,alreadyReserved:false},{id:'old',label:'Ancien',paidCents:99,selectable:false,alreadyReserved:true}];
+test('one selected line costs one unit',()=>a.equal(previewSelection(c,['tv'],35).remainingAfter,34));
+test('duplicate click not charged twice in preview',()=>a.equal(previewSelection(c,['tv','tv'],35).required,1));
+test('previously reserved not charged again',()=>a.equal(previewSelection(c,['old','tv'],35).required,1));
+test('fee and unknown rejected',()=>{for(const id of ['fee','unknown'])a.equal(previewSelection(c,[id],35).canConfirm,false)});
+test('insufficient quota cannot confirm',()=>a.equal(previewSelection(c,['tv','bread'],1).canConfirm,false));
+test('empty or existing-only does not confirm',()=>{for(const ids of [[],['old']])a.equal(previewSelection(c,ids,1).canConfirm,false)});
+test('invalid quota rejected',()=>a.throws(()=>previewSelection(c,['tv'],-1)));
+test('sort favors selectable then paid amount without changing input',()=>{a.equal(sortMonitoringCandidates([...c].reverse())[0].id,'tv');a.equal(c[0].id,'tv')});
+test('full-quota economics at target matches business assumptions',()=>{a.deepEqual(PROPOSED_MONITORING_PLANS.map(p=>monitoringEconomics(p.monthlyCents,p.activations,5000).contribution),[2091500,4291500,7191500])});
+test('Scavio scenario loss across all proposed plans',()=>{for(const p of PROPOSED_MONITORING_PLANS)a.ok(monitoringEconomics(p.monthlyCents,p.activations,86220).contribution<0)});
+test('invalid economics fails',()=>a.throws(()=>monitoringEconomics(299,30,-1)));

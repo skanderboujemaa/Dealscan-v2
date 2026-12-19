@@ -1,0 +1,7 @@
+# Build from the verified candidate ONLY, before mounting the private snapshot.
+FROM oven/bun:1.4.5 AS bunbin
+FROM node:22-bookworm-slim
+COPY --from=bunbin /usr/local/bin/bun /usr/local/bin/bun
+WORKDIR /app
+COPY . .
+RUN bun install --frozen-lockfile --no-cache && node scripts/x1-release/x31-lock.mjs && node scripts/x1-release/repair-nf3-semver.mjs

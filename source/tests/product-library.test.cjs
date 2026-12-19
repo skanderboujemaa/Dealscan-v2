@@ -1,0 +1,11 @@
+const {test}=require('node:test'); const assert=require('node:assert/strict');
+const {exactCatalogGtin,groupQuantityEvidence,gtinCheckDigit}=require(process.env.DEALSCAN_IDENTITY_COMPILED);
+const code='062020000842';
+test('valid UPC and zero-padded equivalent match',()=>{assert.equal(exactCatalogGtin(code,'0062020000842'),true);assert.equal(exactCatalogGtin(code,'00062020000842'),true)});
+test('wrong check digit rejected even on identical inputs',()=>assert.equal(exactCatalogGtin('062020000840','062020000840'),false));
+test('wrong product rejected',()=>assert.equal(exactCatalogGtin(code,'3017620425035'),false));
+test('packaging indicator is not discarded',()=>{const b='1'+('0'+code).slice(0,-1);assert.equal(exactCatalogGtin(code,b+gtinCheckDigit(b)),false)});
+test('malformed and missing catalog identifiers rejected',()=>{for(const v of [null,undefined,62020000842,'UPC '+code,' '+code])assert.equal(exactCatalogGtin(code,v),false)});
+test('conflicting line cannot hide behind matching line',()=>assert.equal(groupQuantityEvidence(['MILK 2L','MILK 1L'],'2 L'),false));
+test('compatible and unknown line can reuse identity',()=>assert.equal(groupQuantityEvidence(['MILK 2L','MLK'],'2000 ml'),true));
+test('unknown size does not invent confirmation',()=>{assert.equal(groupQuantityEvidence(['MILK'], '2 L'),null);assert.equal(groupQuantityEvidence(['MILK 2L'],null),null)});

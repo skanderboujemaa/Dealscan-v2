@@ -1,0 +1,13 @@
+DealScan — RE09 préparatoire : validation du futur OCR local + correction ciblée de l'identification.
+Base : still-to-lively-ui.zip et correctif cumulatif RE08. Aucun déploiement.
+
+Le banc RapidOCR original (11 fichiers) manque toujours. Aucun nouveau moteur OCR n'est reconstruit. Aucun modèle OCR n'est exécuté. Le module scripts/ocr-pilot/evaluate-extraction.cjs compare deux extractions structurées au format ReceiptExtraction du projet : une référence vérifiée manuellement et une sortie candidate. Il sépare exactitude des désignations, références, quantités, montants, taxes, total et métadonnées ; indique les valeurs inattendues et les différences de nombre de lignes. Alignement strict par position (une insertion peut décaler toutes les suivantes) ; aucune correspondance approximative. La sortie ne contient aucun texte de ticket ni identifiant ou montant brut. Ce contrôle de forme est partiel, ne remplace pas le schéma Zod ni les validations du Receipt Engine. Même une comparaison exacte ne valide pas la production. Utiliser des fichiers locaux autorisés, éviter les données personnelles dans les rapports. Commande : node scripts/ocr-pilot/evaluate-extraction.cjs reference.json candidate.json. Pas de réseau.
+
+Correction dans src/lib/product-identity.ts : les répétitions exactes d'un même mot ne comptent plus comme plusieurs preuves distinctes dans textEvidence et decideStatus. Ne change pas les seuils pour un seul mot long, ni les contrôles de quantité, ni les alias déjà confirmés. Ce n'est pas une correction automatique des désignations OCR et n'élimine pas toutes les ambiguïtés d'identité. Les anciens alias restent à examiner séparément ; aucune réévaluation massive.
+
+Tests : 10 tests synthétiques du comparateur et 5 tests ciblés du module product-identity compilé localement avec tsc. Voir tests/resultats-RE09.txt. Un test Vitest de régression ajouté à la suite du projet, non exécutée ici. Commandes :
+  node --test tests/ocr-evaluation.test.cjs
+  tsc src/lib/product-identity.ts --target es2022 --module commonjs --outDir /tmp/ds-identity --strict --skipLibCheck
+  DEALSCAN_IDENTITY_COMPILED=/tmp/ds-identity/product-identity.js node --test tests/product-evidence.test.cjs
+
+Prochaine étape : obtenir les fichiers du banc RapidOCR existant ; adapter son résultat au schéma du Receipt Engine, mesurer sur plusieurs tickets et comparer les coûts et erreurs avec une référence vérifiée. Pas d'activation d'OCR local ni de nouveau modèle IA. Aucun coût de lecture complet mesuré. Compilation globale, migrations SQL et tests d'intégration encore nécessaires. Aucun appel fournisseur, aucun crédit Lovable consommé.

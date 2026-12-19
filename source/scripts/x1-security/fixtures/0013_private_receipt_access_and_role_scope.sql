@@ -1,0 +1,7 @@
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT (_user_id = auth.uid() OR auth.role() = 'service_role' OR EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = auth.uid() AND role = 'admin')) AND EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role = _role) $$;
+REVOKE EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO authenticated, service_role;
+CREATE OR REPLACE FUNCTION public.receipt_session_active() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$ SELECT EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id::text = (auth.jwt()->>'session_id') AND s.user_id = auth.uid() AND (s.not_after IS NULL OR s.not_after > now())) $$;
+REVOKE EXECUTE ON FUNCTION public.receipt_session_active() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.receipt_session_active() TO authenticated, service_role;
+CREATE POLICY "receipts active session required" ON storage.objects AS RESTRICTIVE FOR SELECT TO authenticated USING (bucket_id <> 'receipts' OR public.receipt_session_active());

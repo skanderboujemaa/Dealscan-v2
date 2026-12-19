@@ -1,0 +1,56 @@
+{
+ "saved_at": "2026-12-15T18:54:07.147Z",
+ "table": "price_contexts",
+ "rows": [
+  {
+   "id": "da257eb9-2746-179c-b022-196c21c76e14",
+   "old_context_key": "re14:0000000914001:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|2fee860a-c19c-9459-f494-81e923364d64||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "af0cc7bb-be82-780a-50d1-9e4cca69d29b",
+   "old_context_key": "re14:0000000914002:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|c2fb18bc-1cbc-6fa5-8be2-a88a1a7a8c89||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "d1c19a84-493b-1d55-570f-dcd1eeb25a30",
+   "old_context_key": "re14:0000000914003:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|dcbb1f23-3daf-27e4-36e7-1cf2162f7191||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "1c674fe2-8ab2-da7d-83e1-87451458088f",
+   "old_context_key": "re14:0000000914004:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|51e8a38e-7895-872c-14be-acda428a7f3d||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "9f9d7e21-4452-ac33-6ce4-1427975721f0",
+   "old_context_key": "re14:0000000914005:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|adc859f2-58b1-c835-834c-144e4b349014||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "86c1e069-5b25-4de4-25d3-f13570c57ee6",
+   "old_context_key": "re14:0000000914006:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|a7b27ea6-155f-51e2-f0b0-d7b2da3cd7b3||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "a0810baf-741f-7a47-b829-5b3338c80c80",
+   "old_context_key": "re14:0000000914007:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|e7583574-8237-7cca-a420-e33413ab5fbc||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "a1feb975-099c-12d6-87f2-8f5fff5701f0",
+   "old_context_key": "re14:0000000914008:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|c7889173-8c8f-caf0-9183-6ab55c40f4fe||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "464f4259-8aac-fc1d-bdca-06599e38cbab",
+   "old_context_key": "re14:0000000914009:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|0f0b8678-4d77-1bda-bb5a-a16b8286301e||CA|CAD|merchant|store:1203|in_store"
+  },
+  {
+   "id": "848cb461-ef69-f8b8-e158-82c2ecd02008",
+   "old_context_key": "re14:0000000914010:store:1203",
+   "new_context_key": "122b9027-90da-43f5-4209-680acc239165|cbbc0568-6135-e189-f60f-6de29146b93f||CA|CAD|merchant|store:1203|in_store"
+  }
+ ]
+}

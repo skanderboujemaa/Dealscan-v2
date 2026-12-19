@@ -1,0 +1,10 @@
+const {test}=require('node:test'); const a=require('node:assert/strict');
+const {pilotButton,disabledPilot}=require(process.env.DEALSCAN_PILOT_COMPILED);
+const itemId='i',watchId='w';const state=(change={})=>({enabled:true,remaining:35,granted:100,candidates:[{itemId,watchId,selectable:true,reserved:false}],...change});
+test('feature off hides button',()=>a.equal(pilotButton(disabledPilot(),itemId,false),null));
+test('eligible line gets violet button label',()=>a.deepEqual(pilotButton(state(),itemId,false),{label:'Surveiller',disabled:false,watchId}));
+test('unknown line visible as unavailable',()=>a.equal(pilotButton(state(),'unknown',false).disabled,true));
+test('quota exhausted',()=>a.equal(pilotButton(state({remaining:0}),itemId,false).label,'Quota épuisé'));
+test('no entitlement not invented',()=>a.equal(pilotButton(state({remaining:null,granted:null}),itemId,false).label,'Forfait non configuré'));
+test('pending blocks double click',()=>a.equal(pilotButton(state(),itemId,true).disabled,true));
+test('reserved never presented as live watch',()=>a.equal(pilotButton(state({candidates:[{itemId,watchId,selectable:true,reserved:true}]}),itemId,false).label,'Sélectionné (pilote)'));

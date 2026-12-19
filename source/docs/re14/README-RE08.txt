@@ -1,0 +1,11 @@
+DealScan — RE08, optimisation image : candidat de banc local uniquement.
+Archive cumulative RE01–RE08 à appliquer au ZIP original. Aucun changement de production pour RE08.
+
+Module autonome scripts/ocr-pilot/image-preprocess.cjs : JPEG/PNG/WebP opaques à une seule page, orientation EXIF respectée, proportions conservées, aucun recadrage ni agrandissement, cible 2400 px grand côté avec préservation d'au moins 1400 px petit côté si disponible. Un ticket long peut donc dépasser 2400 px. JPEG qualité 94, 4:4:4. Original retourné si gain inférieur à 15 %, image déjà petite, format non pris en charge, transparence, décodage ou transformation échouée. Limites 15 Mio et 32 MP. Pas de conversion PDF ou HEIC. Original et hash ne sont jamais modifiés.
+
+Dépendance sharp disponible dans l'environnement de test local (version à relever ci-dessous), non ajoutée au package.json de l'application. L'intégration Nitro reste à vérifier, pas de déploiement. CLI : node scripts/ocr-pilot/compare-image.cjs original.jpg nouveau-candidat.jpg ; utilise un nouveau fichier exclusivement, aucun réseau. Conserver les images privées et supprimer les candidats à la fin des essais.
+
+7 tests Node sur dimensions et images synthétiques : voir tests/resultats-RE08.txt. Aucun appel IA/OCR et aucune mesure de précision sur vrai ticket. Gain d'octets != gain de tokens ; aucune économie monétaire démontrée. Les paramètres sont des hypothèses de banc, non une configuration de production. Avant intégration, comparer original/candidat sur plusieurs tickets (longs, pâles, froissés, articles pesés), contrôler références, montants, taxes, quantités, taux de rejet et tokens/coût. Ne jamais déclencher automatiquement un second appel payant si le premier est incertain. Maintenir le document original privé et le mécanisme de réservation RE03–07.
+
+Le code receipt-engine.ts utilise rawText pour le pays, la date, la devise et le nombre d'articles imprimé. Ne pas supprimer cette transcription ou des lignes du schéma sans adapter et tester les contrôles correspondants. Aucun changement du prompt IA à ce stade. Les 11 fichiers du banc RapidOCR restent manquants. Aucun crédit Lovable consommé.
+Sharp version locale : 0.34.1

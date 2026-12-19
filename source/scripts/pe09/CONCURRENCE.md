@@ -1,0 +1,8 @@
+# Recette PostgreSQL non exécutée
+Sur une copie jetable RE-14 avec deux comptes synthétiques, sauvegarder les compteurs de quota, les réservations et les autorisations. Exécuter les migrations dans l'ordre shadow_base, server_bridge, revocation. Exécuter shadow_test et server_bridge_test dans des sessions SQL dédiées avec rollback. Pour les tests suivants, utiliser deux connexions distinctes et un watch synthétique déjà autorisé appartenant à A. Ne jamais utiliser le ticket existant.
+1. Connexion A: BEGIN; SELECT public.revoke_monitoring_pilot(:'owner'::uuid, :'watch'::uuid); conserver la transaction ouverte. Connexion B: SELECT public.authorize_monitoring_pilot(:'owner'::uuid, :'watch'::uuid); doit attendre. A COMMIT; B doit échouer avec authorization_revoked. Vérifier quota et réservations inchangés, plan exclut watch, une seule ligne audit.
+2. Répéter la révocation deux fois en parallèle: les deux réponses portent le même revoked_at, aucun débit, audit unique.
+3. Avec compte B (distinct), appel revoke_monitoring_pilot(B,watch) doit échouer et aucune donnée ne change.
+4. Répéter scénario 1 dans ordre inverse sur un autre watch synthétique déjà autorisé: autorisation idempotente puis révocation; plan final exclut le watch, quota inchangé.
+5. Vérifier droits anon/authenticated refusés, service_role seul; aucun transport, notification, ou crédit Wallet. Les fonctions serveur doivent tirer owner de session et refuser hors pilote.
+Ces scénarios nécessitent un PostgreSQL réel, des fixtures RE-14 et deux connexions; ce ne sont pas des tests exécutés. Ne pas migrer DEV sans accord et sauvegarde.

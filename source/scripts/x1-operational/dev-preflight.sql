@@ -1,0 +1,21 @@
+-- Read-only diagnostic, NEVER an authorization to deploy. A missing table or permission is a blocker.
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL statement_timeout = '15s';
+SET LOCAL lock_timeout = '2s';
+SET LOCAL search_path = pg_catalog;
+SELECT 'public_table_count' AS metric,count(*)::text AS value FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p');
+SELECT 'schema_columns_fingerprint' AS metric,md5(string_agg(table_name||':'||column_name||':'||data_type||':'||is_nullable, '|' ORDER BY table_name,ordinal_position)) AS value FROM information_schema.columns WHERE table_schema='public';
+SELECT 'public_tables_rls' AS check_name, count(*)>0 AND bool_and(c.relrowsecurity) AS passed FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p');
+SELECT 'sandbox_no_bypass' AS check_name, count(*)=1 AND bool_and(NOT rolbypassrls AND NOT rolsuper) AS passed FROM pg_roles WHERE rolname='sandbox_exec';
+SELECT 'sandbox_no_public_tables' AS check_name, NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND has_table_privilege('sandbox_exec',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) AS passed;
+SELECT 'no_client_table_mutations' AS check_name, NOT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN (VALUES ('anon'),('authenticated')) a(role_name) WHERE n.nspname='public' AND c.relkind IN ('r','p') AND has_table_privilege(a.role_name,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')) AS passed;
+SELECT 'nine_session_policies' AS check_name,count(DISTINCT tablename)=9 AS passed FROM pg_policies WHERE schemaname='public' AND tablename IN ('profiles','receipts','receipt_analyses','receipt_items','jobs','job_events','refund_claims','refund_payments','user_roles') AND policyname='x1_active_session_required' AND permissive='RESTRICTIVE';
+SELECT 'collection_budget_closed' AS check_name,count(*)=1 AND bool_and(NOT enabled AND cap=0 AND committed=0) AS passed FROM public.pe33_budget;
+SELECT 'pilot_closed' AS check_name,count(*)=1 AND bool_and(NOT enabled) AS passed FROM public.launch_pilot_control;
+SELECT 'ocr_reservations_closed' AS check_name,count(*)=1 AND bool_and(daily_limit IS NOT NULL AND daily_limit=0) AS passed FROM public.ocr_reservation_budget;
+SELECT 'identity_paused' AS check_name,count(*)=1 AND bool_and(mode='paused') AS passed FROM public.ds_x1_identity_control;
+SELECT 'no_running_identity' AS check_name,NOT EXISTS(SELECT 1 FROM public.ds_identity_jobs WHERE state='running') AS passed;
+SELECT 'no_outstanding_collection' AS check_name,NOT EXISTS(SELECT 1 FROM public.pe22_dispatches WHERE state IN ('dispatched','uncertain')) AS passed;
+SELECT 'no_outstanding_identity' AS check_name,NOT EXISTS(SELECT 1 FROM public.ds_ident_attempt WHERE state IN ('reserved','uncertain')) AS passed;
+SELECT 'no_running_receipt_jobs' AS check_name,NOT EXISTS(SELECT 1 FROM public.jobs WHERE status='running') AS passed;
+ROLLBACK;

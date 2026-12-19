@@ -1,0 +1,12 @@
+{
+  "mode": "in_memory_synthetic",
+  "node": "v24.24.0",
+  "lines": 10000,
+  "distinct": 10000,
+  "simulatedQuotesForReview": 10000,
+  "ms": 219,
+  "identicalLines": 10000,
+  "proposalsForIdenticalLines": 1,
+  "externalCalls": 0,
+  "realWatches": 0
+}

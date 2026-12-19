@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {inventory,violations,vulnerable} from './verify-dependencies.mjs';
+const withTree=(fn)=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'x302-'));try{fn(root)}finally{fs.rmSync(root,{recursive:true,force:true})}};
+const pkg=(root,dir,name,version,extra={})=>{const p=path.join(root,dir);fs.mkdirSync(p,{recursive:true});fs.writeFileSync(path.join(p,'package.json'),JSON.stringify({name,version,...extra}));return p};
+const clean=root=>{for(const [dir,name,v] of [['ws','ws','8.23.0'],['semver','semver','6.3.2'],['nested/node_modules/semver','semver','7.8.6'],['minimatch','minimatch','11.0.10'],['esbuild','esbuild','0.25.12']])pkg(root,dir,name,v)};
+test('clean repaired tree passes',()=>withTree(root=>{clean(root);assert.deepEqual(violations(inventory(root)),[])}));
+test('a residual nested semver is detected with its path',()=>withTree(root=>{clean(root);const p=pkg(root,'vendor/node_modules/semver','semver','7.8.5');assert(violations(inventory(root)).some(x=>x.includes(p)&&x.includes('7.8.5')))}));
+test('a missing required patch fails closed',()=>withTree(root=>{clean(root);fs.rmSync(path.join(root,'nested'),{recursive:true});assert(violations(inventory(root)).includes('missing patched semver@7.8.6'))}));
+test('symlink to external store still inspected, cycles terminate',()=>withTree(root=>{clean(root);const external=pkg(root,'store/pkg','semver','7.8.5');fs.symlinkSync(external,path.join(root,'alias'));fs.symlinkSync(root,path.join(external,'cycle'));assert(violations(inventory(root)).some(x=>x.includes(external)))}));
+test('consumer-specific semver resolution is recorded',()=>withTree(root=>{const p=pkg(root,'consumer','consumer','1.0.0',{dependencies:{semver:'^7.0.0'}});pkg(p,'node_modules/semver','semver','7.8.5');assert(inventory(root).some(x=>x.consumer==='consumer'&&x.version==='7.8.5'))}));
+test('prior vulnerability boundaries are retained',()=>{for(const [n,v] of [['ws','8.21.1'],['semver','6.3.1'],['semver','7.8.5'],['esbuild','0.18.20'],['minimatch','11.0.9']])assert(vulnerable(n,v));for(const [n,v] of [['ws','8.23.0'],['semver','6.3.2'],['semver','7.8.6'],['esbuild','0.25.12'],['minimatch','11.0.10']])assert(!vulnerable(n,v))});

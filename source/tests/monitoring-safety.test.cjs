@@ -1,0 +1,11 @@
+const {test}=require('node:test');const a=require('node:assert/strict');
+const {paidPriceCollectionBlocked}=require(process.env.DEALSCAN_SAFETY_COMPILED);
+const fs=require('node:fs');const read=p=>fs.readFileSync(p,'utf8');
+test('preview blocks legacy collection',()=>a.equal(paidPriceCollectionBlocked({DEALSCAN_MONITORING_PREVIEW:'1'}),true));
+test('selective transition blocks legacy collection',()=>a.equal(paidPriceCollectionBlocked({DEALSCAN_SELECTIVE_MONITORING:'1'}),true));
+test('flags absent preserve existing behavior',()=>a.equal(paidPriceCollectionBlocked({}),false));
+test('either enabled flag blocks',()=>a.equal(paidPriceCollectionBlocked({DEALSCAN_MONITORING_PREVIEW:'0',DEALSCAN_SELECTIVE_MONITORING:'1'}),true));
+test('queue guard precedes provider construction',()=>{const s=read('src/lib/price-collection.server.ts').split('export async function runCollectionPass')[1];const guard=s.indexOf('if(!transportApproved()||!planEnabled(env)');const provider=s.indexOf('profile.provider(env)');a.ok(guard>=0 && provider>guard);a.match(read('src/lib/price-collection.server.ts'),/const transportApproved = \(\):boolean => false;/);});
+test('legacy pilot guard precedes provider construction',()=>{const s=read('src/lib/bluecart.server.ts').split('export async function runBlueCartPilotStep')[1];const guard=s.indexOf('if (legacyProviderPathBlocked() || paidPriceCollectionBlocked(env))');const provider=s.indexOf('const provider =');a.ok(guard>=0 && provider>guard);});
+test('generic collector guard precedes claim',()=>{const s=read('src/lib/automation.server.ts').split('export async function processPriceCollections')[1];const guard=s.indexOf('if (paidPriceCollectionBlocked(env))');const claim=s.indexOf('claim_price_jobs');a.ok(guard>=0 && claim>guard);});
+test('draft trigger cannot assign watching',()=>{const s=read('scripts/monitoring-pilot/0028_selective_watch_guard_DRAFT.sql');a.ok(s.includes("NEW.status := 'not_monitored'"));a.doesNotMatch(s,/NEW\.status\s*:=\s*'watching'/);});

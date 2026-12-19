@@ -1,0 +1,11 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'); const path=require('node:path');
+const root=path.join(__dirname,'..');
+const route=fs.readFileSync(path.join(root,'src/routes/api/public/jobs/process-receipts.ts'),'utf8');
+const sql=fs.readFileSync(path.join(root,'drizzle/migrations/0024_receipt_ocr_reservation.sql'),'utf8');
+test('reservation precedes sole paid call and fails closed',()=>{assert.equal((route.match(/await readReceiptWithAI\(/g)||[]).length,1); const a=route.indexOf('rpc("reserve_receipt_ocr_call"');const b=route.indexOf('await readReceiptWithAI('); assert.ok(a>=0&&a<b);assert.match(route.slice(a,b),/if \(!reserved\) throw new PermanentReceiptError/);assert.match(route.slice(a,b),/if \(reservationError\) throw new PermanentReceiptError/);});
+test('SQL checks active job and ownership',()=>{assert.match(sql,/FOR UPDATE/);assert.match(sql,/lease_owner IS DISTINCT FROM p_worker/);assert.match(sql,/lease_expires_at <= clock_timestamp/);assert.match(sql,/a.receipt_id = j.receipt_id AND a.user_id = j.user_id/);});
+test('SQL blocks repeat or already extracted ticket and returns result of update',()=>{assert.match(sql,/NOT \(a.metrics \? 'ocrReservation'\)/);assert.match(sql,/a.extracted IS NULL AND a.raw_ocr_text IS NULL/);assert.match(sql,/RETURN FOUND/);});
+test('reservation survives success metrics writes and saved OCR bypasses paid branch',()=>{assert.match(route,/ocrMetrics = \{ \.\.\.reservedAnalysis.metrics \}/);assert.match(route,/ocrMetrics = \{ \.\.\.ocrMetrics, ocrMs/);assert.match(route,/finalMetrics = \{ \.\.\.ocrMetrics/);assert.ok(route.indexOf('ocrReused = true')<route.indexOf('rpc("reserve_receipt_ocr_call"'));});
+test('privileges and migration registration',()=>{assert.match(sql,/FROM PUBLIC, anon, authenticated/);assert.match(sql,/TO service_role/);const j=JSON.parse(fs.readFileSync(path.join(root,'drizzle/migrations/meta/_journal.json')));assert.ok(j.entries.some(e=>e.tag==='0024_receipt_ocr_reservation')); });

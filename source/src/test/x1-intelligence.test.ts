@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { canonicalKnowledgeGtin, knowledgeGtinVariants, sameKnowledgeGtin, canLearnShared, readKnowledgeCursor, cursorFilter, uniqueFreshItem } from "../lib/x1-intelligence";
+import { gtinCheckDigit } from "../lib/product-identity";
+import { packagingScanEvidence, universalIdentityKey } from "../lib/product-knowledge";
+import { allUuidPages } from "../lib/x1-pagination";
+import { buildMerchantKnowledge } from "../lib/product-knowledge";
+import { isFresh } from "../lib/search-provider";
+const g = "036000566178";
+const body = "1003600056617";
+const box = body + gtinCheckDigit(body);
+const now = Date.parse("2027-01-01T00:00:00Z");
+const item = (id: string, upc=g, at=now-1000) => ({gtin:`item:${id}`, fetched_at:new Date(at).toISOString(),payload:{offer:{itemId:id,upc}}});
+describe("X1 intelligence: no invented identity or unlicensed learning", () => {
+  it("canonicalizes equivalent valid representations",()=>expect(sameKnowledgeGtin(g,"00"+g)).toBe(true));
+  it("rejects bad checksums, punctuation and all zeros",()=>{for(const bad of ["036000566177","036-000566178","000000000000", "  "+g])expect(canonicalKnowledgeGtin(bad)).toBeNull();});
+  it("never truncates a GTIN14 packaging indicator",()=>{expect(knowledgeGtinVariants(box)).toEqual([box]);expect(sameKnowledgeGtin(box,g)).toBe(false);expect(universalIdentityKey(box)).not.toBe(universalIdentityKey(box.slice(1)));});
+  it("rejects malformed packaging scans",()=>expect(packagingScanEvidence("036-000566178",[g]).associatesReceiptCode).toBe(false));
+  it("allows documented open-catalog learning only",()=>expect(canLearnShared({origin:"external_odbl",license:"ODbL-1.0 (Open Food Facts contributors)"},{})).toBe(true));
+  it("blocks provider content even with a misleading licence",()=>expect(canLearnShared({origin:"provider_internal",license:"ODbL-1.0"},{})).toBe(false));
+  it("blocks internal-only evidence and unknown licenses",()=>{expect(canLearnShared({origin:"external_odbl",license:"ODbL-1.0"},{rights:"internal_only"})).toBe(false);expect(canLearnShared({origin:"other",license:null},{})).toBe(false);});
+  it("uses a composite cursor preserving microseconds",()=>{const c={updated_at:"2026-12-17T19:23:44.123456+00:00",id:"00000000-0000-0000-0000-000000000001"};expect(readKnowledgeCursor(c)).toEqual(c);expect(cursorFilter(c)).toContain(`id.gt.${c.id}`);});
+  it("rejects malformed checkpoints",()=>expect(readKnowledgeCursor({updated_at:"bad",id:"bad"})).toBeNull());
+  it("reuses a unique exact fresh item",()=>expect(uniqueFreshItem([item("a"),item("b",box)],g,now,30)?.gtin).toBe("item:a"));
+  it("does not guess between conflicting item IDs",()=>expect(uniqueFreshItem([item("a"),item("b")],g,now,30)).toBeNull());
+  it("rejects stale, future and mismatched item evidence",()=>{expect(uniqueFreshItem([item("a",g,now-31*86400000),item("b",g,now+1),{...item("c"),gtin:"item:d"}],g,now,30)).toBeNull();expect(isFresh("provider_item",new Date(now+1).toISOString(),now)).toBe(false);});
+  it("rebuilds 1205 aliases despite a short server page", async()=>{const rows=Array.from({length:1205},(_,i)=>({id:String(i).padStart(8,"0"),aliasKey:String(i),descriptions:["FROM EDAM"],texts:["Fromage Edam"],hypothesis:1})); const full=await allUuidPages(async after=>({data:rows.filter(r=>after===null||r.id>after).slice(0,73),error:null}));expect(full.length).toBe(1205);expect(buildMerchantKnowledge("m",full).counts.ean13_without_check).toBe(1205);});
+});

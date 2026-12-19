@@ -1,0 +1,14 @@
+const {test}=require('node:test'); const a=require('node:assert/strict'); const fs=require('node:fs');
+const {pilotButton}=require(process.env.DEALSCAN_PILOT_COMPILED);
+const state=(candidate={},remaining=35)=>({enabled:true,remaining,granted:100,candidates:[{itemId:'i',watchId:'w',selectable:true,reserved:false,authorized:false,...candidate}]});
+test('new candidate can authorize',()=>a.equal(pilotButton(state(),'i',false).label,'Surveiller'));
+test('authorized candidate disabled, even with quota exhausted',()=>a.deepEqual(pilotButton(state({reserved:true,authorized:true},0),'i',false),{label:'Autorisé (pilote)',disabled:true,watchId:'w'}));
+test('old reservation requires explicit confirmation without a new unit',()=>a.equal(pilotButton(state({reserved:true},0),'i',false).label,'Confirmer la surveillance'));
+test('old reservation cannot bypass ineligible context',()=>a.equal(pilotButton(state({reserved:true,selectable:false}),'i',false).disabled,true));
+test('confirmation pending disables retry',()=>a.equal(pilotButton(state({reserved:true}),'i',true).disabled,true));
+const sql=fs.readFileSync('scripts/monitoring-pilot/0029_authorized_monitoring_DRAFT.sql','utf8');
+test('static: debit and authorization in same RPC and transaction',()=>{const s=sql.split('CREATE FUNCTION public.authorize_monitoring_pilot')[1].split('END $$;')[0];a.ok(s.indexOf('pg_advisory_xact_lock')<s.indexOf('reserve_monitoring_selection'));a.ok(s.indexOf('reserve_monitoring_selection')<s.indexOf('INSERT INTO public.monitoring_authorizations'));a.match(sql,/FOREIGN KEY\(user_id,watch_key\)/);});
+test('static: exact context and current identity required',()=>{for(const x of ['c.id=i.price_context_id','c.product_id=i.product_id','a.is_current','c.is_complete','c.currency=r.currency','i.user_id=p_user_id'])a.ok(sql.includes(x));});
+test('static: revalidation rejects changed context and deadline',()=>{a.match(sql,/m.context_id=e.context_id AND m.deadline=e.deadline/);});
+test('static: no watch activation or provider dispatch in draft',()=>{a.doesNotMatch(sql,/UPDATE\s+public\.price_watches|INSERT\s+INTO\s+public\.price_collection_tasks/i);});
+test('static: only authenticated server derived user invokes authorization',()=>{const s=fs.readFileSync('src/lib/monitoring-pilot.functions.ts','utf8');a.match(s,/middleware\(\[requireSupabaseAuth\]\)/);a.match(s,/rpc\('authorize_monitoring_pilot',\{p_user_id:context.userId,p_watch_id:data.watchId\}\)/);a.match(sql,/REVOKE ALL ON FUNCTION public.authorize_monitoring_pilot\(uuid,uuid\) FROM PUBLIC,anon,authenticated/);});

@@ -1,0 +1,153 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797271975820,
+      "tag": "0000_re_ocr_reservation_ledger_cap",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797271984661,
+      "tag": "0001_re14_monitoring_pilot",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797357561669,
+      "tag": "0002_pe09_shadow_base",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797357582896,
+      "tag": "0003_pe09_server_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797357600804,
+      "tag": "0004_pe09_revocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797436562951,
+      "tag": "0005_launch_engine_combined_install",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797443703239,
+      "tag": "0006_ident_bluecart_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797444776154,
+      "tag": "0007_ident_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797445332573,
+      "tag": "0008_ident_named_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797446635507,
+      "tag": "0009_ident_rejection_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797450940593,
+      "tag": "0010_walmart_bluecart_collection",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797451309694,
+      "tag": "0011_merchant_matching",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797451797206,
+      "tag": "0012_observation_link_wiring",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797465398009,
+      "tag": "0013_online_price_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797475318647,
+      "tag": "0014_collection_schedule_relay",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797525032943,
+      "tag": "0015_autonomous_collection",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797525956421,
+      "tag": "0016_ident_autonomy",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797526090555,
+      "tag": "0017_product_aliases_server_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797526799186,
+      "tag": "0018_match_renewal_by_reading",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797530776444,
+      "tag": "0019_match_requalification",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797531380585,
+      "tag": "0020_dynamic_envelope_allocation",
+      "breakpoints": true
+    }
+  ]
+}

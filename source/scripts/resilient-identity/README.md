@@ -1,0 +1,26 @@
+# DealScan Resilient Engine — candidat 0021
+Base : archive dd17ac25d069d3dcafb40aae6574e06542794a6e. **NE PAS INSTALLER EN DEV avant intégration complète.**
+
+## Contenu
+Migration 0021 : file persistante indépendante du quota BlueCart, tâches uniques par analyse/référence, déclencheur après validation OCR, bail de trois minutes, quatre tentatives, jeton de réveil séparé, reprise après expiration, journal d'état, RLS et révocations. Le worker traite une référence à la fois (choix conservateur afin de limiter les conflits sur le catalogue partagé), réutilise l'identification existante et demande un réveil de la suite existante. La route de reprise ne relance plus l'OCR. Les écritures de surveillance ne réinitialisent plus watch_until ; une surveillance autorisée existante n'est pas volontairement réécrite. Aucun changement d'interface.
+
+## Tests réellement exécutés
+PostgreSQL 17.12 isolé, schéma partiel reconstruit, HTTP simulé par une fonction locale : 21 assertions initiales, 5 assertions supplémentaires après retour arrière et réinstallation. Trois tickets synthétiques de 15/50/100 lignes, 159 références distinctes au total (déduplication par ticket). 159 réservations et clôtures simulées en SQL. Vingt connexions concurrentes : une réservation réussie, dix-neuf refusées. 44 tests Node des adaptateurs existants réussis. Transpilation syntaxique TypeScript des six fichiers modifiés sans erreur de syntaxe. Aucun appel externe.
+
+## Limites et verrous de livraison
+- La base de test ne reproduit pas le schéma complet, ses contraintes, ses permissions héritées ni les moteurs financiers. Aucun test HTTP réel, aucune compilation stricte complète, aucun test Vitest complet : dépendances applicatives non installées dans cet environnement.
+- Le chemin complet identification gratuite -> autorisation -> correspondance -> surveillance, la concurrence avec le worker payant, le comportement de tous les appels Supabase, les écritures après expiration d'un bail et la cohérence des crédits restent à valider en intégration. Le jeton protège la clôture du job mais ne rend pas toutes les écritures métier atomiques ; ce point doit être traité ou démontré sûr avant déploiement. La limitation historique de 200 lignes du moteur payant reste à résoudre. L'enchaînement des réveils payants et leur reprise après réouverture d'enveloppe restent à tester. Le traitement de lignes sans référence et des tickets needs_review reste volontairement hors de cette file candidate. Aucun compte de test n'a été manipulé.
+- Le mécanisme ne garantit pas une cadence T+5 de collecte sur l'ensemble du ticket tant que l'identification payante n'est pas terminée. Il ne prétend pas faire fonctionner des centaines de produits en parallèle.
+- Le statut de lecture OCR reste distinct de l'état enregistré dans ds_identity_jobs ; l'affichage utilisateur de ce nouvel état n'est pas implémenté (design reporté).
+- Une ancienne analyse complétée avant installation doit être remise en file explicitement avec ds_identity_enqueue(id_analyse). L'id réel doit être déterminé en base par le serveur et vérifié ; pas de faux ticket, pas d'OCR, pas de réouverture BlueCart. Les tâches déjà identifiées seront réexaminées via les caches existants pour créer les surveillances manquantes ; aucune garantie absolue de zéro consultation gratuite.
+- Le rôle sandbox_exec peut être imposé par la plateforme ; la migration tente une révocation explicite, à vérifier séparément en DEV (y compris droits hérités et BYPASSRLS). Le manifeste Drizzle et les types Supabase doivent être régénérés avec l'outillage natif après validation ; ne pas inventer de snapshot.
+
+## Séquence de validation avant installation
+1. Vérifier les empreintes du fichier BASE_SHA256.txt sur dd17ac2. Appliquer le diff dans un clone isolé (pas le projet original). Garder BlueCart suspendu.
+2. Installer les dépendances du lockfile, régénérer les types/métadonnées, exécuter tsc --noEmit, les tests Vitest, le build, les tests SQL sur schéma complet et les tests de concurrence avec les moteurs existants. Corriger les limites ci-dessus.
+3. Vérifier le serveur publié privé et l'origine enregistrée dans engine_controls. Tester le réveil avec HTTP réel, mais aucun fournisseur payant. Activer explicitement le cron avec enable.sql uniquement après validation, le désactiver avec disable.sql avant rollback. Ne jamais exécuter les fixtures de laboratoire en DEV.
+4. Reprendre le ticket réel via analyse courante vérifiée, sans OCR. Confirmer la complétion gratuite. Ouvrir l'enveloppe seulement après accord du propriétaire et effectuer un test réel à T+5 selon les règles existantes.
+5. Ne pas présenter les résultats de ce laboratoire comme une certification production.
+
+## Reproduction du laboratoire
+Utiliser une instance PostgreSQL jetable sans données ni accès réseau externe. Sur une base neuve et des rôles neufs : psql -v ON_ERROR_STOP=1 -f lab-schema.sql, puis migration 0021, puis test.sql. Exécuter 20 sessions appelant ds_identity_claim() et vérifier 1 résultat non nul. Exécuter rollback.sql puis réinstaller 0021 ; exécuter drain.sql. Les scripts de cron ne doivent pas être exécutés dans le laboratoire minimal. Les logs de cette exécution sont inclus.
