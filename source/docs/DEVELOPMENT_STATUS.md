@@ -102,3 +102,15 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Garde-fous conservés : `ocr_reservation_budget.daily_limit`, mode OCR seul, workers en pause, fournisseurs fermés.
 - Tests avec réponses simulées (`src/test/receipt-ocr-anthropic.test.ts`) ; aucun appel réel effectué.
 - Variables `LOVABLE_*` non renommées (plan séparé à valider).
+
+## Décision V1 : enseigne de départ = Best Buy (19 déc. 2026)
+
+- Choix du propriétaire, à la suite de `docs/ARCHITECTURE_AUDIT.md`.
+- CA V4 `DPL-CA-BESTBUY` :
+  - statut `confirmed_scope`, canaux magasin et en ligne, 30 jours (60 jours pour les membres) ;
+  - prix propre et prix concurrent couverts ;
+  - 5 conditions et 7 exclusions (Marketplace, boîte ouverte, reconditionné…) ;
+  - `price_source_status: not_tested`.
+- Code existant, jamais exécuté : `src/lib/dealscan-pe/providers.ts` décrit des requêtes Scrappa (`bestbuy-ca`) et
+  Scavio (`bestbuy`) par SKU à 8 chiffres, avec `dispatch_allowed: false`.
+- Prochaine décision : la source de prix Best Buy.
