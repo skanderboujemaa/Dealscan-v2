@@ -1,5 +1,7 @@
 # DealScan — architecture rules
 
+- V1 (Best Buy, price checked by the client): compact schema in db/v1 (docs/V1_SCHEMA.md), fresh database only, guard refuses an existing one; old engine (drizzle/migrations, 61 tables) is frozen, never extended. Every personal row cascades from auth.users; browser reads own rows only, server writes; client prices are always user_declared; OCR closed by default (global limit 0) and capped per user. Why: one small chain that works end to end.
+
 - Spec: DealScan Master Development Prompt V2.0, built phase by phase; current status in docs/DEVELOPMENT_STATUS.md.
 - Server is the only authority for commercial decisions, money calculations, status changes and Wallet writes: users get SELECT-only RLS on receipts/jobs; writes go through server functions in src/lib/*.functions.ts using the admin client after auth. Why: no client-forged amounts or statuses.
 - Wallet buckets are mutually exclusive and computed by src/lib/wallet.ts; potential is never received; withdrawals stay 0 until a licensed payment provider exists.

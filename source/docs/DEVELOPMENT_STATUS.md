@@ -122,3 +122,14 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Un prix saisi par le client est une valeur du navigateur : il n'est jamais « vérifié ». Le résultat reste
   « à confirmer » et le montant est présenté comme « selon le prix que vous avez indiqué ».
 - Aucun lien produit fabriqué : le client cherche le SKU lui-même.
+
+## V1 — Phase 1 : schéma compact (fait)
+
+- `db/v1` : 14 tables, migration + rollback, garde « base neuve ». Voir `docs/V1_SCHEMA.md`.
+- Tests :
+  - statiques : `src/test/v1-schema.test.ts` (9) ;
+  - intégration sur Supabase local : `src/test/v1-schema.integration.test.ts` (7, sur demande ; passé 2 fois de
+    suite) : RLS, plafonds OCR, Wallet, cascade de suppression.
+- L'app n'utilise pas encore ce schéma.
+- Valeur par défaut à confirmer : 3 lectures OCR par utilisateur et par jour.
+
