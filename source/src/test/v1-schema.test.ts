@@ -106,3 +106,48 @@ describe("V1 0002 privacy — static checks", () => {
     );
   });
 });
+
+const sql3 = readFileSync("db/v1/migrations/0003_v1_online_prices.sql", "utf8");
+const rb3 = readFileSync("db/v1/rollback/0003_v1_online_prices.sql", "utf8");
+describe("V1 schema 0003 — online price readings (static)", () => {
+  it("hard caps are in the table: 10 $ and 20 products, provider closed by default", () => {
+    expect(sql3).toMatch(/enabled boolean NOT NULL DEFAULT false/);
+    expect(sql3).toMatch(
+      /cap_cents integer NOT NULL DEFAULT 1000 CHECK \(cap_cents BETWEEN 0 AND 1000\)/,
+    );
+    expect(sql3).toMatch(
+      /max_products integer NOT NULL DEFAULT 20 CHECK \(max_products BETWEEN 0 AND 20\)/,
+    );
+    expect(sql3).toContain("UNIQUE (provider, sku, day)");
+  });
+  it("a reading is an online price, in CAD, never a store price", () => {
+    expect(sql3).toMatch(
+      /kind text NOT NULL DEFAULT 'online_price_observed' CHECK \(kind = 'online_price_observed'\)/,
+    );
+    expect(sql3).toMatch(/currency text NOT NULL CHECK \(currency = 'CAD'\)/);
+  });
+  it("needs 0002, refuses a second install, server-only access", () => {
+    expect(sql3).toContain("to_regclass('public.file_deletions') IS NULL");
+    expect(sql3).not.toMatch(/GRANT[^;]*TO[^;]*(anon|authenticated)/i);
+    expect(sql3).not.toMatch(/CREATE POLICY/i);
+    for (const fn of [
+      "v1_reserve_price_reading(text, text, integer, date)",
+      "v1_settle_price_reading(uuid, integer, jsonb)",
+    ]) {
+      expect(sql3).toContain(
+        `REVOKE ALL ON FUNCTION public.${fn} FROM PUBLIC, anon, authenticated`,
+      );
+      expect(sql3).toContain(`GRANT EXECUTE ON FUNCTION public.${fn} TO service_role`);
+    }
+  });
+  it("rollback removes everything 0003 added, and does not touch 0001/0002 migrations", () => {
+    for (const t of [
+      "online_price_readings",
+      "price_reading_reservations",
+      "price_provider_budget",
+    ])
+      expect(rb3).toContain(`DROP TABLE IF EXISTS public.${t};`);
+    expect(rb3).toContain("online_reading_id");
+    expect(rb3).toMatch(/price_check_id SET NOT NULL/);
+  });
+});

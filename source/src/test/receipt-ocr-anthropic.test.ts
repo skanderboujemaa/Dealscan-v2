@@ -98,7 +98,7 @@ function mockFetch(reply: { status?: number; json?: unknown; throws?: Error; req
 const message = (text: string, extra: Record<string, unknown> = {}) => ({
   id: "msg_test",
   type: "message",
-  model: "claude-opus-5-5",
+  model: "claude-sonnet-5-5",
   stop_reason: "end_turn",
   content: [
     { type: "thinking", thinking: "" },
@@ -116,8 +116,9 @@ const input = (mimeType = "image/png") => ({
 
 describe("model choice", () => {
   it("defaults to Claude Opus 5.5 and accepts only the listed Claude models", () => {
-    expect(selectReceiptOcrModel(undefined)).toBe("claude-opus-5-5");
-    expect(selectReceiptOcrModel("")).toBe("claude-opus-5-5");
+    expect(selectReceiptOcrModel(undefined)).toBe("claude-sonnet-5-5");
+    expect(selectReceiptOcrModel("")).toBe("claude-sonnet-5-5");
+    expect(() => selectReceiptOcrModel("claude-opus-5-5")).toThrow(/non autorisée/);
     expect(selectReceiptOcrModel("claude-sonnet-5-5")).toBe("claude-sonnet-5-5");
     expect(selectReceiptOcrModel("claude-haiku-5-5")).toBe("claude-haiku-5-5");
   });
@@ -165,7 +166,7 @@ describe("request sent to the Messages API (simulated)", () => {
     expect(init.headers["anthropic-version"]).toBe(ANTHROPIC_API_VERSION);
     expect(init.headers["anthropic-beta"]).toBeUndefined();
     const body = JSON.parse(init.body);
-    expect(body.model).toBe("claude-opus-5-5");
+    expect(body.model).toBe("claude-sonnet-5-5");
     expect(body).not.toHaveProperty("fallbacks");
     expect(body.max_tokens).toBe(16000);
     expect(body).not.toHaveProperty("temperature");
@@ -188,7 +189,7 @@ describe("request sent to the Messages API (simulated)", () => {
     });
   });
   it("no server-side refusal fallback, whatever the model", async () => {
-    for (const model of ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+    for (const model of ["claude-sonnet-5-5", "claude-haiku-5-5"]) {
       const { fetchImpl, calls } = mockFetch({
         json: message(JSON.stringify(extraction), { model }),
       });
@@ -219,8 +220,8 @@ describe("same output as before (enseigne, date, total, lignes)", () => {
     });
     const r = await readReceiptWithAI(input(), { env: env(), fetchImpl });
     expect(r.provider).toBe("anthropic");
-    expect(r.model).toBe("claude-opus-5-5");
-    expect(r.servedModel).toBe("claude-opus-5-5");
+    expect(r.model).toBe("claude-sonnet-5-5");
+    expect(r.servedModel).toBe("claude-sonnet-5-5");
     expect(r.runId).toBe("req_abc");
     expect(r.usage).toEqual({ inputTokens: 1500, outputTokens: 450, totalTokens: 1950 });
     expect(r.extracted.merchant.name).toBe("Magasin fictif");

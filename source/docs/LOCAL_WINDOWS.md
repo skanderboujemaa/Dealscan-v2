@@ -156,11 +156,11 @@ vision), appelée directement en HTTP, sans SDK (`src/lib/receipt-ocr-anthropic.
 `src/lib/receipt-ocr.server.ts`). Lovable n'est plus utilisé pour la lecture des tickets.
 
 - Clé : `ANTHROPIC_API_KEY` (vide par défaut ; vide = lecture refusée avant tout envoi ou appel).
-- Modèle : `DEALSCAN_RECEIPT_OCR_MODEL` = `claude-opus-5-5` (défaut si vide), `claude-sonnet-5-5` ou
-  `claude-haiku-5-5`. Toute autre valeur est refusée.
+- Modèle : `DEALSCAN_RECEIPT_OCR_MODEL` = `claude-sonnet-5-5` (défaut si vide) ou `claude-haiku-5-5`.
+  Opus est exclu (décision du 19 déc. 2026). Toute autre valeur est refusée.
 - Chaque lecture est **payante** (facturation au jeton par Anthropic). Ordre de grandeur estimé, non vérifié :
-  quelques milliers de jetons par ticket, soit quelques centimes avec Opus 5.5 ou Sonnet 5.5 et bien moins
-  avec Haiku 5.5. Une lecture = un seul appel, sans nouvelle tentative automatique.
+  quelques milliers de jetons par ticket, soit quelques centimes avec Sonnet 5.5 et bien moins avec
+  Haiku 5.5. Une lecture = un seul appel, sans nouvelle tentative automatique.
 - Tesseract n'est utilisé nulle part.
 
 En local, sans clé :

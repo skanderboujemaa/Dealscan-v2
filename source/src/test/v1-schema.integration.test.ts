@@ -1,10 +1,18 @@
 // Schéma V1 sur une base Supabase locale JETABLE et vide (opt-in). Données entièrement fictives.
 // Lancement : DEALSCAN_V1_DB_TEST=1 DEALSCAN_V1_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres bunx vitest run src/test/v1-schema.integration.test.ts
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { PriceProvider } from "@/lib/v1/price-provider";
+import { runDailyPriceReading } from "@/lib/v1/price-reading.server";
+import { supabasePriceReadingStore } from "@/lib/v1/price-reading-store.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
+// Optionnel : API locale (PostgREST) pour éprouver le stockage Supabase du relevé de prix. Clé de démo locale, jamais une vraie.
+const apiUrl = process.env["DEALSCAN_V1_API_URL"] ?? "";
+const serviceKey = process.env["DEALSCAN_V1_SERVICE_KEY"] ?? "";
 const A = "a0000000-0000-4000-8000-00000000000a";
 const B = "b0000000-0000-4000-8000-00000000000b";
 const C = "c0000000-0000-4000-8000-00000000000c";
@@ -85,6 +93,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
       throw new Error("DEALSCAN_V1_DB_URL doit pointer sur une base locale (127.0.0.1).");
     psql("", { file: "db/v1/migrations/0001_v1_core.sql" });
     psql("", { file: "db/v1/migrations/0002_v1_privacy.sql" });
+    psql("", { file: "db/v1/migrations/0003_v1_online_prices.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -92,6 +101,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0003_v1_online_prices.sql" });
     psql("", { file: "db/v1/rollback/0002_v1_privacy.sql" });
     psql("", { file: "db/v1/rollback/0001_v1_core.sql" });
   });
@@ -272,5 +282,190 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     expect(one(`SELECT public.v1_export_user(NULL) IS NULL`)).toBe("t");
     expect(asUser(B, `SELECT public.v1_export_user('${B}')`).ok).toBe(false);
     expect(asUser(B, "SELECT count(*) FROM public.file_deletions").ok).toBe(false);
+  });
+  describe("0003: online price readings", () => {
+    const P = "'apify_bestbuy_ca'";
+    const reserve = (sku: string, est: number, day = "2027-01-05") =>
+      one(`SELECT public.v1_reserve_price_reading(${P}, '${sku}', ${est}, '${day}')`);
+    const budget = () =>
+      one(
+        `SELECT enabled || '|' || spent_cents || '|' || coalesce(stopped_reason, '') FROM public.price_provider_budget WHERE provider = ${P}`,
+      );
+    const reading = (
+      price: number,
+    ) => `jsonb_build_object('merchant_id', (SELECT id FROM public.merchants WHERE name = 'Test Store'), 'price_cents', ${price},
+      'regular_price_cents', 5000, 'currency', 'CAD', 'province', null, 'sold_by_merchant', true, 'available', true,
+      'observed_at', '2027-01-05T15:00:00Z', 'source', '{"provider":"apify_bestbuy_ca"}'::jsonb)`;
+    const reset = (cap = 1000, max = 20) => {
+      one(`DELETE FROM public.opportunities WHERE online_reading_id IS NOT NULL`);
+      one(
+        `DELETE FROM public.online_price_readings; DELETE FROM public.price_reading_reservations`,
+      );
+      one(
+        `UPDATE public.price_provider_budget SET enabled = true, spent_cents = 0, stopped_reason = NULL, cap_cents = ${cap}, max_products = ${max}`,
+      );
+    };
+
+    it("closed by default; caps above 10 $ or 20 products are impossible", () => {
+      expect(budget()).toBe("false|0|");
+      expect(reserve("12345678", 5)).toBe("disabled");
+      expect(
+        psql(`UPDATE public.price_provider_budget SET cap_cents = 1001`, { allowError: true }).ok,
+      ).toBe(false);
+      expect(
+        psql(`UPDATE public.price_provider_budget SET max_products = 21`, { allowError: true }).ok,
+      ).toBe(false);
+    });
+    it("one reading per product per day; at most max_products distinct products", () => {
+      reset(1000, 2);
+      expect(reserve("11111111", 5)).toMatch(/^reserved:/);
+      expect(reserve("11111111", 5)).toBe("already_today");
+      expect(reserve("11111111", 5, "2027-01-06")).toMatch(/^reserved:/);
+      expect(reserve("22222222", 5)).toMatch(/^reserved:/);
+      expect(reserve("33333333", 5)).toBe("product_limit");
+    });
+    it("open estimates count against the cap; reaching it stops the provider automatically", () => {
+      reset(10);
+      expect(reserve("11111111", 6)).toMatch(/^reserved:/);
+      expect(reserve("22222222", 6)).toBe("budget_exhausted");
+      expect(budget()).toBe("false|0|budget_cap_reached");
+    });
+    it("settle charges max(estimate, reported), stores the reading, and stops at the cap", () => {
+      reset(10);
+      const id = reserve("11111111", 4).slice(9);
+      expect(one(`SELECT public.v1_settle_price_reading('${id}', 2, ${reading(4000)})`)).toBe(
+        "read",
+      );
+      expect(budget()).toBe("true|4|");
+      expect(one(`SELECT public.v1_settle_price_reading('${id}', 2, ${reading(4000)})`)).toBe(
+        "already_settled",
+      );
+      expect(
+        one(
+          `SELECT price_cents || '|' || observed_on || '|' || kind FROM public.online_price_readings`,
+        ),
+      ).toBe("4000|2027-01-05|online_price_observed");
+      const id2 = reserve("22222222", 5).slice(9);
+      expect(one(`SELECT public.v1_settle_price_reading('${id2}', 9, NULL)`)).toBe("failed");
+      expect(budget()).toBe("false|13|budget_cap_reached");
+      expect(reserve("33333333", 1)).toBe("disabled");
+    });
+    it("an opportunity has at most one source; users cannot read or call any of it", () => {
+      reset();
+      const id = reserve("12345678", 4).slice(9);
+      one(`SELECT public.v1_settle_price_reading('${id}', 0, ${reading(4000)})`);
+      const pc = one(
+        `SELECT price_check_id FROM public.opportunities WHERE user_id = '${B}' LIMIT 1`,
+      );
+      const rd = one(`SELECT id FROM public.online_price_readings LIMIT 1`);
+      expect(
+        psql(
+          `UPDATE public.opportunities SET online_reading_id = '${rd}' WHERE price_check_id = '${pc}'`,
+          { allowError: true },
+        ).ok,
+      ).toBe(false);
+      expect(
+        psql(
+          `UPDATE public.opportunities SET price_check_id = NULL, online_reading_id = '${rd}' WHERE price_check_id = '${pc}'`,
+        ).ok,
+      ).toBe(true);
+      for (const t of [
+        "price_provider_budget",
+        "price_reading_reservations",
+        "online_price_readings",
+      ])
+        expect(asUser(B, `SELECT count(*) FROM public.${t}`).ok, t).toBe(false);
+      expect(asUser(B, `SELECT public.v1_reserve_price_reading(${P}, '1', 1, NULL)`).ok).toBe(
+        false,
+      );
+      expect(asUser(B, `SELECT public.v1_settle_price_reading('${id}', 0, NULL)`).ok).toBe(false);
+    });
+
+    it.skipIf(!apiUrl || !serviceKey)(
+      "end to end through PostgREST with a simulated provider: « à confirmer », notification, never twice a day",
+      async () => {
+        if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(apiUrl))
+          throw new Error("DEALSCAN_V1_API_URL doit être local.");
+        reset();
+        const lib = JSON.parse(readFileSync("data/policies/DealScan_CA_V4.json", "utf8"));
+        const bb = JSON.stringify(
+          lib.policies.find((x: { id: string }) => x.id === "DPL-CA-BESTBUY"),
+        ).replace(/'/g, "''");
+        const m = one(
+          `INSERT INTO public.merchants (name, aliases) VALUES ('Best Buy', '{BEST BUY}') RETURNING id`,
+        );
+        const pol = one(
+          `INSERT INTO public.policies (external_id, merchant_id, library_version, policy_status, data) VALUES ('DPL-CA-BESTBUY', '${m}', 'test', 'confirmed_scope', '${bb}'::jsonb) RETURNING id`,
+        );
+        const hash = "e".repeat(64);
+        one(`WITH r AS (INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size, merchant_id, purchase_date)
+             VALUES ('${B}', '${hash}', '${B}/${hash}.png', 'image/png', 10, '${m}', '2027-01-01') RETURNING id),
+        an AS (INSERT INTO public.receipt_analyses (receipt_id, user_id, provider, extracted) SELECT id, '${B}', 'test', '{}' FROM r RETURNING id, receipt_id),
+        it AS (INSERT INTO public.receipt_items (receipt_id, analysis_id, user_id, line_number, raw_description, sku, quantity, unit_price_cents)
+               SELECT receipt_id, id, '${B}', 1, 'TEST TV', '16547212', 1, 49999 FROM an RETURNING id)
+        INSERT INTO public.watches (user_id, receipt_item_id, merchant_id, policy_id, purchase_date, paid_unit_cents, quantity, deadline)
+          SELECT '${B}', it.id, '${m}', '${pol}', '2027-01-01', 49999, 1, '2027-01-31' FROM it`);
+        let calls = 0;
+        const provider: PriceProvider = {
+          key: "apify_bestbuy_ca",
+          merchantDomain: "bestbuy.ca",
+          estimateCents: (n) => 5 + n,
+          async read(skus) {
+            calls++;
+            return {
+              runId: "sim",
+              reportedCostCents: 1,
+              rejected: [],
+              readings: skus.map((sku) => ({
+                kind: "online_price_observed" as const,
+                sku,
+                priceCents: 39999,
+                regularPriceCents: 49999,
+                currency: "CAD" as const,
+                province: null,
+                soldByMerchant: true,
+                available: true,
+                observedAt: "2027-01-05T15:00:00.000Z",
+                source: { provider: "apify_bestbuy_ca", actor: "sim", runId: "sim", url: null },
+              })),
+            };
+          },
+        };
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const store = supabasePriceReadingStore(admin);
+        const now = new Date("2027-01-05T15:00:00Z");
+        const r1 = await runDailyPriceReading(store, provider, {
+          merchantId: m,
+          skus: ["16547212"],
+          now,
+        });
+        expect(r1).toMatchObject({ reserved: 1, read: 1, opportunities: 1, stopped: null });
+        expect(
+          one(
+            `SELECT status || '|' || potential_cents || '|' || (price_check_id IS NULL) || '|' || (online_reading_id IS NOT NULL) FROM public.opportunities WHERE user_id = '${B}' AND online_reading_id IS NOT NULL`,
+          ),
+        ).toBe("to_confirm|10000|true|true");
+        expect(
+          one(
+            `SELECT 'online_price_to_confirm_in_store' = ANY(reasons) FROM public.opportunities WHERE online_reading_id IS NOT NULL`,
+          ),
+        ).toBe("t");
+        expect(
+          one(
+            `SELECT params->>'source' FROM public.notifications WHERE user_id = '${B}' AND dedupe_key LIKE 'opportunity:%'`,
+          ),
+        ).toBe("online_price_observed");
+        expect(budget()).toBe("true|6|");
+        const r2 = await runDailyPriceReading(store, provider, {
+          merchantId: m,
+          skus: ["16547212"],
+          now,
+        });
+        expect(r2).toMatchObject({ reserved: 0, alreadyToday: 1 });
+        expect(calls).toBe(1);
+        one(`DELETE FROM public.watches WHERE merchant_id = '${m}'`);
+        one(`DELETE FROM public.receipts WHERE merchant_id = '${m}'`);
+      },
+    );
   });
 });

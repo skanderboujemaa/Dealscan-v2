@@ -72,3 +72,18 @@ Le rollback ne retire pas les buckets de stockage : Supabase interdit leur effac
 
 **Pas encore branché :** la purge n'est pas planifiée (workers fermés), et l'app ne lit pas encore la V1.
 
+
+## 0003 — Prix en ligne relevés (fournisseur automatique)
+
+- **Tables 16 à 18 :** `price_provider_budget` (fermé par défaut, `cap_cents` ≤ 1000, `max_products` ≤ 20),
+  `price_reading_reservations` (une par produit et par jour), `online_price_readings` (prix en ligne relevé, CAD,
+  date, source ; donnée publique par produit, aucune donnée personnelle).
+- **Opportunités :** `price_check_id` devient facultatif ; `online_reading_id` ajouté ; au plus une source.
+- **Fonctions (serveur seulement) :** `v1_reserve_price_reading` (atomique : fermé, déjà relevé aujourd'hui, limite
+  de produits, budget épuisé → arrêt automatique) et `v1_settle_price_reading` (débit = max(estimation, coût annoncé)).
+- **RLS :** aucun accès pour le navigateur.
+- **Rollback :** efface les opportunités issues d'un relevé en ligne, puis retire 0003.
+- Test bout en bout optionnel via PostgREST local : ajouter `DEALSCAN_V1_API_URL=http://127.0.0.1:54321` et
+  `DEALSCAN_V1_SERVICE_KEY=<clé service locale de démonstration>` à la commande ci-dessus.
+
+Voir `docs/PRICE_PROVIDER.md`.

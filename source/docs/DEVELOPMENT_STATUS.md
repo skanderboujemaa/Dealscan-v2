@@ -115,7 +115,7 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   Scavio (`bestbuy`) par SKU à 8 chiffres, avec `dispatch_allowed: false`.
 - Prochaine décision : la source de prix Best Buy.
 
-## Décision V1 : source de prix = le client vérifie lui-même (19 déc. 2026)
+## Décision V1 : source de prix = le client vérifie lui-même (19 déc. 2026) — REMPLACÉE par la décision B
 
 - Aucun fournisseur de prix et aucune lecture de bestbuy.ca. DealScan rappelle au client de vérifier le prix
   avant la fin du délai, et le client saisit le prix vu.
@@ -152,3 +152,22 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   - la suppression de l'ancien moteur, gelé, n'est pas modifiée ;
   - la purge n'est pas planifiée.
 
+
+## Décisions de l'audit du 19 déc. 2026 (D, A, B, C, E)
+
+- **D** : « on repère une baisse possible, vous confirmez en magasin ». Aucun texte ne promet de récupérer de l'argent.
+  Textes encore contraires (non corrigés) : `app.tagline`, `scanner.headlineAccent`, `scanner.*` « récupérer la
+  différence », `home.potentialTotal`, `wallet.potentialLeft`, connexion.
+- **A** : Best Buy Canada.
+- **B** : source de prix automatique (remplace « le client vérifie lui-même »). Voir `docs/PRICE_PROVIDER.md`.
+- **C** : OCR Sonnet par défaut, Haiku possible, Opus refusé ; 3 lectures par utilisateur et par jour.
+- **E** : gel de la section 4 de l'audit (pe22/33/36, launch_*, ds_ident_*, quotas multiples, mutualisation,
+  Learning Engine, fournisseurs DataForSEO/Scavio/UPCitemdb/BlueCart, laboratoires `scripts/`, double circuit de
+  remboursement). **Rien n'est supprimé** sans accord écrit.
+
+## V1 — Fournisseur de prix Apify / Best Buy (construit, fermé)
+
+- Interface `PriceProvider` + adaptateur Apify, migration 0003 (budget 10 $, 20 produits, 1 relevé par jour).
+- Tests : `src/test/v1-price-provider.test.ts` (22, réponses simulées, tout appel réseau réel fait échouer le test),
+  statiques 0003, intégration locale 0003 + bout en bout PostgREST (18, passé 2 fois).
+- **Rien d'activé, aucun appel réel.** Risque juridique : les conditions de Best Buy Canada interdisent le scraping.
