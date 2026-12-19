@@ -69,3 +69,9 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Import hors ligne : `src/lib/policy-import.ts` et `scripts/policies/import-library.ts`. Idempotent, atomique, éligibilité automatique toujours coupée.
 - Schéma : champs V4 supplémentaires. Détail politique : points de départ traduits, départ manquant affiché « inconnu », règles particulières, garantie concurrentielle distincte, canaux Application/Téléphone.
 - Tests : `src/test/policy-import.test.tsx` (11). Le moteur n'applique pas encore les règles concurrentielles séparées.
+
+## V2 Phase 2.1 — Traduction FR/EN complète
+- Textes dans `src/locales/fr.ts` (langue par défaut) et `src/locales/en.ts` ; `src/lib/i18n.ts` garde la résolution (cookie, puis langue du navigateur, puis fr) et le formatage.
+- Derniers écrans traduits : administration des coûts, centre de contrôle des coûts, sélection de surveillance (pilote), bouton de fermeture des fenêtres. Le serveur envoie des codes (`unattributed`, coûts non récupérables).
+- Profil : le sélecteur de langue reste disponible même si le profil ne charge pas.
+- Tests : parité des clés dans les deux sens (`i18n-parity`), aucun texte en dur dans routes, composants et hooks (`i18n-hardcoded`), rendu EN des composants traduits.

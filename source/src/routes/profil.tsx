@@ -48,6 +48,19 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
 }
 
+/** The language never depends on the profile row: it lives in a cookie and works before the profile loads. */
+function LanguageField() {
+  const { t, locale, setLocale } = useLocale();
+  return (
+    <Field label={t("profile.language")}>
+      <Select value={locale} onValueChange={(v) => { if (isLocale(v)) setLocale(v); }}>
+        <SelectTrigger aria-label={t("profile.language")}><SelectValue /></SelectTrigger>
+        <SelectContent>{LOCALES.map((l) => <SelectItem key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</SelectItem>)}</SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
 function ProfileForm() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -55,10 +68,10 @@ function ProfileForm() {
   const exportFn = useServerFn(exportMyData);
   const deleteFn = useServerFn(deleteMyAccount);
   const [theme, setTheme] = useState<ThemePref>("system");
-  const { t, locale, setLocale } = useLocale();
+  const { t } = useLocale();
   useEffect(() => setTheme(getThemePref()), []);
 
-  const { data: profile } = useQuery({
+  const { data: profile, isError } = useQuery({
     queryKey: ["profile", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -98,7 +111,15 @@ function ProfileForm() {
     onError: () => toast.error(t("profile.deleteFailed")),
   });
 
-  if (!profile) return null;
+  if (!profile) {
+    return (
+      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+        <h2 className="font-bold">{t("profile.regionLanguage")}</h2>
+        <LanguageField />
+        <p className="text-sm text-muted-foreground" role={isError ? "alert" : "status"}>{isError ? t("profile.loadFailed") : t("profile.loading")}</p>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -120,12 +141,7 @@ function ProfileForm() {
               <SelectContent>{PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <Field label={t("profile.language")}>
-            <Select value={locale} onValueChange={(v) => { if (isLocale(v)) setLocale(v); }}>
-              <SelectTrigger aria-label={t("profile.language")}><SelectValue /></SelectTrigger>
-              <SelectContent>{LOCALES.map((l) => <SelectItem key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</SelectItem>)}</SelectContent>
-            </Select>
-          </Field>
+          <LanguageField />
           <Field label={t("profile.currency")}><Input value={profile.currency} disabled /></Field>
         </div>
         <Field label={t("profile.timezone")}>

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ONLINE_PRICE_SOURCES } from "./bluecart.server";
-import { DEFAULT_ASSUMPTIONS, DEFAULT_THRESHOLDS, buildLedger, creditRate, projectUserCost, summarize, type PricingRegistry, type Thresholds } from "./cost-engine";
+import { DEFAULT_ASSUMPTIONS, DEFAULT_THRESHOLDS, UNATTRIBUTED, buildLedger, creditRate, projectUserCost, summarize, type PricingRegistry, type Thresholds } from "./cost-engine";
 import { classifyReceiptCode } from "./product-identity";
 import { parseDispatchSummary, parseStoredOcrUsage } from "./pe26-dispatch-summary";
 import { creditForecast } from "./watch-status";
@@ -68,9 +68,10 @@ export async function loadCostDashboard(admin: Admin, now = new Date()) {
       identificationCredits: Math.round(mine.filter((e) => e.operation === "identification").reduce((n, e) => n + (e.credits ?? 0), 0) * 100) / 100, watchCredits: Math.round(mine.filter((e) => e.operation === "price_watch").reduce((n, e) => n + (e.credits ?? 0), 0) * 100) / 100,
       unknown: mine.filter((e) => e.commercialCad == null).map((e) => e.engine) }; });
   const orphan = entries.filter((e) => e.provider && e.receiptIds.length === 0);
-  return { generatedAt: at, pe23DispatchSummary: pe23.error ? null : parseDispatchSummary(pe23.data), persistentOcr, ocrBudget, coverageLimited: true, costRows: entries.map(e => ({ day: e.at.slice(0,10), provider: e.provider ?? (e.operation === "ticket_read" ? "Lovable IA" : "Non attribué"), engine: e.engine, merchant: e.merchant ?? "Non attribué", commercialCad: e.commercialCad, paidCad: e.paidCad, status: e.status, failed: e.failed })), ocrTelemetry: receiptRows.map(r => ({ day: r.at.slice(0,10), model: r.ocrModel, usage: r.ocrUsage, calls: r.aiCalls })), summary, users: { active, paying, free: active - paying }, thresholds, assumptions, providers, projections, tickets,
+  return { generatedAt: at, pe23DispatchSummary: pe23.error ? null : parseDispatchSummary(pe23.data), persistentOcr, ocrBudget, coverageLimited: true, costRows: entries.map(e => ({ day: e.at.slice(0,10), provider: e.provider ?? (e.operation === "ticket_read" ? "Lovable IA" : UNATTRIBUTED), engine: e.engine, merchant: e.merchant ?? UNATTRIBUTED, commercialCad: e.commercialCad, paidCad: e.paidCad, status: e.status, failed: e.failed })), ocrTelemetry: receiptRows.map(r => ({ day: r.at.slice(0,10), model: r.ocrModel, usage: r.ocrUsage, calls: r.aiCalls })), summary, users: { active, paying, free: active - paying }, thresholds, assumptions, providers, projections, tickets,
     unattributed: { operations: orphan.length, credits: Math.round(orphan.reduce((n, e) => n + (e.credits ?? 0), 0) * 100) / 100 },
     sharing: { commercial: (detailsOf("pricing_scope") as { commercial_sharing?: boolean } | null)?.commercial_sharing === true },
-    unrecoverable: ["Prix facturé de la lecture du ticket par IA (durée connue, montant non journalisé)", "Appels fournisseurs antérieurs au suivi des crédits par fiche (écart entre le solde réel et le journal)", "Infrastructure variable et notifications (aucun compteur par opération)", "Frais de paiement et de distribution (aucun fournisseur de paiement actif)"],
+    /** Codes; labels live in src/locales (cost.unrecoverable.*). */
+    unrecoverable: ["ocr_billing", "pre_tracking_calls", "infrastructure", "payment_fees"],
     registryConfigured: !!pricing };
 }

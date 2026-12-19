@@ -1,6 +1,8 @@
 /** DealScan Cost Engine : règles pures. Le journal économique est reconstitué à partir des journaux existants (fiches fournisseurs, file des
  * relevés, lectures de tickets) : une opération = une référence unique, donc jamais comptée deux fois. Rien n'est acheté, rien n'est suspendu. */
 
+/** Bucket key for costs with no provider or store; the UI translates it (cost.bucketKey.unattributed). */
+export const UNATTRIBUTED = "unattributed";
 export type CostStatus = "confirmed" | "estimated" | "unknown";
 export type Operation = "ticket_read" | "identification" | "price_watch" | "storage" | "policy" | "notification" | "refund";
 export type Plan = { name: string; kind: "recurring" | "trial" | "promo" | "negotiated"; price: number | null; credits: number | null; concurrency?: number | null;
@@ -106,7 +108,7 @@ type Bucket = { key: string; credits: number; paidCad: number; commercialCad: nu
 function group(entries: CostEntry[], keyOf: (e: CostEntry) => string | null): Bucket[] {
   const m = new Map<string, Bucket>();
   for (const e of entries) {
-    const key = keyOf(e) ?? "Non attribué";
+    const key = keyOf(e) ?? UNATTRIBUTED;
     const b = m.get(key) ?? { key, credits: 0, paidCad: 0, commercialCad: 0, operations: 0, unknown: 0 };
     b.credits += e.credits ?? 0; b.paidCad += e.paidCad ?? 0; b.commercialCad += e.commercialCad ?? 0; b.operations++; if (e.commercialCad == null) b.unknown++;
     m.set(key, b);

@@ -7,19 +7,31 @@ import type { ReactNode } from "react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCostDashboard } from "@/lib/cost.functions";
+import { useLocale } from "@/hooks/use-locale";
+import { intlLocale, translate, type Locale, type MessageKey } from "@/lib/i18n";
 
 export const Route = createFileRoute("/admin/couts")({
-  head: () => ({ meta: [{ title: "Coûts — Administration DealScan" }, { name: "robots", content: "noindex" }] }),
-  component: () => (
-    <AppShell title="Coûts d'exploitation">
-      <CostDashboard />
-    </AppShell>
-  ),
+  head: ({ match: { context: { locale } } }) => ({ meta: [{ title: translate(locale, "cost.metaTitle") }, { name: "robots", content: "noindex" }] }),
+  component: CostPage,
 });
 
-const cad = (v: number | null | undefined, digits = 4) => (v == null ? "Inconnu" : new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: digits }).format(v));
-const qty = (v: number | null | undefined) => (v == null ? "Inconnu" : new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 2 }).format(v));
-const ALERTS = { ok: ["Sous le seuil de vigilance", "text-success"], watch: ["Vigilance", "text-warning"], risk: ["Risque de dépassement", "text-warning"], ceiling: ["Coût au niveau du plafond ou au-delà", "text-destructive"], unknown: ["Non mesurable", "text-muted-foreground"] } as const;
+function CostPage() {
+  const { t } = useLocale();
+  return (
+    <AppShell title={t("cost.title")}>
+      <CostDashboard />
+    </AppShell>
+  );
+}
+
+const formatters = (locale: Locale) => {
+  const unknown = translate(locale, "cost.unknown");
+  return {
+    cad: (v: number | null | undefined, digits = 4) => (v == null ? unknown : new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: digits }).format(v)),
+    qty: (v: number | null | undefined) => (v == null ? unknown : new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 }).format(v)),
+  };
+};
+const ALERT_TONES = { ok: "text-success", watch: "text-warning", risk: "text-warning", ceiling: "text-destructive", unknown: "text-muted-foreground" } as const;
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return <section className="rounded-3xl border border-border bg-card p-4"><h2 className="mb-3 text-base font-bold">{title}</h2>{children}</section>;
@@ -31,69 +43,71 @@ function Rows({ rows }: { rows: [string, string][] }) {
 function CostDashboard() {
   const fetchDashboard = useServerFn(getCostDashboard);
   const { data, isPending, error, refetch, isFetching } = useQuery({ queryKey: ["admin", "costs"], queryFn: () => fetchDashboard() });
+  const { t, locale, code } = useLocale();
+  const { cad, qty } = formatters(locale);
   if (isPending) return <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 rounded-3xl" />)}</div>;
-  if (error) return <p className="text-sm text-destructive">Impossible de charger les coûts. Réessayez dans un instant.</p>;
-  if (!data.allowed) return <EmptyState icon={ShieldAlert} title="Accès réservé" text="Cette page est réservée aux administrateurs de DealScan." />;
-  const d = data.dashboard; const s = d.summary; const [alertLabel, alertTone] = ALERTS[s.alert];
-  const buckets = (list: typeof s.byProvider): [string, string][] => list.map((b) => [b.key, `${qty(b.credits)} crédits · ${b.unknown > 0 && b.commercialCad === 0 ? "coût inconnu" : cad(b.commercialCad)} · payé ${cad(b.paidCad, 2)}`]);
+  if (error) return <p className="text-sm text-destructive">{t("cost.loadFailed")}</p>;
+  if (!data.allowed) return <EmptyState icon={ShieldAlert} title={t("cost.restrictedTitle")} text={t("cost.restrictedText")} />;
+  const d = data.dashboard; const s = d.summary; const alertLabel = t(`cost.alert.${s.alert}` as MessageKey); const alertTone = ALERT_TONES[s.alert];
+  const buckets = (list: typeof s.byProvider): [string, string][] => list.map((b) => [code("cost.bucketKey", b.key), t("cost.bucket", { credits: qty(b.credits), commercial: b.unknown > 0 && b.commercialCad === 0 ? t("cost.unknownCost") : cad(b.commercialCad), paid: cad(b.paidCad, 2) })]);
   return (
     <div className="space-y-4">
       <CostControlCenter rows={d.costRows} generatedAt={d.generatedAt} onRefresh={() => { void refetch(); }} refreshing={isFetching} />
-      <Card title="Plafond de réservations OCR — aujourd’hui (UTC)">
+      <Card title={t("cost.ocrCapTitle")}>
         {d.ocrBudget ? <><Rows rows={[
-          ["Limite quotidienne", d.ocrBudget.dailyLimit === null ? "Non configurée" : qty(d.ocrBudget.dailyLimit)],
-          ["Réservations consommées", qty(d.ocrBudget.used)], ["Remise à zéro", d.ocrBudget.resetAt],
-          ["Alerte", ({ disabled: "Inactif", blocked: "Plafond atteint — nouvelles réservations bloquées", risk: "90 % ou plus", watch: "75 % ou plus", ok: "Sous 75 %" })[d.ocrBudget.alert]],
-        ]} />{d.ocrBudget.dailyLimit !== null && <progress className="mt-3 w-full" max={Math.max(1, d.ocrBudget.dailyLimit)} value={d.ocrBudget.dailyLimit === 0 ? 1 : Math.min(d.ocrBudget.used, d.ocrBudget.dailyLimit)} />}</> : <p className="text-sm text-muted-foreground">État du plafond inconnu : migration ou lecture à vérifier.</p>}
-        <p className="mt-2 text-xs text-muted-foreground">Limite du nombre de réservations, pas des dollars facturés. Les tentatives incertaines restent comptées. Configuration SQL réservée à l'exploitant ; aucune notification externe automatique.</p>
+          [t("cost.dailyLimit"), d.ocrBudget.dailyLimit === null ? t("cost.notConfigured") : qty(d.ocrBudget.dailyLimit)],
+          [t("cost.reservationsUsed"), qty(d.ocrBudget.used)], [t("cost.resetAt"), d.ocrBudget.resetAt],
+          [t("cost.alertLabel"), code("cost.ocrAlert", d.ocrBudget.alert)],
+        ]} />{d.ocrBudget.dailyLimit !== null && <progress className="mt-3 w-full" max={Math.max(1, d.ocrBudget.dailyLimit)} value={d.ocrBudget.dailyLimit === 0 ? 1 : Math.min(d.ocrBudget.used, d.ocrBudget.dailyLimit)} />}</> : <p className="text-sm text-muted-foreground">{t("cost.capUnknown")}</p>}
+        <p className="mt-2 text-xs text-muted-foreground">{t("cost.capNote")}</p>
       </Card>
-      <Card title={`Registre permanent OCR — ${s.month} (UTC)`}>
-        <p className="mb-3 text-xs text-muted-foreground">Depuis la migration RE06 uniquement. Réservations, pas preuve de facturation. Ne pas additionner aux journaux historiques ci-dessous.</p>
+      <Card title={t("cost.registryTitle", { month: s.month })}>
+        <p className="mb-3 text-xs text-muted-foreground">{t("cost.registryNote")}</p>
         {d.persistentOcr ? <Rows rows={[
-          ["Réservations", qty(d.persistentOcr.reserved)], ["Résultats enregistrés", qty(d.persistentOcr.completed)],
-          ["Réservations non résolues", qty(d.persistentOcr.unresolved)], ["Facturation inconnue", qty(d.persistentOcr.unknownBilling)],
-          ["Montant confirmé", cad(d.persistentOcr.confirmedCad)], ["Montant estimé", cad(d.persistentOcr.estimatedCad)],
-          ["Tokens entrants connus", qty(d.persistentOcr.inputTokens)], ["Tokens sortants connus", qty(d.persistentOcr.outputTokens)],
-          ["Consommation incomplète", qty(d.persistentOcr.missingUsage)],
-        ]} /> : <p className="text-sm text-muted-foreground">Registre indisponible : migration ou lecture à vérifier.</p>}
+          [t("cost.reg.reserved"), qty(d.persistentOcr.reserved)], [t("cost.reg.completed"), qty(d.persistentOcr.completed)],
+          [t("cost.reg.unresolved"), qty(d.persistentOcr.unresolved)], [t("cost.reg.unknownBilling"), qty(d.persistentOcr.unknownBilling)],
+          [t("cost.reg.confirmed"), cad(d.persistentOcr.confirmedCad)], [t("cost.reg.estimated"), cad(d.persistentOcr.estimatedCad)],
+          [t("cost.reg.inputTokens"), qty(d.persistentOcr.inputTokens)], [t("cost.reg.outputTokens"), qty(d.persistentOcr.outputTokens)],
+          [t("cost.reg.missingUsage"), qty(d.persistentOcr.missingUsage)],
+        ]} /> : <p className="text-sm text-muted-foreground">{t("cost.registryUnavailable")}</p>}
       </Card>
-      <Card title="Télémétrie IA — lectures enregistrées"><Rows rows={d.ocrTelemetry.filter(t => t.model !== null).map((t,i): [string,string] => [`${t.day} · ${t.model} · ${i+1}`, `${qty(t.calls)} appel(s) · ${t.usage && typeof t.usage === "object" ? JSON.stringify(t.usage) : "tokens inconnus"} · montant facturé inconnu`])} /></Card>
-      <Card title={`Coût par utilisateur — ${s.month}`}>
-        <p className="text-3xl font-extrabold">{cad(s.perUserMonth)}{s.partial ? <span className="text-base font-semibold text-muted-foreground"> minimum</span> : null}</p>
+      <Card title={t("cost.telemetryTitle")}><Rows rows={d.ocrTelemetry.filter(x => x.model !== null).map((x,i): [string,string] => [[x.day, x.model, i+1].join(" · "), t("cost.telemetryRow", { calls: qty(x.calls), usage: x.usage && typeof x.usage === "object" ? JSON.stringify(x.usage) : t("cost.tokensUnknown") })])} /></Card>
+      <Card title={t("cost.perUserTitle", { month: s.month })}>
+        <p className="text-3xl font-extrabold">{cad(s.perUserMonth)}{s.partial ? <span className="text-base font-semibold text-muted-foreground"> {t("cost.minimum")}</span> : null}</p>
         <p className={`mt-1 text-sm font-semibold ${alertTone}`}>{alertLabel}</p>
-        <p className="mt-2 text-sm text-muted-foreground">Seuils : {cad(d.thresholds.watch, 2)} vigilance · {cad(d.thresholds.risk, 2)} risque · {cad(d.thresholds.ceiling, 2)} plafond. Abonnement {cad(d.assumptions.subscription_cad, 2)}. Plafond de {cad(d.thresholds.ceiling, 2)} par utilisateur et par mois : Non démontré tant que les coûts complets, les droits commerciaux et les performances réelles ne sont pas validés.{s.partial ? " Certaines opérations ont un coût inconnu : ce montant est un minimum." : ""}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("cost.thresholds", { watch: cad(d.thresholds.watch, 2), risk: cad(d.thresholds.risk, 2), ceiling: cad(d.thresholds.ceiling, 2), subscription: cad(d.assumptions.subscription_cad, 2) })}{s.partial ? ` ${t("cost.partialNote")}` : null}</p>
       </Card>
-      <Card title="Coûts réels du mois">
+      <Card title={t("cost.monthTitle")}>
         <Rows rows={[
-          ["Crédits fournisseurs consommés", qty(s.credits)], ["Réellement payé", cad(s.paidCad, 2)], ["Au tarif commercial de référence", cad(s.commercialCad)],
-          ["Coût par ticket", cad(s.perTicket)], ["Coût par produit identifié", cad(s.perIdentifiedProduct)], ["Coût par observation de prix", cad(s.perObservation)],
-          ["Opérations confirmées · estimées · inconnues", `${s.statuses.confirmed} · ${s.statuses.estimated} · ${s.statuses.unknown}`],
-          ["Échecs et nouvelles tentatives", `${s.failures.operations} opérations · ${qty(s.failures.credits)} crédits · ${cad(s.failures.commercialCad)}`],
-          ["Requêtes évitées par mutualisation", String(s.avoided.mutualized)], ["Lectures réutilisant des connaissances", String(s.avoided.reusedIdentifications)],
-          ["Non rattaché à un ticket existant", `${d.unattributed.operations} opérations · ${qty(d.unattributed.credits)} crédits`],
-          ["Utilisateurs actifs · payants · gratuits", `${d.users.active} · ${d.users.paying} · ${d.users.free}`],
-          ["Partage commercial des relevés", d.sharing.commercial ? "Activé" : "Désactivé (droits non confirmés)"],
+          [t("cost.m.credits"), qty(s.credits)], [t("cost.m.paid"), cad(s.paidCad, 2)], [t("cost.m.commercial"), cad(s.commercialCad)],
+          [t("cost.m.perTicket"), cad(s.perTicket)], [t("cost.m.perProduct"), cad(s.perIdentifiedProduct)], [t("cost.m.perObservation"), cad(s.perObservation)],
+          [t("cost.m.statuses"), [s.statuses.confirmed, s.statuses.estimated, s.statuses.unknown].join(" · ")],
+          [t("cost.m.failures"), t("cost.m.failuresValue", { operations: s.failures.operations, credits: qty(s.failures.credits), amount: cad(s.failures.commercialCad) })],
+          [t("cost.m.mutualized"), String(s.avoided.mutualized)], [t("cost.m.reused"), String(s.avoided.reusedIdentifications)],
+          [t("cost.m.unattributed"), t("cost.m.unattributedValue", { operations: d.unattributed.operations, credits: qty(d.unattributed.credits) })],
+          [t("cost.m.users"), [d.users.active, d.users.paying, d.users.free].join(" · ")],
+          [t("cost.m.sharing"), d.sharing.commercial ? t("cost.sharingOn") : t("cost.sharingOff")],
         ]} />
       </Card>
-      <Card title="Par fournisseur"><Rows rows={buckets(s.byProvider)} /></Card>
-      <Card title="Par moteur"><Rows rows={buckets(s.byEngine)} /></Card>
-      <Card title="Par enseigne"><Rows rows={buckets(s.byMerchant)} /></Card>
-      <Card title="Dépenses quotidiennes"><Rows rows={buckets(s.daily)} /></Card>
-      <Card title="Soldes et prévisions">
+      <Card title={t("cost.byProvider")}><Rows rows={buckets(s.byProvider)} /></Card>
+      <Card title={t("cost.byEngine")}><Rows rows={buckets(s.byEngine)} /></Card>
+      <Card title={t("cost.byMerchant")}><Rows rows={buckets(s.byMerchant)} /></Card>
+      <Card title={t("cost.daily")}><Rows rows={buckets(s.daily)} /></Card>
+      <Card title={t("cost.balancesTitle")}>
         <Rows rows={d.providers.flatMap((p): [string, string][] => [
-          [`${p.label} — solde`, `${qty(p.balance)} crédits`],
-          [`${p.label} — vérification quotidienne complète`, `${qty(p.forecast.refreshCost)} crédits · ${p.forecast.daysLeft == null ? "autonomie inconnue" : `${p.forecast.daysLeft} jour(s) d'autonomie`}`],
-          [`${p.label} — crédit au tarif ${p.referencePlan ?? "de référence"}`, p.commercialCadPerCredit == null ? "Tarif récurrent inconnu" : `${cad(p.commercialCadPerCredit, 5)}${p.fxConfirmed ? "" : " (taux de change à confirmer)"}`],
+          [t("cost.p.balance", { provider: p.label }), t("cost.credits", { n: qty(p.balance) })],
+          [t("cost.p.refresh", { provider: p.label }), t("cost.p.refreshValue", { credits: qty(p.forecast.refreshCost), autonomy: p.forecast.daysLeft == null ? t("cost.p.autonomyUnknown") : t("cost.p.autonomy", { days: p.forecast.daysLeft }) })],
+          [t("cost.p.rate", { provider: p.label, plan: p.referencePlan ?? t("cost.p.referencePlan") }), p.commercialCadPerCredit == null ? t("cost.p.rateUnknown") : cad(p.commercialCadPerCredit, 5) + (p.fxConfirmed ? "" : t("cost.p.fxToConfirm"))],
         ])} />
       </Card>
-      <Card title="Projection par utilisateur et par mois">
-        <p className="mb-3 text-sm text-muted-foreground">{d.assumptions.tickets} tickets × {d.assumptions.products} produits, surveillance quotidienne pendant {d.assumptions.watch_days} jours, sans mutualisation. Projection, pas une dépense réelle.</p>
-        <Rows rows={d.projections.map((p): [string, string] => [`${p.provider} ${p.plan}`, `${cad(p.total, 2)} (identification ${cad(p.identification, 2)} · surveillance ${cad(p.watch, 2)})${p.sharingNeeded ? ` · plafond non démontré ; hypothèse théorique : au moins ${p.sharingNeeded} acheteurs par relevé` : " · identification seule au-dessus du plafond"}`])} />
+      <Card title={t("cost.projectionTitle")}>
+        <p className="mb-3 text-sm text-muted-foreground">{t("cost.projectionNote", { tickets: d.assumptions.tickets, products: d.assumptions.products, days: d.assumptions.watch_days })}</p>
+        <Rows rows={d.projections.map((p): [string, string] => [`${p.provider} ${p.plan}`, t("cost.projectionRow", { total: cad(p.total, 2), identification: cad(p.identification, 2), watch: cad(p.watch, 2) }) + (p.sharingNeeded ? t("cost.projectionSharing", { n: p.sharingNeeded }) : t("cost.projectionIdOnly"))])} />
       </Card>
-      <Card title="Coût par ticket">
-        <Rows rows={d.tickets.map((t): [string, string] => [`${t.merchant ?? "Enseigne inconnue"} · ${cad(t.total, 2)}`, `${qty(t.credits)} crédits (identification ${qty(t.identificationCredits)} · surveillance ${qty(t.watchCredits)}) · ${cad(t.commercialCad)} · payé ${cad(t.paidCad, 2)}`])} />
+      <Card title={t("cost.ticketTitle")}>
+        <Rows rows={d.tickets.map((r): [string, string] => [[r.merchant ?? t("cost.unknownMerchant"), cad(r.total, 2)].join(" · "), t("cost.ticketRow", { credits: qty(r.credits), identification: qty(r.identificationCredits), watch: qty(r.watchCredits), commercial: cad(r.commercialCad), paid: cad(r.paidCad, 2) })])} />
       </Card>
-      <Card title="Coûts non récupérables"><ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{d.unrecoverable.map((u) => <li key={u}>{u}</li>)}</ul></Card>
+      <Card title={t("cost.unrecoverableTitle")}><ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{d.unrecoverable.map((u) => <li key={u}>{code("cost.unrecoverable", u)}</li>)}</ul></Card>
     </div>
   );
 }
