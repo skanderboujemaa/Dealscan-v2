@@ -1,14 +1,23 @@
 # Brouillon — page de présentation publique de DealScan
 
 > BROUILLON, non publié. Conforme à la décision D : on repère une baisse possible, vous confirmez en magasin.
-> Aucune promesse de remboursement, aucun chiffre inventé. Le slogan reste à choisir (variante 1, 2 ou 3).
-> À faire relire (juriste) avant mise en ligne : mentions d'affiliation, confidentialité, marque Best Buy.
+> Aucune promesse de remboursement, aucun chiffre inventé. Slogan retenu par le propriétaire (19 déc. 2026),
+> toujours suivi juste en dessous de « On repère une baisse possible, à confirmer en magasin. ».
+>
+> À faire relire par un juriste avant mise en ligne :
+> - le slogan « Un ticket scanné, des dollars à la clé ! » / "Scan a receipt, get money back!" (risque de promesse
+>   de gain : vérifier qu'il n'induit pas en erreur avec la phrase explicative en dessous) ;
+> - les mentions d'affiliation ;
+> - la section confidentialité ;
+> - l'usage de la marque Best Buy.
 
 ---
 
 ## Version française
 
-### DealScan — [slogan à choisir]
+### DealScan — Un ticket scanné, des dollars à la clé !
+
+**On repère une baisse possible, à confirmer en magasin.**
 
 Vous achetez un article chez Best Buy, et son prix baisse quelques jours plus tard. Best Buy Canada offre, selon
 ses conditions, un ajustement de prix pendant une période limitée après l'achat. Le difficile, c'est de s'en rendre
@@ -55,7 +64,9 @@ achetez, sans frais pour vous. Cela ne change jamais le résultat affiché.
 
 ## English version
 
-### DealScan — [tagline to be chosen]
+### DealScan — Scan a receipt, get money back!
+
+**We spot a possible drop, to confirm in store.**
 
 You buy something at Best Buy, and the price drops a few days later. Under its own terms, Best Buy Canada may adjust
 the price for a limited time after purchase. The hard part is noticing in time.

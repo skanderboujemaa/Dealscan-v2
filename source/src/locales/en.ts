@@ -2,7 +2,8 @@ import type { MessageKey } from "./fr";
 
 /** English texts. Typed against fr.ts: a missing or extra key fails the type check and src/test/i18n.test.ts. */
 export const en: Record<MessageKey, string> = {
-  "app.tagline": "Scan a receipt, get money back.",
+  "app.tagline": "Scan a receipt, get money back!",
+  "app.sloganNote": "We spot a possible drop, to confirm in store.",
   "app.description":
     "DealScan watches prices after you buy and flags a possible drop for you to confirm in store.",
   "app.titleSuffix": "DealScan",
@@ -38,7 +39,7 @@ export const en: Record<MessageKey, string> = {
   "scanner.metaTitle": "Scan a receipt",
   "scanner.metaDescription": "Scan your receipt and DealScan watches for price drops for you.",
   "scanner.headline": "Scan a receipt,",
-  "scanner.headlineAccent": "get money back.",
+  "scanner.headlineAccent": "get money back!",
   "scanner.lead":
     "We watch prices after you buy and flag a possible drop for you to confirm in store.",
   "scanner.cta": "Scan a receipt",

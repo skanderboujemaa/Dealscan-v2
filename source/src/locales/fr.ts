@@ -1,6 +1,7 @@
 /** Textes français (langue par défaut). Toute clé ajoutée ici doit exister dans en.ts. */
 export const fr = {
-  "app.tagline": "Un ticket scanné, des dollars à la clé.",
+  "app.tagline": "Un ticket scanné, des dollars à la clé !",
+  "app.sloganNote": "On repère une baisse possible, à confirmer en magasin.",
   "app.description":
     "DealScan surveille les prix après vos achats et vous signale une baisse possible, à confirmer en magasin.",
   "app.titleSuffix": "DealScan",
@@ -37,7 +38,7 @@ export const fr = {
   "scanner.metaDescription":
     "Scannez votre ticket de caisse et DealScan surveille les baisses de prix pour vous.",
   "scanner.headline": "Un ticket scanné,",
-  "scanner.headlineAccent": "des dollars à la clé.",
+  "scanner.headlineAccent": "des dollars à la clé !",
   "scanner.lead":
     "Nous surveillons les prix après votre achat et vous signalons une baisse possible, à confirmer en magasin.",
   "scanner.cta": "Scanner un ticket",

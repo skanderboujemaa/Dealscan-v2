@@ -79,7 +79,8 @@ function AuthPage() {
         <div className="mb-8 flex flex-col items-center text-center">
           <LogoMark className="h-16 w-16" />
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Deal<span className="text-primary">Scan</span></h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("app.tagline")}</p>
+          <p data-testid="slogan" className="mt-1 text-sm text-muted-foreground">{t("app.tagline")}</p>
+          <p data-testid="slogan-note" className="mt-1 text-xs text-muted-foreground">{t("app.sloganNote")}</p>
           <div role="group" aria-label={t("profile.language")} className="mt-3 flex gap-1 text-sm">
             {LOCALES.map((l) => (
               <button key={l} type="button" lang={l} aria-pressed={l === locale} onClick={() => setLocale(l)} className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-secondary aria-pressed:font-semibold aria-pressed:text-secondary-foreground">

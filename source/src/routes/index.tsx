@@ -31,10 +31,10 @@ function ScannerPage() {
           <div className="absolute inset-0 -z-10 scale-150 rounded-full bg-gradient-primary opacity-20 blur-3xl" />
           <LogoMark className="h-24 w-24 drop-shadow-xl" />
         </div>
-        <h1 className="max-w-xs text-3xl font-extrabold leading-tight tracking-tight">
+        <h1 data-testid="slogan" className="max-w-xs text-3xl font-extrabold leading-tight tracking-tight">
           {t("scanner.headline")} <span className="text-primary">{t("scanner.headlineAccent")}</span>
         </h1>
-        <p className="mt-3 max-w-xs text-muted-foreground">
+        <p data-testid="slogan-note" className="mt-3 max-w-xs text-muted-foreground">
           {t("scanner.lead")}
         </p>
         <button
