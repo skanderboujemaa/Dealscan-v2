@@ -131,5 +131,5 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   - intégration sur Supabase local : `src/test/v1-schema.integration.test.ts` (7, sur demande ; passé 2 fois de
     suite) : RLS, plafonds OCR, Wallet, cascade de suppression.
 - L'app n'utilise pas encore ce schéma.
-- Valeur par défaut à confirmer : 3 lectures OCR par utilisateur et par jour.
+- Plafond confirmé par le propriétaire (19 déc. 2026) : 3 lectures OCR par utilisateur et par jour.
 
