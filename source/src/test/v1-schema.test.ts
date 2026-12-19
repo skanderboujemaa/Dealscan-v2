@@ -151,3 +151,40 @@ describe("V1 schema 0003 — online price readings (static)", () => {
     expect(rb3).toMatch(/price_check_id SET NOT NULL/);
   });
 });
+
+const sql4 = readFileSync("db/v1/migrations/0004_v1_receipt_analysis.sql", "utf8");
+const rb4 = readFileSync("db/v1/rollback/0004_v1_receipt_analysis.sql", "utf8");
+describe("V1 schema 0004 — atomic receipt analysis (static)", () => {
+  it("needs 0003, refuses a second install, one transaction", () => {
+    expect(sql4).toContain("to_regclass('public.online_price_readings') IS NULL");
+    expect(sql4).toContain("0004 déjà appliquée");
+    expect(sql4.trim().startsWith("--")).toBe(true);
+    expect(sql4).toMatch(/BEGIN;[\s\S]*COMMIT;\s*$/);
+  });
+  it("server only, never twice for the same receipt", () => {
+    expect(sql4).toContain(
+      "REVOKE ALL ON FUNCTION public.v1_save_receipt_analysis(uuid, jsonb) FROM PUBLIC, anon, authenticated",
+    );
+    expect(sql4).toContain(
+      "GRANT EXECUTE ON FUNCTION public.v1_save_receipt_analysis(uuid, jsonb) TO service_role",
+    );
+    // Seul le contrôle de session (lecture seule) est accessible au navigateur.
+    const grants = [...sql4.matchAll(/GRANT[^;]*TO[^;]*(anon|authenticated)[^;]*;/gi)].map(
+      (m) => m[0],
+    );
+    expect(grants).toEqual([
+      "GRANT EXECUTE ON FUNCTION public.receipt_session_active() TO authenticated, service_role;",
+    ]);
+    expect(sql4).toContain("RETURN 'already_analyzed'");
+    expect(rb4).toContain("DROP FUNCTION IF EXISTS public.v1_save_receipt_analysis(uuid, jsonb)");
+  });
+  it("revoked sessions are refused: receipt_session_active checks auth.sessions (fail closed)", () => {
+    expect(sql4).toMatch(
+      /FUNCTION public\.receipt_session_active\(\) RETURNS boolean[\s\S]*auth\.sessions[\s\S]*not_after/,
+    );
+    expect(sql4).toContain(
+      "GRANT EXECUTE ON FUNCTION public.receipt_session_active() TO authenticated, service_role",
+    );
+    expect(rb4).toContain("DROP FUNCTION IF EXISTS public.receipt_session_active()");
+  });
+});

@@ -63,7 +63,7 @@ describe("local seed: Best Buy, its CA V4 policy, fictitious accounts", () => {
   it("refuses a non-fresh base, a base with real accounts, or a missing V1 schema", () => {
     expect(sql).toContain("données de départ déjà chargées");
     expect(sql).toContain("NOT LIKE '%@example.test'");
-    expect(sql).toContain("appliquer d''abord 0001 à 0003");
+    expect(sql).toContain("appliquer d''abord 0001 à 0004");
   });
   it("refuses an unusable library", () => {
     expect(() => buildLocalSeedSql({})).toThrow(LocalSeedError);

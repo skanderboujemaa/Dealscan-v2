@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PriceProvider } from "@/lib/v1/price-provider";
 import { runDailyPriceReading } from "@/lib/v1/price-reading.server";
 import { supabasePriceReadingStore } from "@/lib/v1/price-reading-store.server";
+import { analyzeReceiptV1 } from "@/lib/v1/receipts-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -94,6 +95,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0001_v1_core.sql" });
     psql("", { file: "db/v1/migrations/0002_v1_privacy.sql" });
     psql("", { file: "db/v1/migrations/0003_v1_online_prices.sql" });
+    psql("", { file: "db/v1/migrations/0004_v1_receipt_analysis.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -101,6 +103,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0004_v1_receipt_analysis.sql" });
     psql("", { file: "db/v1/rollback/0003_v1_online_prices.sql" });
     psql("", { file: "db/v1/rollback/0002_v1_privacy.sql" });
     psql("", { file: "db/v1/rollback/0001_v1_core.sql" });
@@ -467,5 +470,153 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
         one(`DELETE FROM public.receipts WHERE merchant_id = '${m}'`);
       },
     );
+  });
+  describe("0004: atomic receipt analysis", () => {
+    const D = "d0000000-0000-4000-8000-00000000000d";
+    const bb = () => {
+      one(
+        `INSERT INTO public.merchants (name, aliases) VALUES ('Best Buy', '{BEST BUY,BESTBUY}') ON CONFLICT (name) DO UPDATE SET aliases = EXCLUDED.aliases`,
+      );
+      const lib = JSON.parse(readFileSync("data/policies/DealScan_CA_V4.json", "utf8"));
+      const data = JSON.stringify(
+        lib.policies.find((x: { id: string }) => x.id === "DPL-CA-BESTBUY"),
+      ).replace(/'/g, "''");
+      one(`INSERT INTO public.policies (external_id, merchant_id, library_version, policy_status, data)
+           SELECT 'DPL-CA-BESTBUY', id, 'test', 'confirmed_scope', '${data}'::jsonb FROM public.merchants WHERE name = 'Best Buy' ON CONFLICT (external_id) DO NOTHING`);
+      return one(`SELECT id FROM public.merchants WHERE name = 'Best Buy'`);
+    };
+    const newReceipt = (n: string) => {
+      const hash = n.repeat(64).slice(0, 64);
+      return one(
+        `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${D}', '${hash}', '${D}/${hash}.png', 'image/png', 10) RETURNING id`,
+      );
+    };
+    const payload = (m: string, watchMerchant = true) =>
+      JSON.stringify({
+        provider: "simulated",
+        model: "fixture",
+        extracted: { rawText: "x" },
+        normalized: null,
+        status: "completed",
+        failure_code: null,
+        merchant_id: watchMerchant ? m : null,
+        merchant_name_raw: "BEST BUY",
+        store_ref: "960",
+        purchase_date: "2027-01-07",
+        total_cents: 86341,
+        currency: "CAD",
+        items: [
+          {
+            line_number: 1,
+            raw_description: "TV DEMO",
+            sku: "99000001",
+            quantity: 1,
+            unit_price_cents: 49999,
+            total_price_cents: 49999,
+            watch: { policy_id: null, deadline: "2027-03-08" },
+          },
+          {
+            line_number: 2,
+            raw_description: "SAC",
+            sku: null,
+            quantity: 1,
+            unit_price_cents: 99,
+            total_price_cents: 99,
+            watch: null,
+          },
+        ],
+      }).replace(/'/g, "''");
+    beforeAll(() => {
+      if (enabled) seedUser(D, "d@example.test");
+    });
+
+    it("writes analysis, items, watches, receipt fields and audit in one go; never twice", () => {
+      const m = bb();
+      const r = newReceipt("a");
+      expect(one(`SELECT public.v1_save_receipt_analysis('${r}', '${payload(m)}'::jsonb)`)).toBe(
+        "saved",
+      );
+      expect(
+        one(
+          `SELECT status || '|' || merchant_id || '|' || purchase_date || '|' || total_cents || '|' || attempts FROM public.receipts WHERE id = '${r}'`,
+        ),
+      ).toBe(`completed|${m}|2027-01-07|86341|1`);
+      expect(one(`SELECT count(*) FROM public.receipt_items WHERE receipt_id = '${r}'`)).toBe("2");
+      expect(
+        one(
+          `SELECT string_agg(i.sku || ':' || w.deadline || ':' || w.paid_unit_cents, ',') FROM public.watches w JOIN public.receipt_items i ON i.id = w.receipt_item_id WHERE i.receipt_id = '${r}'`,
+        ),
+      ).toBe("99000001:2027-03-08:49999");
+      expect(
+        one(
+          `SELECT details->>'watches' FROM public.audit_log WHERE action = 'receipt.analyzed' AND entity_id = '${r}'`,
+        ),
+      ).toBe("1");
+      expect(one(`SELECT public.v1_save_receipt_analysis('${r}', '${payload(m)}'::jsonb)`)).toBe(
+        "already_analyzed",
+      );
+      expect(one(`SELECT public.v1_save_receipt_analysis(gen_random_uuid(), '{}'::jsonb)`)).toBe(
+        "unknown_receipt",
+      );
+    });
+    it("all or nothing: a bad payload leaves no trace", () => {
+      const m = bb();
+      const r = newReceipt("b");
+      expect(
+        psql(`SELECT public.v1_save_receipt_analysis('${r}', '${payload(m, false)}'::jsonb)`, {
+          allowError: true,
+        }).ok,
+      ).toBe(false);
+      expect(
+        one(
+          `SELECT status || '|' || (SELECT count(*) FROM public.receipt_analyses WHERE receipt_id = '${r}') || '|' || (SELECT count(*) FROM public.receipt_items WHERE receipt_id = '${r}') FROM public.receipts WHERE id = '${r}'`,
+        ),
+      ).toBe("pending_analysis|0|0");
+    });
+    it("the browser cannot call it", () => {
+      const r = newReceipt("c");
+      expect(asUser(D, `SELECT public.v1_save_receipt_analysis('${r}', '{}'::jsonb)`).ok).toBe(
+        false,
+      );
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "server: simulated reading only locally; Best Buy recognised, 3 watches until the CA V4 deadline",
+      async () => {
+        bb();
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const r = newReceipt("e");
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        expect(
+          await analyzeReceiptV1(admin, r, { ...env, SUPABASE_URL: "https://x.supabase.co" }),
+        ).toBe("ocr_unavailable");
+        expect(await analyzeReceiptV1(admin, r, { ...env, DEALSCAN_V1_SIMULATION: "false" })).toBe(
+          "ocr_unavailable",
+        );
+        const now = new Date("2027-01-10T15:00:00Z");
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("already_analyzed");
+        expect(
+          one(
+            `SELECT status || '|' || purchase_date || '|' || (merchant_id = (SELECT id FROM public.merchants WHERE name = 'Best Buy')) FROM public.receipts WHERE id = '${r}'`,
+          ),
+        ).toBe("completed|2027-01-07|true");
+        expect(
+          one(
+            `SELECT string_agg(i.sku || ':' || w.deadline || ':' || (w.policy_id IS NOT NULL), ',' ORDER BY i.line_number) FROM public.watches w JOIN public.receipt_items i ON i.id = w.receipt_item_id WHERE i.receipt_id = '${r}'`,
+          ),
+        ).toBe("99000001:2027-03-08:true,99000002:2027-03-08:true,99000003:2027-03-08:true");
+        expect(
+          one(
+            `SELECT count(*) FROM public.receipt_items WHERE receipt_id = '${r}' AND sku IS NULL`,
+          ),
+        ).toBe("1");
+        expect(one(`SELECT provider FROM public.receipt_analyses WHERE receipt_id = '${r}'`)).toBe(
+          "simulated",
+        );
+      },
+    );
+    afterAll(() => {
+      if (enabled) one(`DELETE FROM auth.users WHERE id = '${D}'`);
+    });
   });
 });

@@ -182,3 +182,18 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Vérifié sur Supabase local : connexion réelle du compte fictif, profil et consentement créés, RLS (le compte voit
   son seul profil, pas le budget du fournisseur), second chargement refusé.
 - Slogan : en attente du choix du propriétaire (1, 2 ou 3).
+
+## Slogan retenu (19 déc. 2026)
+
+- « Un ticket scanné, des dollars à la clé ! » / "Scan a receipt, get money back!", exception explicite au test de la
+  décision D, toujours suivi de « baisse possible, à confirmer en magasin » (connexion, scanner, page de
+  présentation). Inscrit dans la liste à faire relire par un juriste.
+
+## V1 — Branchement de l'app, phase 2 : tickets (fait)
+
+- `DEALSCAN_DATA_MODEL=v1` : Scanner, Mes tickets et Détail passent sur la V1 ; sinon l'ancien moteur (gelé, intact).
+- Lecture **simulée** seulement (ticket Best Buy fictif, SKU 9900xxxx), base locale + `DEALSCAN_V1_SIMULATION=true`.
+  Aucune lecture réelle, aucun appel externe.
+- Migration 0004 (+ rollback) ; enseigne par alias exact ; SKU obligatoire pour surveiller ; délai CA V4.
+- Vérifié dans un vrai navigateur sur Supabase local : envoi, lecture, doublon refusé, détail FR/EN, suppression
+  (ligne, fichier et journal). Accueil/Wallet/Notifications/Politiques : « Données indisponibles » jusqu'aux phases 3 à 5.

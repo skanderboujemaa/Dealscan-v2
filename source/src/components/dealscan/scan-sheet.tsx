@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkReceiptFile, sha256Hex } from "@/lib/receipt-file";
 import { prepareReceipt, registerReceipt } from "@/lib/receipts.functions";
+import { prepareReceiptV1, registerReceiptV1 } from "@/lib/v1/receipts-v1.functions";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
 
@@ -21,8 +23,12 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState<"camera" | "upload">("upload");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const prepare = useServerFn(prepareReceipt);
-  const register = useServerFn(registerReceipt);
+  const mode = useAppMode();
+  const prepareLegacy = useServerFn(prepareReceipt);
+  const registerLegacy = useServerFn(registerReceipt);
+  const prepareV1 = useServerFn(prepareReceiptV1);
+  const registerV1 = useServerFn(registerReceiptV1);
+  const v1 = mode.dataModel === "v1";
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { t } = useLocale();
@@ -54,7 +60,7 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     try {
       const hash = await sha256Hex(await file.arrayBuffer());
       const input = { hash, mime: file.type, size: file.size, source };
-      const prep = await prepare({ data: input });
+      const prep = v1 ? await prepareV1({ data: input }) : await prepareLegacy({ data: input });
       if (prep.status === "invalid") throw new Error(fileError(prep.code));
       if (prep.status === "duplicate") {
         toast.warning(t("scan.duplicate"));
@@ -63,13 +69,22 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         void navigate({ to: "/tickets" });
         return;
       }
-      const up = await supabase.storage.from("receipts").upload(prep.path, file, { contentType: file.type, upsert: true });
-      if (up.error) throw new Error(t("scan.uploadFailed"));
-      const res = await register({ data: input });
-      if (res.status === "invalid") throw new Error(fileError(res.code));
-      if (res.status === "duplicate") toast.warning(t("scan.duplicate"));
-      else toast.success(t("scan.received"));
-      await qc.invalidateQueries({ queryKey: ["receipts"] });
+      // V1 : pas d'écrasement (le stockage n'autorise que l'ajout) ; un fichier déjà présent est revérifié par le serveur.
+      const up = await supabase.storage.from("receipts").upload(prep.path, file, { contentType: file.type, upsert: !v1 });
+      if (up.error && !(v1 && /exists|duplicate/i.test(up.error.message))) throw new Error(t("scan.uploadFailed"));
+      if (v1) {
+        const res = await registerV1({ data: input });
+        if (res.status === "invalid") throw new Error(fileError(res.code));
+        if (res.status === "duplicate") toast.warning(t("scan.duplicate"));
+        else toast.success(res.analysis === "saved" ? t("v1.received") : t("v1.receivedPending"));
+        await qc.invalidateQueries({ queryKey: ["v1-receipts"] });
+      } else {
+        const res = await registerLegacy({ data: input });
+        if (res.status === "invalid") throw new Error(fileError(res.code));
+        if (res.status === "duplicate") toast.warning(t("scan.duplicate"));
+        else toast.success(t("scan.received"));
+        await qc.invalidateQueries({ queryKey: ["receipts"] });
+      }
       onOpenChange(false);
       reset();
       void navigate({ to: "/tickets" });

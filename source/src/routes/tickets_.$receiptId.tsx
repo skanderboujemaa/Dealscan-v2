@@ -1,5 +1,7 @@
 import { DeleteReceiptButton } from "@/components/dealscan/delete-receipt-button";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { V1ReceiptDetail } from "@/components/v1/receipts-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -61,9 +63,11 @@ type Item = {
 
 function ReceiptDetailPage() {
   const { t } = useLocale();
+  const mode = useAppMode();
+  const { receiptId } = Route.useParams();
   return (
     <AppShell title={t("detail.metaTitle")}>
-      <ReceiptDetail />
+      {!mode.ready ? null : mode.dataModel === "v1" ? <V1ReceiptDetail receiptId={receiptId} /> : <ReceiptDetail />}
     </AppShell>
   );
 }

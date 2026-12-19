@@ -1,5 +1,7 @@
 import { DeleteReceiptButton } from "@/components/dealscan/delete-receipt-button";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { V1TicketList } from "@/components/v1/receipts-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -30,9 +32,10 @@ export const Route = createFileRoute("/tickets")({
 
 function TicketsPage() {
   const { t } = useLocale();
+  const mode = useAppMode();
   return (
     <AppShell title={t("nav.tickets")}>
-      <TicketList />
+      {!mode.ready ? null : mode.dataModel === "v1" ? <V1TicketList /> : <TicketList />}
     </AppShell>
   );
 }

@@ -233,34 +233,51 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
-## V1 — base locale compacte (phase 1 : socle)
+## V1 — base locale compacte (phases 1 et 2 : socle et tickets)
 
-La V1 utilise **sa propre base**, vide : ses tables portent les mêmes noms que l'ancien moteur. Ne chargez pas
-`load-local.ps1` sur la même base. Pour passer de l'une à l'autre : `npx supabase@3.7.0 db reset`.
+La V1 utilise **sa propre base** : ses tables portent les mêmes noms que l'ancien moteur. `db reset` **efface toute
+la base locale** (ancien moteur compris) ; pour revenir à l'ancien moteur : `db reset`, puis `load-local.ps1`.
+
+Depuis le dossier `Dealscan-v2` (Windows PowerShell 5.1) :
 
 ```powershell
-npx supabase@3.7.0 start -x vector,logflare,imgproxy,mailpit,realtime,edge-runtime,supavisor
+npx.cmd supabase@3.7.0 start --workdir source -x vector,logflare,imgproxy,mailpit,realtime,edge-runtime,supavisor
 ```
 
 ```powershell
-npx supabase@3.7.0 db reset
+npx.cmd supabase@3.7.0 db reset --workdir source
 ```
 
 ```powershell
-.\scripts\v1\load-v1-local.ps1
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-Le script applique 0001 à 0003, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+```powershell
+.\source\scripts\v1\load-v1-local.ps1
+```
+
+Le script applique 0001 à 0004, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
-**Vérifier dans le navigateur (Supabase Studio) :** http://127.0.0.1:54323, menu *Table Editor* :
-`merchants` (Best Buy), `policies` (`DPL-CA-BESTBUY`, `confirmed_scope`), `profiles` (2 comptes, consentement
-enregistré), `price_provider_budget` (fermé, 10 $, 20 produits), `v1_settings` (OCR global 0, 3 par utilisateur).
+`.env.local` (dans `source`) : les 5 lignes Supabase de l'étape 5, plus
 
-L'app ne lit pas encore la V1 (phases 2 à 5) : ne lancez pas `bun run dev` sur cette base pour l'instant.
-Les modes simulés des phases suivantes exigeront `DEALSCAN_V1_SIMULATION=true` **et** une base locale
-(`http://127.0.0.1`) ; ils sont refusés en production.
+```
+DEALSCAN_DATA_MODEL=v1
+DEALSCAN_V1_SIMULATION=true
+```
+
+La simulation est refusée si l'adresse Supabase n'est pas `http://127.0.0.1` ou `localhost`, et en production.
+Sans `DEALSCAN_DATA_MODEL=v1`, l'app reste sur l'ancien moteur (gelé).
+
+**À voir dans le navigateur** (http://localhost:8080, compte `demo.fr@example.test`) :
+- Scanner → envoyer n'importe quelle image JPEG/PNG (HEIC refusé en V1) → « Ticket reçu et lu (lecture simulée) » ;
+- Mes tickets → Best Buy, achat il y a 3 jours, 863,41 $, 4 articles, 3 surveillés, badge « Lecture simulée — ticket fictif » ;
+- Détail → politique CA V4 : 30 jours, 60 pour les membres (statut inconnu → « à confirmer »), surveillance jusqu'au
+  délai de 60 jours ; le sac sans SKU n'est pas surveillé ; « Supprimer le ticket » efface la ligne et la photo.
+
+Pas encore branchés sur la V1 : Accueil, Wallet, Notifications, Politiques (« Données indisponibles »), phases 3 à 5.
+Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.
 
 ## Arrêter
 

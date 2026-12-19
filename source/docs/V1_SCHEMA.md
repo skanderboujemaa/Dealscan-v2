@@ -87,3 +87,12 @@ Le rollback ne retire pas les buckets de stockage : Supabase interdit leur effac
   `DEALSCAN_V1_SERVICE_KEY=<clé service locale de démonstration>` à la commande ci-dessus.
 
 Voir `docs/PRICE_PROVIDER.md`.
+
+## 0004 — Lecture de ticket atomique et session active
+
+- `v1_save_receipt_analysis(receipt, payload)` (serveur seulement) : lecture, lignes, surveillances, champs du ticket
+  et journal en une transaction ; jamais deux fois pour un même ticket ; tout ou rien.
+- `receipt_session_active()` : même contrôle que l'ancien moteur ; le middleware d'authentification refuse un jeton
+  dont la session a été révoquée.
+- Le serveur décide (`src/lib/v1/receipt-v1.ts`) : enseigne par nom ou alias exact, surveillance seulement pour une
+  ligne produit avec SKU et prix, délai CA V4 (statut de membre inconnu → délai membre, « à confirmer »).
