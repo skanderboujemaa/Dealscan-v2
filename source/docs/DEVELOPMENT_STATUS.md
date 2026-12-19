@@ -55,3 +55,7 @@ Source testée : Open Prices (ODbL, gratuite). Aucun prix CAD pour les 6 produit
 - Les observations confirmées avec droits de mutualisation et sans vérification sont transmises automatiquement à Price Verify, puis Eligibility et Refund. Les demandes sont seulement préparées.
 - Les prix de ticket, indicatifs non autorisés et preuves incomplètes ou incohérentes ne deviennent pas des prix vérifiés. Wallet inchangé: versements confirmés uniquement.
 - Tests unitaires isolés et scénario PostgreSQL d'intégration mis à jour; aucun appel externe payant ni activation DataForSEO.
+
+## V2 Phase 1a — Bilinguisme FR/EN (2026-12-19)
+Livré : src/lib/i18n.ts (dictionnaire typé FR/EN, pluriels, CAD fr-CA/en-CA), langue résolue côté serveur (cookie `dealscan_locale`, puis Accept-Language, puis français), sélecteur dans Profil et sur la page de connexion. Écrans traduits : navigation, Scanner et import, Accueil, Connexion, Wallet (retraits affichés à 0), Profil, pages 404/erreur. Contrôles de fichier : codes stables traduits côté client.
+Restant (phase 1b) : Mes tickets et détail, Politiques, Notifications, fiche de remboursement, réinitialisation du mot de passe, libellés de statut des modules lib.

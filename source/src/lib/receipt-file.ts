@@ -8,14 +8,16 @@ export const ACCEPTED_RECEIPT_TYPES = [
   "application/pdf",
 ] as const;
 
-export type ReceiptFileCheck = { ok: true } | { ok: false; reason: string };
+/** Stable codes so the UI can translate; `reason` stays the French text for logs/back-compat. */
+export type ReceiptFileIssue = "unsupported" | "empty" | "tooLarge" | "notFound" | "sizeMismatch" | "hashMismatch";
+export type ReceiptFileCheck = { ok: true } | { ok: false; code: ReceiptFileIssue; reason: string };
 
 export function checkReceiptFile(type: string, size: number): ReceiptFileCheck {
   if (!(ACCEPTED_RECEIPT_TYPES as readonly string[]).includes(type)) {
-    return { ok: false, reason: "Format non pris en charge. Utilisez JPEG, PNG, HEIC ou PDF." };
+    return { ok: false, code: "unsupported", reason: "Format non pris en charge. Utilisez JPEG, PNG, HEIC ou PDF." };
   }
-  if (size <= 0) return { ok: false, reason: "Le fichier est vide." };
-  if (size > MAX_RECEIPT_BYTES) return { ok: false, reason: "Le fichier dépasse 15 Mo." };
+  if (size <= 0) return { ok: false, code: "empty", reason: "Le fichier est vide." };
+  if (size > MAX_RECEIPT_BYTES) return { ok: false, code: "tooLarge", reason: "Le fichier dépasse 15 Mo." };
   return { ok: true };
 }
 

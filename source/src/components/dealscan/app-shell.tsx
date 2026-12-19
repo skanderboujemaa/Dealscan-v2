@@ -5,18 +5,21 @@ import { useServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
 import { getMyNotifications } from "@/lib/opportunities.functions";
 import { useAuth } from "@/hooks/use-auth";
+import { useLocale } from "@/hooks/use-locale";
+import type { MessageKey } from "@/lib/i18n";
 import { Logo } from "./logo";
 
 const TABS = [
-  { to: "/accueil", label: "Accueil", icon: Home },
-  { to: "/", label: "Scanner", icon: ScanLine },
-  { to: "/tickets", label: "Mes tickets", icon: FileText },
-  { to: "/wallet", label: "Wallet", icon: Wallet },
-  { to: "/politiques", label: "Politiques", icon: ScrollText },
-] as const;
+  { to: "/accueil", label: "nav.home", icon: Home },
+  { to: "/", label: "nav.scanner", icon: ScanLine },
+  { to: "/tickets", label: "nav.tickets", icon: FileText },
+  { to: "/wallet", label: "nav.wallet", icon: Wallet },
+  { to: "/politiques", label: "nav.policies", icon: ScrollText },
+] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[];
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const { user, loading } = useAuth();
+  const { t, tn } = useLocale();
   const fetchNotifications = useServerFn(getMyNotifications);
   const notifications = useQuery({ queryKey: ["notifications"], enabled: !!user, queryFn: () => fetchNotifications(), staleTime: 60_000 });
   const unread = notifications.data?.unread ?? 0;
@@ -36,11 +39,11 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
-          <Link to="/notifications" aria-label={unread > 0 ? `Notifications (${unread} nouvelle${unread > 1 ? "s" : ""})` : "Notifications"} className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
+          <Link to="/notifications" aria-label={unread > 0 ? tn("nav.notificationsUnread", unread) : t("nav.notifications")} className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
             <Bell className="h-5 w-5" />
             {unread > 0 ? <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-destructive" /> : null}
           </Link>
-          <Link to="/profil" aria-label="Profil et paramètres" className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
+          <Link to="/profil" aria-label={t("nav.profile")} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
             <UserRound className="h-5 w-5" />
           </Link>
         </div>
@@ -49,7 +52,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         {title ? <h1 className="mb-5 text-2xl font-extrabold tracking-tight">{title}</h1> : null}
         {children}
       </main>
-      <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <ul className="grid grid-cols-5">
           {TABS.map(({ to, label, icon: Icon }) => (
             <li key={to}>
@@ -59,7 +62,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 className="group flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors data-[status=active]:text-primary"
               >
                 <Icon className="h-5 w-5 transition-transform group-data-[status=active]:scale-110" />
-                {label}
+                {t(label)}
               </Link>
             </li>
           ))}

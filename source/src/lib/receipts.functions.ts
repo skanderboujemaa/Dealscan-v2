@@ -16,7 +16,7 @@ export const prepareReceipt = createServerFn({ method: "POST" })
   .validator((d) => fileInput.parse(d))
   .handler(async ({ data, context }) => {
     const check = checkReceiptFile(data.mime, data.size);
-    if (!check.ok) return { status: "invalid" as const, reason: check.reason };
+    if (!check.ok) return { status: "invalid" as const, code: check.code, reason: check.reason };
     const { data: existing } = await context.supabase
       .from("receipts")
       .select("id")
@@ -33,15 +33,15 @@ export const registerReceipt = createServerFn({ method: "POST" })
   .validator((d) => fileInput.parse(d))
   .handler(async ({ data, context }) => {
     const check = checkReceiptFile(data.mime, data.size);
-    if (!check.ok) return { status: "invalid" as const, reason: check.reason };
+    if (!check.ok) return { status: "invalid" as const, code: check.code, reason: check.reason };
     const path = receiptStoragePath(context.userId, data.hash, data.mime);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: uploadedFile, error: downloadError } = await supabaseAdmin.storage.from("receipts").download(path);
-    if (downloadError || !uploadedFile) return { status: "invalid" as const, reason: "Fichier introuvable." };
+    if (downloadError || !uploadedFile) return { status: "invalid" as const, code: "notFound" as const, reason: "Fichier introuvable." };
     const uploadedBytes = await uploadedFile.arrayBuffer();
-    if (uploadedBytes.byteLength !== data.size) return { status: "invalid" as const, reason: "La taille du fichier reçu ne correspond pas." };
+    if (uploadedBytes.byteLength !== data.size) return { status: "invalid" as const, code: "sizeMismatch" as const, reason: "La taille du fichier reçu ne correspond pas." };
     const serverHash = await sha256Hex(uploadedBytes);
-    if (serverHash !== data.hash) return { status: "invalid" as const, reason: "L'empreinte du fichier reçu ne correspond pas." };
+    if (serverHash !== data.hash) return { status: "invalid" as const, code: "hashMismatch" as const, reason: "L'empreinte du fichier reçu ne correspond pas." };
 
     const { data: receipt, error } = await supabaseAdmin
       .from("receipts")

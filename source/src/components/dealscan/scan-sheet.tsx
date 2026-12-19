@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkReceiptFile, sha256Hex } from "@/lib/receipt-file";
 import { prepareReceipt, registerReceipt } from "@/lib/receipts.functions";
+import { useLocale } from "@/hooks/use-locale";
+import type { MessageKey } from "@/lib/i18n";
 
 type Step = "choose" | "preview" | "sending";
 
@@ -23,6 +25,8 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const register = useServerFn(registerReceipt);
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { t } = useLocale();
+  const fileError = (code: string | undefined) => t((code ? `file.${code}` : "file.invalid") as MessageKey);
 
   function reset() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -35,7 +39,7 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     if (!f) return;
     const check = checkReceiptFile(f.type, f.size);
     if (!check.ok) {
-      toast.error(check.reason);
+      toast.error(fileError(check.code));
       return;
     }
     setFile(f);
@@ -51,26 +55,26 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       const hash = await sha256Hex(await file.arrayBuffer());
       const input = { hash, mime: file.type, size: file.size, source };
       const prep = await prepare({ data: input });
-      if (prep.status === "invalid") throw new Error(prep.reason);
+      if (prep.status === "invalid") throw new Error(fileError(prep.code));
       if (prep.status === "duplicate") {
-        toast.warning("Ce ticket est déjà enregistré.");
+        toast.warning(t("scan.duplicate"));
         onOpenChange(false);
         reset();
         void navigate({ to: "/tickets" });
         return;
       }
       const up = await supabase.storage.from("receipts").upload(prep.path, file, { contentType: file.type, upsert: true });
-      if (up.error) throw new Error("Échec de l'envoi du fichier.");
+      if (up.error) throw new Error(t("scan.uploadFailed"));
       const res = await register({ data: input });
-      if (res.status === "invalid") throw new Error(res.reason);
-      if (res.status === "duplicate") toast.warning("Ce ticket est déjà enregistré.");
-      else toast.success("Ticket reçu. Son analyse automatique est lancée.");
+      if (res.status === "invalid") throw new Error(fileError(res.code));
+      if (res.status === "duplicate") toast.warning(t("scan.duplicate"));
+      else toast.success(t("scan.received"));
       await qc.invalidateQueries({ queryKey: ["receipts"] });
       onOpenChange(false);
       reset();
       void navigate({ to: "/tickets" });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Une erreur est survenue.");
+      toast.error(e instanceof Error ? e.message : t("common.error"));
       setStep("preview");
     }
   }
@@ -79,9 +83,9 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     <Drawer open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader>
-          <DrawerTitle>{step === "choose" ? "Scanner un ticket" : "Vérifiez votre ticket"}</DrawerTitle>
+          <DrawerTitle>{step === "choose" ? t("scan.titleChoose") : t("scan.titlePreview")}</DrawerTitle>
           <DrawerDescription>
-            {step === "choose" ? "Choisissez comment ajouter votre ticket." : "Assurez-vous que le ticket est entier et lisible."}
+            {step === "choose" ? t("scan.descChoose") : t("scan.descPreview")}
           </DrawerDescription>
         </DrawerHeader>
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { pick(e.target.files?.[0], "camera"); e.target.value = ""; }} />
@@ -89,24 +93,24 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
 
         {step === "choose" ? (
           <div className="grid gap-3 px-4 pb-8">
-            <Choice icon={Camera} title="Prendre une photo" text="Utilisez l'appareil photo de votre téléphone" onClick={() => cameraRef.current?.click()} />
-            <Choice icon={Upload} title="Télécharger un ticket" text="JPEG, PNG, HEIC ou PDF, jusqu'à 15 Mo" onClick={() => fileRef.current?.click()} />
-            <Choice icon={Mail} title="Importer par email" text="Bientôt disponible" disabled />
+            <Choice icon={Camera} title={t("scan.photo")} text={t("scan.photoText")} onClick={() => cameraRef.current?.click()} />
+            <Choice icon={Upload} title={t("scan.upload")} text={t("scan.uploadText")} onClick={() => fileRef.current?.click()} />
+            <Choice icon={Mail} title={t("scan.email")} text={t("common.comingSoon")} disabled />
           </div>
         ) : (
           <div className="space-y-4 px-4 pb-8">
             <div className="flex max-h-[45vh] items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted">
               {previewUrl ? (
-                <img src={previewUrl} alt="Aperçu du ticket" className="max-h-[45vh] w-auto object-contain" />
+                <img src={previewUrl} alt={t("scan.previewAlt")} className="max-h-[45vh] w-auto object-contain" />
               ) : (
-                <p className="py-10 text-sm text-muted-foreground">PDF : {file?.name}</p>
+                <p className="py-10 text-sm text-muted-foreground">{t("scan.pdf", { name: file?.name ?? "" })}</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" size="lg" onClick={reset} disabled={step === "sending"}>Recommencer</Button>
+              <Button variant="outline" size="lg" onClick={reset} disabled={step === "sending"}>{t("scan.restart")}</Button>
               <Button size="lg" onClick={() => void confirm()} disabled={step === "sending"}>
                 {step === "sending" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Confirmer
+                {t("scan.confirm")}
               </Button>
             </div>
           </div>

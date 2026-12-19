@@ -15,14 +15,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { deleteMyAccount, exportMyData } from "@/lib/account.functions";
 import { applyTheme, getThemePref, type ThemePref } from "@/lib/theme";
+import { useLocale } from "@/hooks/use-locale";
+import { LOCALES, LOCALE_NAMES, isLocale, pageTitle, translate } from "@/lib/i18n";
 
 export const Route = createFileRoute("/profil")({
-  head: () => ({
+  head: ({ match: { context: { locale } } }) => ({
     meta: [
-      { title: "Profil et paramètres — DealScan" },
-      { name: "description", content: "Gérez votre compte, votre région et vos préférences DealScan." },
-      { property: "og:title", content: "Profil et paramètres — DealScan" },
-      { property: "og:description", content: "Votre compte DealScan." },
+      { title: pageTitle(locale, "profile.metaTitle") },
+      { name: "description", content: translate(locale, "profile.metaDescription") },
+      { property: "og:title", content: pageTitle(locale, "profile.metaTitle") },
+      { property: "og:description", content: translate(locale, "profile.metaDescription") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -34,8 +36,9 @@ const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "
 const TIMEZONES = ["America/St_Johns", "America/Halifax", "America/Toronto", "America/Winnipeg", "America/Regina", "America/Edmonton", "America/Vancouver"];
 
 function ProfilePage() {
+  const { t } = useLocale();
   return (
-    <AppShell title="Profil et paramètres">
+    <AppShell title={t("profile.metaTitle")}>
       <ProfileForm />
     </AppShell>
   );
@@ -52,6 +55,7 @@ function ProfileForm() {
   const exportFn = useServerFn(exportMyData);
   const deleteFn = useServerFn(deleteMyAccount);
   const [theme, setTheme] = useState<ThemePref>("system");
+  const { t, locale, setLocale } = useLocale();
   useEffect(() => setTheme(getThemePref()), []);
 
   const { data: profile } = useQuery({
@@ -70,7 +74,7 @@ function ProfileForm() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["profile"] }),
-    onError: () => toast.error("Enregistrement impossible."),
+    onError: () => toast.error(t("profile.saveFailed")),
   });
 
   const exportData = useMutation({
@@ -79,7 +83,7 @@ function ProfileForm() {
       const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = "dealscan-mes-donnees.json";
+      a.download = t("profile.exportFile");
       a.click();
       URL.revokeObjectURL(url);
     },
@@ -91,7 +95,7 @@ function ProfileForm() {
       await supabase.auth.signOut();
       void navigate({ to: "/auth" });
     },
-    onError: () => toast.error("Suppression impossible."),
+    onError: () => toast.error(t("profile.deleteFailed")),
   });
 
   if (!profile) return null;
@@ -99,27 +103,32 @@ function ProfileForm() {
   return (
     <div className="space-y-5">
       <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
-        <h2 className="font-bold">Compte</h2>
+        <h2 className="font-bold">{t("profile.account")}</h2>
         <p className="text-sm text-muted-foreground">{user?.email}</p>
-        <Field label="Nom affiché">
+        <Field label={t("profile.displayName")}>
           <Input defaultValue={profile.display_name ?? ""} onBlur={(e) => e.target.value !== (profile.display_name ?? "") && save.mutate({ display_name: e.target.value })} />
         </Field>
       </section>
 
       <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
-        <h2 className="font-bold">Région et langue</h2>
+        <h2 className="font-bold">{t("profile.regionLanguage")}</h2>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Pays"><Input value="Canada" disabled /></Field>
-          <Field label="Province">
+          <Field label={t("profile.country")}><Input value={t("profile.countryCanada")} disabled /></Field>
+          <Field label={t("profile.province")}>
             <Select value={profile.region ?? ""} onValueChange={(v) => save.mutate({ region: v })}>
-              <SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("profile.choose")} /></SelectTrigger>
               <SelectContent>{PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <Field label="Langue"><Input value="Français" disabled /></Field>
-          <Field label="Devise"><Input value={profile.currency} disabled /></Field>
+          <Field label={t("profile.language")}>
+            <Select value={locale} onValueChange={(v) => { if (isLocale(v)) setLocale(v); }}>
+              <SelectTrigger aria-label={t("profile.language")}><SelectValue /></SelectTrigger>
+              <SelectContent>{LOCALES.map((l) => <SelectItem key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field label={t("profile.currency")}><Input value={profile.currency} disabled /></Field>
         </div>
-        <Field label="Fuseau horaire">
+        <Field label={t("profile.timezone")}>
           <Select value={profile.timezone} onValueChange={(v) => save.mutate({ timezone: v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>{TIMEZONES.map((t) => <SelectItem key={t} value={t}>{t.replace("America/", "").replace("_", " ")}</SelectItem>)}</SelectContent>
@@ -128,44 +137,44 @@ function ProfileForm() {
       </section>
 
       <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
-        <h2 className="font-bold">Préférences</h2>
+        <h2 className="font-bold">{t("profile.preferences")}</h2>
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="notif">Notifications de baisses de prix</Label>
+          <Label htmlFor="notif">{t("profile.notifications")}</Label>
           <Switch id="notif" checked={profile.notifications_enabled} onCheckedChange={(v) => save.mutate({ notifications_enabled: v })} />
         </div>
-        <Field label="Apparence">
+        <Field label={t("profile.appearance")}>
           <Select value={theme} onValueChange={(v) => { const t = v as ThemePref; setTheme(t); applyTheme(t); }}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="system">Automatique</SelectItem>
-              <SelectItem value="light">Clair</SelectItem>
-              <SelectItem value="dark">Sombre</SelectItem>
+              <SelectItem value="system">{t("profile.themeSystem")}</SelectItem>
+              <SelectItem value="light">{t("profile.themeLight")}</SelectItem>
+              <SelectItem value="dark">{t("profile.themeDark")}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
         <div className="flex items-center justify-between gap-4 text-sm">
-          <span>Import par email</span>
-          <span className="text-muted-foreground">Bientôt disponible</span>
+          <span>{t("profile.emailImport")}</span>
+          <span className="text-muted-foreground">{t("common.comingSoon")}</span>
         </div>
       </section>
 
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
-        <h2 className="font-bold">Confidentialité</h2>
-        <p className="text-sm text-muted-foreground">Vos tickets sont stockés de façon privée et ne sont visibles que par vous.</p>
-        <Button variant="outline" className="w-full" onClick={() => exportData.mutate()} disabled={exportData.isPending}><Download className="h-4 w-4" />Exporter mes données</Button>
-        <Button variant="outline" className="w-full" onClick={() => void supabase.auth.signOut().then(() => navigate({ to: "/auth" }))}><LogOut className="h-4 w-4" />Se déconnecter</Button>
+        <h2 className="font-bold">{t("profile.privacy")}</h2>
+        <p className="text-sm text-muted-foreground">{t("profile.privacyText")}</p>
+        <Button variant="outline" className="w-full" onClick={() => exportData.mutate()} disabled={exportData.isPending}><Download className="h-4 w-4" />{t("profile.export")}</Button>
+        <Button variant="outline" className="w-full" onClick={() => void supabase.auth.signOut().then(() => navigate({ to: "/auth" }))}><LogOut className="h-4 w-4" />{t("profile.signOut")}</Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="ghost" className="w-full text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" />Supprimer mon compte</Button>
+            <Button variant="ghost" className="w-full text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" />{t("profile.deleteAccount")}</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Supprimer définitivement votre compte ?</AlertDialogTitle>
-              <AlertDialogDescription>Vos tickets et toutes vos données seront effacés. Cette action est irréversible.</AlertDialogDescription>
+              <AlertDialogTitle>{t("profile.deleteTitle")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("profile.deleteText")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction onClick={() => del.mutate()} className="bg-destructive text-destructive-foreground">Supprimer</AlertDialogAction>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => del.mutate()} className="bg-destructive text-destructive-foreground">{t("common.delete")}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
