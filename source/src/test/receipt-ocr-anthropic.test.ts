@@ -3,7 +3,6 @@ import { normalizeReceipt } from "@/lib/receipt-engine";
 import { selectReceiptOcrModel } from "@/lib/receipt-ocr-config";
 import {
   ANTHROPIC_API_VERSION,
-  ANTHROPIC_FALLBACK_BETA,
   ANTHROPIC_MESSAGES_URL,
   OcrProviderError,
   errorFromStatus,
@@ -164,10 +163,10 @@ describe("request sent to the Messages API (simulated)", () => {
     expect(init.method).toBe("POST");
     expect(init.headers["x-api-key"]).toBe(FAKE_KEY);
     expect(init.headers["anthropic-version"]).toBe(ANTHROPIC_API_VERSION);
-    expect(init.headers["anthropic-beta"]).toBe(ANTHROPIC_FALLBACK_BETA);
+    expect(init.headers["anthropic-beta"]).toBeUndefined();
     const body = JSON.parse(init.body);
     expect(body.model).toBe("claude-opus-5-5");
-    expect(body.fallbacks).toBe("default");
+    expect(body).not.toHaveProperty("fallbacks");
     expect(body.max_tokens).toBe(16000);
     expect(body).not.toHaveProperty("temperature");
     expect(body.output_config.format.type).toBe("json_schema");
@@ -188,17 +187,19 @@ describe("request sent to the Messages API (simulated)", () => {
       source: { media_type: "application/pdf" },
     });
   });
-  it("Haiku gets no fallback beta (not supported there)", async () => {
-    const { fetchImpl, calls } = mockFetch({
-      json: message(JSON.stringify(extraction), { model: "claude-haiku-5-5" }),
-    });
-    await readReceiptWithAI(input(), {
-      env: env({ DEALSCAN_RECEIPT_OCR_MODEL: "claude-haiku-5-5" }),
-      fetchImpl,
-    });
-    const { init } = calls[0]!;
-    expect(init.headers["anthropic-beta"]).toBeUndefined();
-    expect(JSON.parse(init.body).fallbacks).toBeUndefined();
+  it("no server-side refusal fallback, whatever the model", async () => {
+    for (const model of ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+      const { fetchImpl, calls } = mockFetch({
+        json: message(JSON.stringify(extraction), { model }),
+      });
+      await readReceiptWithAI(input(), {
+        env: env({ DEALSCAN_RECEIPT_OCR_MODEL: model }),
+        fetchImpl,
+      });
+      const { init } = calls[0]!;
+      expect(init.headers["anthropic-beta"]).toBeUndefined();
+      expect(JSON.parse(init.body)).not.toHaveProperty("fallbacks");
+    }
   });
   it("validated knowledge hints are appended to the instructions", async () => {
     const { fetchImpl, calls } = mockFetch({ json: message(JSON.stringify(extraction)) });

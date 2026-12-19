@@ -5,9 +5,6 @@ import type { ReceiptOcrModel } from "./receipt-ocr-config";
 
 export const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 export const ANTHROPIC_API_VERSION = "2026-10-21";
-/** Bêta du repli côté serveur en cas de refus (`fallbacks: "default"`), seulement pour les modèles qui l'acceptent. */
-export const ANTHROPIC_FALLBACK_BETA = "server-side-fallback-2026-07-01";
-const FALLBACK_MODELS: readonly ReceiptOcrModel[] = ["claude-opus-5-5", "claude-sonnet-5-5"];
 /** Plafond par lecture (réflexion comprise). Requête non diffusée en continu : 16 000 reste sous les délais HTTP. */
 export const OCR_MAX_TOKENS = 16_000;
 export const OCR_TIMEOUT_MS = 200_000;
@@ -65,7 +62,7 @@ export function buildOcrRequest(input: OcrRequestInput) {
       "rejected",
       `Format non pris en charge pour la lecture OCR : ${input.mimeType}.`,
     );
-  const fallback = FALLBACK_MODELS.includes(input.model);
+  // Pas de repli côté serveur (`fallbacks`) : un refus donne « Lecture impossible », sans seconde lecture facturée.
   const body: Record<string, unknown> = {
     model: input.model,
     max_tokens: OCR_MAX_TOKENS,
@@ -83,12 +80,10 @@ export function buildOcrRequest(input: OcrRequestInput) {
       },
     ],
     output_config: { format: { type: "json_schema", schema: input.schema } },
-    ...(fallback ? { fallbacks: "default" } : {}),
   };
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "anthropic-version": ANTHROPIC_API_VERSION,
-    ...(fallback ? { "anthropic-beta": ANTHROPIC_FALLBACK_BETA } : {}),
   };
   return { body, headers };
 }
