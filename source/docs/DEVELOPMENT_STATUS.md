@@ -59,3 +59,7 @@ Source testée : Open Prices (ODbL, gratuite). Aucun prix CAD pour les 6 produit
 ## V2 Phase 1a — Bilinguisme FR/EN (2026-12-19)
 Livré : src/lib/i18n.ts (dictionnaire typé FR/EN, pluriels, CAD fr-CA/en-CA), langue résolue côté serveur (cookie `dealscan_locale`, puis Accept-Language, puis français), sélecteur dans Profil et sur la page de connexion. Écrans traduits : navigation, Scanner et import, Accueil, Connexion, Wallet (retraits affichés à 0), Profil, pages 404/erreur. Contrôles de fichier : codes stables traduits côté client.
 Restant (phase 1b) : Mes tickets et détail, Politiques, Notifications, fiche de remboursement, réinitialisation du mot de passe, libellés de statut des modules lib.
+
+## V2 Phase 1b — Bilinguisme FR/EN terminé (2026-12-19)
+Écrans traduits : Mes tickets et détail du ticket, Politiques (liste et fiche), Notifications, fiche de remboursement, réinitialisation du mot de passe, visualiseur de document, suppression de ticket. Les codes serveur (statuts, raisons, étapes, types de ligne, éligibilité, historique, pilote) sont traduits côté client par `translateCode` ; un code inconnu s'affiche tel quel. Une valeur nulle de politique s'affiche « Inconnu / Unknown ».
+Limites : le contenu des politiques (conditions, exclusions, notes) et les textes de notifications enregistrés restent dans leur langue d'origine (avis affiché en anglais). Écrans admin (coûts) et module pilote non utilisé laissés en français.

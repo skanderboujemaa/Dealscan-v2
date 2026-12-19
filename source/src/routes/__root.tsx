@@ -14,7 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/hooks/use-auth";
 import { applyTheme } from "@/lib/theme";
-import { useLocale } from "@/hooks/use-locale";
+import { LocaleContext, useLocale } from "@/hooks/use-locale";
 import { DEFAULT_LOCALE, translate, type Locale } from "@/lib/i18n";
 import { getInitialLocale } from "@/lib/locale";
 import appCss from "../styles.css?url";
@@ -120,7 +120,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <LocaleContext.Provider value={lang}>{children}</LocaleContext.Provider>
         <Scripts />
       </body>
     </html>

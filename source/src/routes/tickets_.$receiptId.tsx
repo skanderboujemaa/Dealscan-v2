@@ -13,20 +13,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { RECEIPT_STATUS_LABELS } from "@/lib/receipt-file";
 import { correctReceiptItem, correctReceiptPurchaseDate, getReceiptEngineState } from "@/lib/receipts.functions";
-import { formatMoney } from "@/lib/wallet";
 import { getMonitoringPilot, selectMonitoringPilot } from "@/lib/monitoring-pilot.functions";
 import { pilotButton, type PilotState } from "@/lib/monitoring-pilot";
-import { MONITOR_LABELS, type Monitor } from "@/lib/watch-status";
+import type { Monitor } from "@/lib/watch-status";
+import { useLocale } from "@/hooks/use-locale";
+import { pageTitle, translate } from "@/lib/i18n";
+
+type L = ReturnType<typeof useLocale>;
 
 export const Route = createFileRoute("/tickets_/$receiptId")({
-  head: () => ({
+  head: ({ match: { context: { locale } } }) => ({
     meta: [
-      { title: "Détail du ticket — DealScan" },
-      { name: "description", content: "Lignes extraites et état de chaque moteur DealScan." },
-      { property: "og:title", content: "Détail du ticket — DealScan" },
-      { property: "og:description", content: "Lignes extraites et état de chaque moteur DealScan." },
+      { title: pageTitle(locale, "detail.metaTitle") },
+      { name: "description", content: translate(locale, "detail.metaDescription") },
+      { property: "og:title", content: pageTitle(locale, "detail.metaTitle") },
+      { property: "og:description", content: translate(locale, "detail.metaDescription") },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -35,32 +37,19 @@ export const Route = createFileRoute("/tickets_/$receiptId")({
   component: ReceiptDetailPage,
 });
 
-const STOPPED = "Arrêté — doublon";
-const ID_LABELS: Record<string, string> = { confirmed: "Confirmé", candidate: "Candidat", not_identified: "Non identifié", pending: "En attente" };
-const WATCH_LABELS: Record<string, string> = { watching: "Active", policy_unknown: "Suspendue — politique inconnue", expired: "Terminée" };
-const MONITOR_SUMMARY: Record<Monitor, string> = { active: "en surveillance active", drop: "avec baisse détectée", identifying: "en identification", source_unavailable: "sans source",
-  refresh_failed: "en actualisation échouée", suspended_credits: "suspendues faute de crédits", suspended_policy: "suspendues (politique inconnue)", expired: "expirées" };
+const MONITORS: Monitor[] = ["active", "drop", "identifying", "source_unavailable", "refresh_failed", "suspended_credits", "suspended_policy", "expired"];
 const MONITOR_TONE: Record<Monitor, string> = { active: "text-success", drop: "text-warning-foreground dark:text-warning", identifying: "text-muted-foreground", source_unavailable: "text-muted-foreground",
   refresh_failed: "text-destructive", suspended_credits: "text-destructive", suspended_policy: "text-muted-foreground", expired: "text-muted-foreground" };
-const ELIGIBILITY_LABELS: Record<string, string> = { eligible: "Admissible", to_confirm: "À confirmer", not_eligible: "Non admissible", policy_unknown: "Politique inconnue" };
 type EngineLine = Awaited<ReturnType<typeof getReceiptEngineState>>["lines"][number];
 // wait: texte affiché tant que les résultats réels ne sont pas disponibles; jamais une valeur supposée.
-type EngineCtx = { map: Map<string, EngineLine>; wait: string | null; stopped: boolean; pilot?: PilotState | undefined; pilotPending?: boolean; selectPilot?: (id:string)=>void };
+type EngineCtx = { l: L; map: Map<string, EngineLine>; wait: string | null; stopped: boolean; pilot?: PilotState | undefined; pilotPending?: boolean; selectPilot?: (id:string)=>void };
 const WEIGHT_RE = /\d+[,.]\d+\s*(kg|g|lb)\b/i;
 const ACCOUNTING_KINDS = new Set(["subtotal", "tax", "total", "payment", "change", "deposit", "discount", "fee"]);
-const KIND_LABELS: Record<string, string> = {
-  product: "Produit", subtotal: "Sous-total", tax: "Taxe", total: "Total", payment: "Paiement",
-  change: "Monnaie", deposit: "Consigne", discount: "Rabais", other: "Autre ligne", fee: "Frais de caisse — Non surveillé",
-};
-const RECEIPT_STEPS: { checkpoint: string; label: string }[] = [
-  { checkpoint: "received", label: "Ticket reçu" },
-  { checkpoint: "knowledge_checked", label: "Connaissances internes consultées" },
-  { checkpoint: "ocr_completed", label: "Texte lu (OCR)" },
-  { checkpoint: "extraction_validated", label: "Lignes validées" },
-  { checkpoint: "normalized", label: "Lignes normalisées" },
-  { checkpoint: "duplicate_checked", label: "Doublons vérifiés" },
-  { checkpoint: "completed", label: "Lecture terminée" },
+const RECEIPT_STEPS: { checkpoint: string }[] = [
+  { checkpoint: "received" }, { checkpoint: "knowledge_checked" }, { checkpoint: "ocr_completed" }, { checkpoint: "extraction_validated" },
+  { checkpoint: "normalized" }, { checkpoint: "duplicate_checked" }, { checkpoint: "completed" },
 ];
+const stepLabel = (l: L, checkpoint: string) => (checkpoint === "ocr_completed" ? l.t("tickets.stepOcr") : l.code("checkpoint", checkpoint));
 
 type Item = {
   id: string; line_number: number; line_kind: string; raw_description: string; normalized_description: string;
@@ -71,8 +60,9 @@ type Item = {
 };
 
 function ReceiptDetailPage() {
+  const { t } = useLocale();
   return (
-    <AppShell title="Détail du ticket">
+    <AppShell title={t("detail.metaTitle")}>
       <ReceiptDetail />
     </AppShell>
   );
@@ -81,6 +71,9 @@ function ReceiptDetailPage() {
 function ReceiptDetail() {
   const { receiptId } = Route.useParams();
   const { user } = useAuth();
+  const l = useLocale();
+  const { t, tn, code, day, dateTime } = l;
+  const STOPPED = t("detail.stopped");
   const { data, isPending, error } = useQuery({
     queryKey: ["receipt", receiptId, user?.id],
     enabled: !!user,
@@ -110,11 +103,11 @@ function ReceiptDetail() {
   const pilot = useQuery({queryKey:pilotKey,enabled:!!user,queryFn:()=>fetchPilot({data:{receiptId}}),retry:false});
   const selection = useMutation({mutationFn:(watchId:string)=>selectPilot({data:{watchId}}),
     onSuccess:async()=>{await queryClient.invalidateQueries({queryKey:["monitoring-pilot"]});},
-    onError:async()=>{toast.error("Sélection non confirmée. Vérifiez votre quota.");await queryClient.invalidateQueries({queryKey:["monitoring-pilot"]});}});
+    onError:async()=>{toast.error(t("detail.pilotFailed"));await queryClient.invalidateQueries({queryKey:["monitoring-pilot"]});}});
 
   if (isPending) return <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-3xl" />)}</div>;
-  if (error) return <p className="text-sm text-destructive">Impossible de charger ce ticket. Réessayez dans un instant.</p>;
-  if (!data.receipt) return <p className="text-sm text-muted-foreground">Ticket introuvable.</p>;
+  if (error) return <p className="text-sm text-destructive">{t("detail.loadFailed")}</p>;
+  if (!data.receipt) return <p className="text-sm text-muted-foreground">{t("del.notFound")}</p>;
 
   const { receipt, analysis, items, events } = data;
   const productLines = items.filter((i) => i.line_kind === "product");
@@ -133,8 +126,8 @@ function ReceiptDetail() {
   const failed = analysis?.checkpoint === "failed";
   const stopped = receipt.duplicate_status === "certain";
   const engineLines = engine.data?.lines ?? [];
-  const wait = stopped ? STOPPED : engine.isPending ? "En attente" : engine.error ? "Indisponible" : null;
-  const ctx: EngineCtx = { map: new Map(engineLines.map((l) => [l.itemId, l])), wait, stopped, pilot:pilot.data, pilotPending:selection.isPending, selectPilot:(id)=>selection.mutate(id) };
+  const wait = stopped ? STOPPED : engine.isPending ? t("common.pending") : engine.error ? t("detail.unavailable") : null;
+  const ctx: EngineCtx = { l, map: new Map(engineLines.map((l) => [l.itemId, l])), wait, stopped, pilot:pilot.data, pilotPending:selection.isPending, selectPilot:(id)=>selection.mutate(id) };
   const idCount = (status: string) => products.filter((i) => i.identification_status === status).length;
   const identified = idCount("confirmed") + idCount("candidate") + idCount("not_identified");
   const signalCount = engineLines.filter((l) => l.signal).length;
@@ -146,35 +139,36 @@ function ReceiptDetail() {
   const claimCount = engineLines.filter((l) => l.claim).length;
   const received = engineLines.reduce((sum, l) => sum + (l.claim?.received ?? 0), 0);
   const feeCount = items.filter((i) => i.line_kind === "fee").length;
-  const stageSummary = (Object.keys(MONITOR_SUMMARY) as Monitor[]).map((m) => [engineLines.filter((l) => l.monitor === m).length, MONITOR_SUMMARY[m]] as const)
+  const stageSummary = MONITORS.map((m) => [engineLines.filter((line) => line.monitor === m).length, code("monitorSummary", m)] as const)
     .filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`).join(" · ");
+  const fmtMoney = (v: number) => money(l, v, receipt.currency);
   const engineRows: [string, string][] = [
-    ["Identification des produits", stopped ? STOPPED : identified === 0 ? "En attente" : wait ?? `${products.filter((i) => i.identification_status === "confirmed" || !!ctx.map.get(i.id)?.identified).length} identifiés sur ${products.length}`],
-    ["Découverte des prix", wait ?? (signalCount > 0 ? `${signalCount} prix indicatifs` : onlineCount > 0 ? `${onlineCount} prix en ligne relevés (indicatifs)` : "En attente de source de prix")],
-    ["Surveillance des prix", wait ?? (engineLines.length === 0 ? "Aucune" : stageSummary)],
-    ["Prochaine vérification automatique", wait ?? (nextCheckAt ? fmtDateTime(nextCheckAt) : engine.data?.creditsSuspended ? "Suspendue faute de crédits" : "Non programmée")],
-    ["Admissibilité commerciale", wait ?? (assessed.length === 0 ? "Non évaluée" : `${assessed.filter((l) => l.eligibility?.status === "eligible").length} admissibles · ${assessed.filter((l) => l.eligibility?.status === "to_confirm").length} à confirmer`)],
-    ["Opportunités", wait ?? (opportunityCount > 0 ? `${opportunityCount} remboursement${opportunityCount > 1 ? "s" : ""} potentiel${opportunityCount > 1 ? "s" : ""} — à confirmer en magasin` : signalCount > 0 ? `${signalCount} à vérifier` : onlineDrops > 0 ? `${onlineDrops} baisse${onlineDrops > 1 ? "s" : ""} en ligne à confirmer en magasin` : "Aucune")],
-    ["Réclamations et remboursements", wait ?? (claimCount > 0 ? `${claimCount} préparées` : "Aucune")],
-    ["Wallet", wait ?? (received > 0 ? formatMoney(Math.round(received * 100), receipt.currency) : "Aucun montant reçu")],
+    [t("detail.eng.identification"), stopped ? STOPPED : identified === 0 ? t("common.pending") : wait ?? t("detail.eng.identifiedOf", { n: products.filter((i) => i.identification_status === "confirmed" || !!ctx.map.get(i.id)?.identified).length, total: products.length })],
+    [t("detail.eng.prices"), wait ?? (signalCount > 0 ? t("detail.eng.signals", { n: signalCount }) : onlineCount > 0 ? t("detail.eng.online", { n: onlineCount }) : t("detail.eng.noSource"))],
+    [t("detail.eng.monitoring"), wait ?? (engineLines.length === 0 ? t("common.none") : stageSummary)],
+    [t("detail.eng.nextCheck"), wait ?? (nextCheckAt ? fmtDateTime(l, nextCheckAt) : engine.data?.creditsSuspended ? t("detail.suspendedCredits") : t("detail.notScheduled"))],
+    [t("detail.eng.eligibility"), wait ?? (assessed.length === 0 ? t("detail.notAssessed") : t("detail.eng.eligibleCounts", { eligible: assessed.filter((line) => line.eligibility?.status === "eligible").length, toConfirm: assessed.filter((line) => line.eligibility?.status === "to_confirm").length }))],
+    [t("detail.eng.opportunities"), wait ?? (opportunityCount > 0 ? tn("detail.eng.potential", opportunityCount) : signalCount > 0 ? t("detail.eng.toCheck", { n: signalCount }) : onlineDrops > 0 ? tn("detail.eng.onlineDrops", onlineDrops) : t("common.none"))],
+    [t("detail.eng.claims"), wait ?? (claimCount > 0 ? t("detail.eng.claimsPrepared", { n: claimCount }) : t("common.none"))],
+    [t("nav.wallet"), wait ?? (received > 0 ? fmtMoney(received) : t("detail.noReceived"))],
   ];
 
   return (
     <div className="space-y-5">
-      <Link to="/tickets" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Mes tickets</Link>
+      <Link to="/tickets" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> {t("nav.tickets")}</Link>
 
       <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-          <h2 className="truncate text-lg font-semibold">{receipt.merchants?.name ?? "Enseigne à identifier"}</h2>
-          <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">{RECEIPT_STATUS_LABELS[receipt.status] ?? receipt.status}</span>
+          <h2 className="truncate text-lg font-semibold">{receipt.merchants?.name ?? t("tickets.unknownMerchant")}</h2>
+          <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">{code("receiptStatus", receipt.status)}</span>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <Field label="Date d'achat" value={receipt.purchase_date ? fmtDate(receipt.purchase_date) : "Non lue sur le ticket"} />
-          <Field label="Date d'importation" value={new Date(receipt.created_at).toLocaleString("fr-CA", { dateStyle: "long", timeStyle: "short" })} />
-          <Field label="Total du ticket" value={receipt.total_amount != null ? formatMoney(Math.round(Number(receipt.total_amount) * 100), receipt.currency) : "Non lu"} />
-          <Field label="Lignes extraites" value={`${items.length} (${products.length} produit${products.length > 1 ? "s" : ""}${feeCount > 0 ? ` · ${feeCount} frais de caisse` : ""})`} />
+          <Field label={t("refund.purchaseDate")} value={receipt.purchase_date ? day(receipt.purchase_date) : t("detail.notReadOnReceipt")} />
+          <Field label={t("detail.importDate")} value={dateTime(receipt.created_at, { dateStyle: "long", timeStyle: "short" })} />
+          <Field label={t("refund.receiptTotal")} value={receipt.total_amount != null ? fmtMoney(Number(receipt.total_amount)) : t("common.notRead")} />
+          <Field label={t("detail.linesExtracted")} value={`${items.length} (${tn("tickets.w.products", products.length)}${feeCount > 0 ? ` · ${tn("detail.fees", feeCount)}` : ""})`} />
         </dl>
-        {receipt.original_purchase_date ? <p className="text-xs text-muted-foreground">Date corrigée par vous (lue : {fmtDate(receipt.original_purchase_date)}).</p> : null}
+        {receipt.original_purchase_date ? <p className="text-xs text-muted-foreground">{t("detail.dateCorrected", { date: day(receipt.original_purchase_date) })}</p> : null}
         <div className="flex flex-wrap gap-2 pt-1">
           <OriginalDocumentButton path={receipt.storage_path} mimeType={receipt.mime_type} />
           <PurchaseDateEditor receiptId={receipt.id} current={receipt.purchase_date} />
@@ -183,8 +177,8 @@ function ReceiptDetail() {
       </section>
 
       <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
-        <h3 className="font-semibold">Étapes de traitement</h3>
-        <p className="text-xs text-muted-foreground">Moteur de lecture des tickets</p>
+        <h3 className="font-semibold">{t("detail.steps")}</h3>
+        <p className="text-xs text-muted-foreground">{t("detail.readerEngine")}</p>
         <ul className="space-y-1.5 text-sm">
           {RECEIPT_STEPS.map((s) => {
             const done = reached.has(s.checkpoint) || RECEIPT_STEPS.indexOf(s) < lastReached;
@@ -192,14 +186,14 @@ function ReceiptDetail() {
             return (
               <li key={s.checkpoint} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                 {done ? <Check className="h-4 w-4 text-success" /> : <Circle className="h-4 w-4 text-muted-foreground" />}
-                <span className={done ? "" : "text-muted-foreground"}>{s.label}</span>
-                <span className="text-xs text-muted-foreground">{ev ? new Date(ev.created_at).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : done ? "" : "En attente"}</span>
+                <span className={done ? "" : "text-muted-foreground"}>{stepLabel(l, s.checkpoint)}</span>
+                <span className="text-xs text-muted-foreground">{ev ? new Date(ev.created_at).toLocaleTimeString(l.locale === "en" ? "en-CA" : "fr-CA", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : done ? "" : t("common.pending")}</span>
               </li>
             );
           })}
-          {failed ? <li className="flex items-center gap-2 text-destructive"><X className="h-4 w-4" /> Analyse interrompue</li> : null}
+          {failed ? <li className="flex items-center gap-2 text-destructive"><X className="h-4 w-4" /> {t("checkpoint.failed")}</li> : null}
         </ul>
-        <p className="pt-2 text-xs text-muted-foreground">Moteurs suivants</p>
+        <p className="pt-2 text-xs text-muted-foreground">{t("detail.nextEngines")}</p>
         <ul className="space-y-1.5 text-sm">
           {engineRows.map(([e, state]) => (
             <li key={e} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-muted-foreground">
@@ -209,48 +203,46 @@ function ReceiptDetail() {
         </ul>
       </section>
 
-      {pilot.data?.enabled && <p className="rounded-xl border border-border p-3 text-sm">Aperçu isolé : les données de prix et remboursements déjà présentes sont historiques. Le pilote ne lance aucune surveillance réelle.</p>}
+      {pilot.data?.enabled && <p className="rounded-xl border border-border p-3 text-sm">{t("detail.pilotPreview")}</p>}
       <Tabs defaultValue="products">
         <TabsList className="w-full">
-          <TabsTrigger value="products">Produits ({products.length})</TabsTrigger>
-          <TabsTrigger value="accounting">Comptables ({accounting.length})</TabsTrigger>
-          <TabsTrigger value="other">Autres ({others.length})</TabsTrigger>
+          <TabsTrigger value="products">{t("detail.tabProducts", { n: products.length })}</TabsTrigger>
+          <TabsTrigger value="accounting">{t("detail.tabAccounting", { n: accounting.length })}</TabsTrigger>
+          <TabsTrigger value="other">{t("detail.tabOther", { n: others.length })}</TabsTrigger>
         </TabsList>
         <TabsContent value="products" className="space-y-3">
           {pilot.data?.enabled && <section className="rounded-2xl bg-primary p-4 text-primary-foreground" aria-live="polite">
-            <p className="text-sm font-semibold">Surveillances disponibles</p>
-            <p className="text-2xl font-bold">{pilot.data.remaining === null ? "Non configuré" : `${pilot.data.remaining} / ${pilot.data.granted}`}</p>
-            <p className="text-xs">Pilote isolé · autorisation de surveillance · aucun relevé réel ni paiement.</p>
+            <p className="text-sm font-semibold">{t("detail.pilotAvailable")}</p>
+            <p className="text-2xl font-bold">{pilot.data.remaining === null ? t("detail.notConfigured") : `${pilot.data.remaining} / ${pilot.data.granted}`}</p>
+            <p className="text-xs">{t("detail.pilotNote")}</p>
           </section>}
-          <ItemList items={products} currency={receipt.currency} receiptId={receipt.id} weightDetails={weightDetails} ctx={ctx} /></TabsContent>
-        <TabsContent value="accounting" className="space-y-3"><ItemList items={accounting} currency={receipt.currency} receiptId={receipt.id} /></TabsContent>
-        <TabsContent value="other" className="space-y-3"><ItemList items={others} currency={receipt.currency} receiptId={receipt.id} /></TabsContent>
+          <ItemList l={l} items={products} currency={receipt.currency} receiptId={receipt.id} weightDetails={weightDetails} ctx={ctx} /></TabsContent>
+        <TabsContent value="accounting" className="space-y-3"><ItemList l={l} items={accounting} currency={receipt.currency} receiptId={receipt.id} /></TabsContent>
+        <TabsContent value="other" className="space-y-3"><ItemList l={l} items={others} currency={receipt.currency} receiptId={receipt.id} /></TabsContent>
       </Tabs>
     </div>
   );
 }
 
 /** Statut réel de la surveillance, calculé par le serveur : jamais « active » sans vérification possible. */
-function watchLabel(line: EngineLine) {
-  if (line.monitor === "expired" || line.monitor === "suspended_policy") return MONITOR_LABELS[line.monitor];
-  const until = ` — jusqu'au ${fmtDate(line.watchUntil)}`;
-  if (line.eligibility?.status === "eligible") return `Ajustement admissible${until}`;
-  if (line.signal) return `${line.eligibility ? "Opportunité à vérifier" : "Baisse détectée"}${until}`;
-  return `${MONITOR_LABELS[line.monitor]}${until}`;
+function watchLabel(l: L, line: EngineLine) {
+  const { t, code } = l;
+  if (line.monitor === "expired" || line.monitor === "suspended_policy") return code("monitor", line.monitor);
+  const until = t("detail.until", { date: l.day(line.watchUntil) });
+  if (line.eligibility?.status === "eligible") return `${t("detail.adjEligible")}${until}`;
+  if (line.signal) return `${line.eligibility ? t("detail.oppToCheck") : t("monitor.drop")}${until}`;
+  return `${code("monitor", line.monitor)}${until}`;
 }
 
-function fmtDateTime(iso: string) {
-  return new Date(iso).toLocaleString("fr-CA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+function fmtDateTime(l: L, iso: string) {
+  return l.dateTime(iso);
 }
 
 /** Lieu réel du prix en ligne : le magasin retourné par la source, jamais celui du ticket s'il diffère. */
-function onlinePlace(o: NonNullable<EngineLine["online"]>) {
-  const place = [o.location, o.store ? `magasin ${o.store}` : null].filter(Boolean).join(", ") || "lieu non précisé";
-  return o.localized ? `${place} — magasin du ticket` : `${place} — pas le magasin du ticket`;
-}
-
-function fmtDate(d: string) {
-  return new Date(`${d}T12:00:00`).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" });
+function onlinePlace(l: L, o: NonNullable<EngineLine["online"]>) {
+  const { t } = l;
+  const place = [o.location, o.store ? t("refund.store", { store: o.store }) : null].filter(Boolean).join(", ") || t("detail.placeUnknown");
+  return o.localized ? t("detail.ticketStore", { place }) : t("detail.notTicketStore", { place });
 }
 
 function Field({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
@@ -267,31 +259,35 @@ function PurchaseDateEditor({ receiptId, current }: { receiptId: string; current
   const [value, setValue] = useState(current ?? "");
   const qc = useQueryClient();
   const save = useServerFn(correctReceiptPurchaseDate);
+  const { t } = useLocale();
   const m = useMutation({
     mutationFn: () => save({ data: { receiptId, purchaseDate: value } }),
-    onSuccess: () => { toast.success("Date d'achat corrigée."); setEditing(false); void qc.invalidateQueries({ queryKey: ["receipt", receiptId] }); void qc.invalidateQueries({ queryKey: ["receipts"] }); },
-    onError: () => toast.error("Correction impossible."),
+    onSuccess: () => { toast.success(t("detail.dateFixed")); setEditing(false); void qc.invalidateQueries({ queryKey: ["receipt", receiptId] }); void qc.invalidateQueries({ queryKey: ["receipts"] }); },
+    onError: () => toast.error(t("detail.fixFailed")),
   });
-  if (!editing) return <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Corriger la date d'achat</Button>;
+  if (!editing) return <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>{t("detail.fixDate")}</Button>;
   return (
     <div className="flex items-center gap-2">
-      <Input type="date" aria-label="Date d'achat" value={value} onChange={(e) => setValue(e.target.value)} className="h-9 w-auto" />
-      <Button size="sm" disabled={!value || m.isPending} onClick={() => m.mutate()}>Enregistrer</Button>
-      <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Annuler</Button>
+      <Input type="date" aria-label={t("refund.purchaseDate")} value={value} onChange={(e) => setValue(e.target.value)} className="h-9 w-auto" />
+      <Button size="sm" disabled={!value || m.isPending} onClick={() => m.mutate()}>{t("common.save")}</Button>
+      <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{t("common.cancel")}</Button>
     </div>
   );
 }
 
-function ItemList({ items, currency, receiptId, ctx, weightDetails }: { items: Item[]; currency: string | null; receiptId: string; ctx?: EngineCtx; weightDetails?: Map<string, Item> }) {
-  if (items.length === 0) return <p className="text-sm text-muted-foreground">Aucune ligne dans cette catégorie.</p>;
-  return <ul className="space-y-3">{items.map((i) => <ItemCard key={i.id} item={i} weight={weightDetails?.get(i.id) ?? null} currency={currency} receiptId={receiptId} ctx={ctx ?? null} />)}</ul>;
+function ItemList({ l, items, currency, receiptId, ctx, weightDetails }: { l: L; items: Item[]; currency: string | null; receiptId: string; ctx?: EngineCtx; weightDetails?: Map<string, Item> }) {
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">{l.t("detail.noLines")}</p>;
+  return <ul className="space-y-3">{items.map((i) => <ItemCard key={i.id} l={l} item={i} weight={weightDetails?.get(i.id) ?? null} currency={currency} receiptId={receiptId} ctx={ctx ?? null} />)}</ul>;
 }
 
-function money(v: number | null, currency: string | null) {
-  return v == null ? "Non lu" : formatMoney(Math.round(Number(v) * 100), currency ?? undefined);
+function money(l: L, v: number | null, currency: string | null) {
+  return v == null ? l.t("common.notRead") : l.money(Math.round(Number(v) * 100), currency ?? undefined);
 }
 
-function ItemCard({ item, weight, currency, receiptId, ctx }: { item: Item; weight: Item | null; currency: string | null; receiptId: string; ctx: EngineCtx | null }) {
+function ItemCard({ l, item, weight, currency: cur, receiptId, ctx }: { l: L; item: Item; weight: Item | null; currency: string | null; receiptId: string; ctx: EngineCtx | null }) {
+  const { t, tn, code } = l;
+  const m = (v: number | null) => money(l, v, cur);
+  const fmtDate = (d: string) => l.day(d);
   const product = item.products;
   const line = ctx?.map.get(item.id);
   const wait = ctx?.wait ?? null;
@@ -308,66 +304,66 @@ function ItemCard({ item, weight, currency, receiptId, ctx }: { item: Item; weig
           <p className="truncate font-medium">{item.raw_description}</p>
           {ctx && !wait && (product?.name ?? line?.online?.title) ? <p className="truncate text-sm text-muted-foreground">{product?.name ?? line?.online?.title}</p> : null}
           <p className="text-xs text-muted-foreground">
-            Ligne {item.line_number} · {KIND_LABELS[item.line_kind] ?? item.line_kind}
-            {weight ? " · pesé" : ""}
-            {item.status === "user_corrected" ? " · corrigée par vous" : item.status === "needs_review" ? " · à vérifier" : ""}
+            {t("detail.line", { n: item.line_number })} · {code("kind", item.line_kind)}
+            {weight ? t("detail.weighed") : ""}
+            {item.status === "user_corrected" ? t("detail.userCorrected") : item.status === "needs_review" ? t("detail.toCheck") : ""}
           </p>
           {ctx && !ctx.pilot?.enabled && !wait && line ? (
             <p className={`text-xs font-semibold ${MONITOR_TONE[line.monitor]}`}>
-              {MONITOR_LABELS[line.monitor]}{line.online ? ` · ${money(line.online.price, currency)} relevé le ${fmtDateTime(line.lastCheckedAt ?? line.online.observedAt)}` : ""}
+              {code("monitor", line.monitor)}{line.online ? t("detail.recordedOn", { price: m(line.online.price), date: fmtDateTime(l, line.lastCheckedAt ?? line.online.observedAt) }) : ""}
             </p>
           ) : null}
         </div>
-        <span className="font-semibold">{money(paid, currency)}</span>
+        <span className="font-semibold">{m(paid)}</span>
       </button>
-      {control && <Button type="button" size="sm" className="h-auto max-w-[42%] shrink-0 whitespace-normal bg-primary px-2 py-2 text-center text-primary-foreground" disabled={control.disabled} onClick={()=>{if(control.watchId && !control.disabled)ctx?.selectPilot?.(control.watchId);}}>{control.label}</Button>}
+      {control && <Button type="button" size="sm" className="h-auto max-w-[42%] shrink-0 whitespace-normal bg-primary px-2 py-2 text-center text-primary-foreground" disabled={control.disabled} onClick={()=>{if(control.watchId && !control.disabled)ctx?.selectPilot?.(control.watchId);}}>{t(`pilot.${control.code}`)}</Button>}
       </div>
       {open ? (
         <div className="mt-3 space-y-3 border-t border-border pt-3">
           {editing ? <ItemEditor item={item} receiptId={receiptId} onDone={() => setEditing(false)} /> : (
             <>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <Field label="Désignation originale" value={item.raw_description} />
-                <Field label="Référence extraite" value={item.merchant_reference ?? "Non lue"} />
-                <Field label="Quantité" value={weight ? weight.raw_description : item.quantity != null ? String(item.quantity) : "Non lue"} />
-                <Field label="Prix payé" value={money(paid, currency)} />
-                {item.unit_price != null ? <Field label="Prix unitaire" value={money(item.unit_price, currency)} /> : null}
+                <Field label={t("detail.origDesc")} value={item.raw_description} />
+                <Field label={t("detail.ref")} value={item.merchant_reference ?? t("common.notReadF")} />
+                <Field label={t("refund.quantity")} value={weight ? weight.raw_description : item.quantity != null ? String(item.quantity) : t("common.notReadF")} />
+                <Field label={t("refund.paid")} value={m(paid)} />
+                {item.unit_price != null ? <Field label={t("detail.unitPrice")} value={m(item.unit_price)} /> : null}
                 {ctx ? (
                   <>
-                    <Field label="Désignation complète" value={product?.name ?? line?.online?.title ?? "Inconnue"} muted={!product?.name && !line?.online?.title} />
-                    <Field label="Marque, format, variante" value={[product?.brand, product?.quantity_label].filter(Boolean).join(" · ") || "Inconnu"} muted={!product?.brand && !product?.quantity_label} />
-                    <Field label="UPC / EAN / SKU" value={codes || (product ? `Code-barres ${product.gtin}` : "Non lu")} muted={!codes && !product} />
-                    <Field label="Statut d'identification" value={ctx.stopped ? STOPPED : ID_LABELS[item.identification_status] ?? "En attente"} />
-                    <Field label="Source tarifaire" value={wait ?? line?.signal?.source ?? (line?.online ? `Prix en ligne ${line.online.site ?? "de l'enseigne"}` : "En attente de source")} muted={!line?.signal?.source && !line?.online} />
+                    <Field label={t("detail.fullDesc")} value={product?.name ?? line?.online?.title ?? t("common.unknownF")} muted={!product?.name && !line?.online?.title} />
+                    <Field label={t("detail.brandFormat")} value={[product?.brand, product?.quantity_label].filter(Boolean).join(" · ") || t("common.unknown")} muted={!product?.brand && !product?.quantity_label} />
+                    <Field label={t("detail.codes")} value={codes || (product ? t("detail.barcode", { gtin: product.gtin }) : t("common.notRead"))} muted={!codes && !product} />
+                    <Field label={t("detail.idStatus")} value={ctx.stopped ? t("detail.stopped") : code("idStatus", item.identification_status)} />
+                    <Field label={t("detail.priceSource")} value={wait ?? line?.signal?.source ?? (line?.online ? t("detail.onlinePriceOf", { site: line.online.site ?? t("detail.ofRetailer") }) : t("detail.noSourceYet"))} muted={!line?.signal?.source && !line?.online} />
                     {!wait && line?.online ? (
                       <>
-                        <Field label="Preuve d'identité" value={`Code-barres ${line.online.upc ?? "non lu"} lu sur la fiche ${line.online.site ?? "de l'enseigne"} ${line.online.itemId}`} />
-                        <Field label="Prix en ligne actuel" value={`${money(line.online.price, currency)}${line.online.promotion ? ` · ${line.online.promotion}` : ""}${line.online.wasPrice != null ? ` · avant ${money(line.online.wasPrice, currency)}` : ""}`} />
-                        <Field label="Relevé du prix en ligne" value={`${fmtDateTime(line.online.observedAt)} · ${line.online.readings} relevé${line.online.readings > 1 ? "s" : ""}${line.online.previousPrice != null ? ` · précédent ${money(line.online.previousPrice, currency)}` : ""}`} />
-                        <Field label="Lieu du prix en ligne" value={onlinePlace(line.online)} />
-                        <Field label="Écart avec le prix payé" value={line.online.drop > 0 ? `${money(line.online.drop, currency)} de moins en ligne — à confirmer en magasin` : "Aucune baisse en ligne"} muted={line.online.drop <= 0} />
+                        <Field label={t("detail.identityProof")} value={t("detail.identityProofValue", { upc: line.online.upc ?? t("detail.notReadLower"), site: line.online.site ?? t("detail.ofRetailer"), itemId: line.online.itemId })} />
+                        <Field label={t("detail.onlineNow")} value={`${m(line.online.price)}${line.online.promotion ? ` · ${line.online.promotion}` : ""}${line.online.wasPrice != null ? t("detail.before", { price: m(line.online.wasPrice) }) : ""}`} />
+                        <Field label={t("detail.onlineReading")} value={`${fmtDateTime(l, line.online.observedAt)} · ${tn("detail.readings", line.online.readings)}${line.online.previousPrice != null ? t("detail.previous", { price: m(line.online.previousPrice) }) : ""}`} />
+                        <Field label={t("detail.onlinePlace")} value={onlinePlace(l, line.online)} />
+                        <Field label={t("detail.gap")} value={line.online.drop > 0 ? t("detail.gapLess", { amount: m(line.online.drop) }) : t("detail.noOnlineDrop")} muted={line.online.drop <= 0} />
                       </>
                     ) : null}
-                    <Field label="Prix actuel vérifié" value={wait ?? (line?.verification?.passed && line.verification.unitPrice != null ? money(line.verification.unitPrice, currency) : "Aucun prix vérifié")} muted={!line?.verification?.passed} />
-                    <Field label="Dernier relevé" value={wait ?? (line?.signal ? `${money(line.signal.unitPrice, currency)} — prix indicatif${line.signal.observedOn ? ` du ${fmtDate(line.signal.observedOn)}` : ""}` : "Aucun relevé")} muted={!line?.signal} />
-                    <Field label="Statut de surveillance" value={wait ?? (line ? watchLabel(line) : "Aucune surveillance")} muted={line?.watchStatus !== "watching"} />
-                    <Field label="Prochaine vérification" value={wait ?? (line?.lineNextCheckAt ? fmtDateTime(line.lineNextCheckAt) : line?.monitor === "suspended_credits" ? "Suspendue faute de crédits" : line?.monitor === "identifying" ? "Dès l'identification du produit" : "Non programmée")} muted={!line?.lineNextCheckAt} />
-                    <Field label="Fin de la surveillance" value={wait ?? (line ? fmtDate(line.watchUntil) : "Aucune surveillance")} muted={!line} />
-                    <Field label="Différence de prix" value={wait ?? (line?.signal ? money(line.signal.difference, currency) : "Aucune différence relevée")} muted={!line?.signal} />
-                    <Field label="Admissibilité commerciale" value={wait ?? (line?.eligibility ? ELIGIBILITY_LABELS[line.eligibility.status] ?? line.eligibility.status : "Non évaluée")} muted={!line?.eligibility} />
-                    <Field label="Remboursement potentiel" value={wait ?? (line?.opportunity ? `${money(line.opportunity.amount, currency)} — à confirmer en magasin, avant le ${fmtDate(line.opportunity.claimDeadline)}` : line?.eligibility ? money(line.eligibility.potentialAmount, currency) : "Aucun")} muted={!line?.eligibility && !line?.opportunity} />
-                    <Field label="Remboursement reçu" value={wait ?? (line?.claim ? money(line.claim.received, currency) : "Aucun")} muted={!line?.claim} />
+                    <Field label={t("detail.verified")} value={wait ?? (line?.verification?.passed && line.verification.unitPrice != null ? m(line.verification.unitPrice) : t("detail.noVerified"))} muted={!line?.verification?.passed} />
+                    <Field label={t("detail.lastReading")} value={wait ?? (line?.signal ? (line.signal.observedOn ? t("detail.indicativeOn", { price: m(line.signal.unitPrice), date: fmtDate(line.signal.observedOn) }) : t("detail.indicative", { price: m(line.signal.unitPrice) })) : t("detail.noReading"))} muted={!line?.signal} />
+                    <Field label={t("detail.watchStatus")} value={wait ?? (line ? watchLabel(l, line) : t("detail.noWatch"))} muted={line?.watchStatus !== "watching"} />
+                    <Field label={t("detail.nextCheck")} value={wait ?? (line?.lineNextCheckAt ? fmtDateTime(l, line.lineNextCheckAt) : line?.monitor === "suspended_credits" ? t("detail.suspendedCredits") : line?.monitor === "identifying" ? t("detail.afterIdentification") : t("detail.notScheduled"))} muted={!line?.lineNextCheckAt} />
+                    <Field label={t("detail.watchEnd")} value={wait ?? (line ? fmtDate(line.watchUntil) : t("detail.noWatch"))} muted={!line} />
+                    <Field label={t("detail.priceDiff")} value={wait ?? (line?.signal ? m(line.signal.difference) : t("detail.noDiff"))} muted={!line?.signal} />
+                    <Field label={t("detail.eng.eligibility")} value={wait ?? (line?.eligibility ? code("eligibility", line.eligibility.status) : t("detail.notAssessed"))} muted={!line?.eligibility} />
+                    <Field label={t("detail.potential")} value={wait ?? (line?.opportunity ? t("detail.potentialValue", { amount: m(line.opportunity.amount), date: fmtDate(line.opportunity.claimDeadline) }) : line?.eligibility ? m(line.eligibility.potentialAmount) : t("common.none"))} muted={!line?.eligibility && !line?.opportunity} />
+                    <Field label={t("detail.received")} value={wait ?? (line?.claim ? m(line.claim.received) : t("common.none"))} muted={!line?.claim} />
                   </>
                 ) : null}
               </dl>
               {!wait && line?.opportunity ? (
                 <Link to="/remboursements/$opportunityId" params={{ opportunityId: line.opportunity.id }} className="block rounded-2xl bg-warning/15 px-3 py-2 text-sm font-semibold text-warning-foreground dark:text-warning">
-                  Remboursement potentiel — À confirmer en magasin · Voir la fiche
+                  {t("detail.seeCard")}
                 </Link>
               ) : null}
-              {weight ? <p className="text-xs text-muted-foreground">Produit pesé : détail de poids lu à la ligne {weight.line_number}.</p> : null}
-              {item.corrected_at ? <p className="text-xs text-muted-foreground">Valeurs lues à l'origine conservées.</p> : null}
-              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Corriger cette ligne</Button>
+              {weight ? <p className="text-xs text-muted-foreground">{t("detail.weighedNote", { n: weight.line_number })}</p> : null}
+              {item.corrected_at ? <p className="text-xs text-muted-foreground">{t("detail.originalKept")}</p> : null}
+              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>{t("detail.fixLine")}</Button>
             </>
           )}
         </div>
@@ -383,24 +379,25 @@ function ItemEditor({ item, receiptId, onDone }: { item: Item; receiptId: string
   const [price, setPrice] = useState(item.total_price != null ? String(item.total_price) : "");
   const qc = useQueryClient();
   const save = useServerFn(correctReceiptItem);
+  const { t } = useLocale();
   const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
   const m = useMutation({
     mutationFn: () => save({ data: { itemId: item.id, raw_description: desc, merchant_reference: ref.trim() || null, quantity: num(qty), total_price: num(price) } }),
-    onSuccess: () => { toast.success("Ligne corrigée."); onDone(); void qc.invalidateQueries({ queryKey: ["receipt", receiptId] }); },
-    onError: () => toast.error("Correction impossible. Vérifiez les valeurs."),
+    onSuccess: () => { toast.success(t("detail.lineFixed")); onDone(); void qc.invalidateQueries({ queryKey: ["receipt", receiptId] }); },
+    onError: () => toast.error(t("detail.lineFixFailed")),
   });
   const invalid = !desc.trim() || [qty, price].some((v) => v.trim() !== "" && Number.isNaN(Number(v.replace(",", "."))));
   return (
     <div className="space-y-2">
-      <Input aria-label="Désignation" value={desc} onChange={(e) => setDesc(e.target.value)} />
-      <Input aria-label="Référence" placeholder="Référence" value={ref} onChange={(e) => setRef(e.target.value)} />
+      <Input aria-label={t("detail.description")} value={desc} onChange={(e) => setDesc(e.target.value)} />
+      <Input aria-label={t("detail.reference")} placeholder={t("detail.reference")} value={ref} onChange={(e) => setRef(e.target.value)} />
       <div className="grid grid-cols-2 gap-2">
-        <Input aria-label="Quantité" inputMode="decimal" placeholder="Quantité" value={qty} onChange={(e) => setQty(e.target.value)} />
-        <Input aria-label="Prix payé" inputMode="decimal" placeholder="Prix payé" value={price} onChange={(e) => setPrice(e.target.value)} />
+        <Input aria-label={t("refund.quantity")} inputMode="decimal" placeholder={t("refund.quantity")} value={qty} onChange={(e) => setQty(e.target.value)} />
+        <Input aria-label={t("refund.paid")} inputMode="decimal" placeholder={t("refund.paid")} value={price} onChange={(e) => setPrice(e.target.value)} />
       </div>
       <div className="flex gap-2">
-        <Button size="sm" disabled={invalid || m.isPending} onClick={() => m.mutate()}>Enregistrer</Button>
-        <Button size="sm" variant="ghost" onClick={onDone}>Annuler</Button>
+        <Button size="sm" disabled={invalid || m.isPending} onClick={() => m.mutate()}>{t("common.save")}</Button>
+        <Button size="sm" variant="ghost" onClick={onDone}>{t("common.cancel")}</Button>
       </div>
     </div>
   );
