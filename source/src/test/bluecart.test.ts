@@ -41,20 +41,20 @@ describe("Sélection DealScan, commune à tous les fournisseurs", () => {
 });
 
 describe("File de résolution des produits non identifiés", () => {
-  const unknown = t("0036000566177", { status: "not_identified", brand: null, name: null, exactTerm: "036000566177" });
+  const unknown = t("0036000566178", { status: "not_identified", brand: null, name: null, exactTerm: "036000566178" });
   it("recherche d'abord par l'identifiant exact, zéros initiaux conservés", () => {
-    expect(nextPilotStep([unknown], [], 40)).toMatchObject({ kind: "search", term: "036000566177", key: termKey("036000566177") });
+    expect(nextPilotStep([unknown], [], 40)).toMatchObject({ kind: "search", term: "036000566178", key: termKey("036000566178") });
   });
   it("lit le premier résultat sans score, s'arrête après deux fiches au code-barres différent, et ne confirme que par le code-barres", () => {
-    const found: PilotRow = { key: termKey("036000566177"), found: true, payload: { candidates: [c("X", "Titre sans rapport"), c("Y", "Autre"), c("Z", "Encore")] } };
+    const found: PilotRow = { key: termKey("036000566178"), found: true, payload: { candidates: [c("X", "Titre sans rapport"), c("Y", "Autre"), c("Z", "Encore")] } };
     expect(nextPilotStep([unknown], [found], 40)).toMatchObject({ kind: "product", itemId: "X" });
     const wrong = (id: string): PilotRow => ({ key: `item:${id}`, found: true, payload: { offer: { upc: "111111111111" } } });
     expect(nextPilotStep([unknown], [found, wrong("X")], 40)).toMatchObject({ kind: "product", itemId: "Y" });
     expect(nextPilotStep([unknown], [found, wrong("X"), wrong("Y")], 40)).toBeNull();
-    expect(nextPilotStep([unknown], [found, { key: "item:X", found: true, payload: { offer: { upc: "036000566177" } } }], 40)).toBeNull();
+    expect(nextPilotStep([unknown], [found, { key: "item:X", found: true, payload: { offer: { upc: "036000566178" } } }], 40)).toBeNull();
   });
   it("ne refait pas une recherche infructueuse tant qu'elle est valide", () => {
-    expect(nextPilotStep([unknown], [{ key: termKey("036000566177"), found: false, payload: { candidates: [] }, fetchedAt: new Date().toISOString() }], 40)).toBeNull();
+    expect(nextPilotStep([unknown], [{ key: termKey("036000566178"), found: false, payload: { candidates: [] }, fetchedAt: new Date().toISOString() }], 40)).toBeNull();
   });
 });
 
