@@ -114,3 +114,11 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Code existant, jamais exécuté : `src/lib/dealscan-pe/providers.ts` décrit des requêtes Scrappa (`bestbuy-ca`) et
   Scavio (`bestbuy`) par SKU à 8 chiffres, avec `dispatch_allowed: false`.
 - Prochaine décision : la source de prix Best Buy.
+
+## Décision V1 : source de prix = le client vérifie lui-même (19 déc. 2026)
+
+- Aucun fournisseur de prix et aucune lecture de bestbuy.ca. DealScan rappelle au client de vérifier le prix
+  avant la fin du délai, et le client saisit le prix vu.
+- Un prix saisi par le client est une valeur du navigateur : il n'est jamais « vérifié ». Le résultat reste
+  « à confirmer » et le montant est présenté comme « selon le prix que vous avez indiqué ».
+- Aucun lien produit fabriqué : le client cherche le SKU lui-même.
