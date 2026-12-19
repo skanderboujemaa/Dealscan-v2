@@ -1,9 +1,9 @@
 # Schéma V1 compact (phase 1)
 
-Fichiers :
+Fichiers (à appliquer dans l'ordre ; rollback dans l'ordre inverse) :
 
-- migration : `db/v1/migrations/0001_v1_core.sql` ;
-- retour arrière (rollback) : `db/v1/rollback/0001_v1_core.sql`.
+- `db/v1/migrations/0001_v1_core.sql` et `db/v1/rollback/0001_v1_core.sql` : 14 tables ;
+- `db/v1/migrations/0002_v1_privacy.sql` et `db/v1/rollback/0002_v1_privacy.sql` : Loi 25 (15e table `file_deletions`).
 
 ## Règles d'application
 
@@ -52,3 +52,23 @@ DEALSCAN_V1_DB_TEST=1 DEALSCAN_V1_DB_URL=postgresql://postgres:postgres@127.0.0.
 Le test refuse toute adresse autre que 127.0.0.1 ou localhost, et retire le schéma à la fin.
 
 Le rollback ne retire pas les buckets de stockage : Supabase interdit leur effacement direct en SQL.
+
+## 0002 — Loi 25 minimum
+
+- **Consentements :** le formulaire d'inscription transmet `privacy_accepted` (obligatoire) et
+  `ocr_transfer_accepted` (facultatif). Le déclencheur d'inscription les recopie dans `profiles` avec l'heure de
+  la base.
+- **Conservation** (décision du propriétaire, 19 déc. 2026) :
+  - un ticket est gardé jusqu'à la date limite d'ajustement la plus tardive de ses lignes, ou 30 jours après
+    l'envoi si elle est inconnue (`v1_receipt_delete_after`) ;
+  - ensuite, `v1_purge_expired_receipts` efface **tout**, même une réclamation en cours et l'historique du Wallet
+    lié.
+- **File d'effacement :** chaque ticket, prix vu ou remboursement effacé place son fichier dans `file_deletions`,
+  dans la même transaction. Le serveur efface ensuite les fichiers (`src/lib/v1/privacy.server.ts`) et garde en
+  file ceux dont l'effacement a échoué.
+- **Suppression du compte :** la base d'abord, les fichiers ensuite. Vérifié avec la vraie authentification et le
+  vrai stockage Supabase locaux.
+- **Export :** `v1_export_user` renvoie toutes les tables personnelles.
+
+**Pas encore branché :** la purge n'est pas planifiée (workers fermés), et l'app ne lit pas encore la V1.
+

@@ -70,3 +70,39 @@ describe("V1 schema — static checks", () => {
     expect(rollback).toContain("DROP TRIGGER IF EXISTS v1_on_auth_user_created ON auth.users;");
   });
 });
+
+describe("V1 0002 privacy — static checks", () => {
+  const p = readFileSync("db/v1/migrations/0002_v1_privacy.sql", "utf8");
+  const rb = readFileSync("db/v1/rollback/0002_v1_privacy.sql", "utf8");
+  it("requires 0001 and refuses a second run", () => {
+    expect(p).toMatch(/appliquer d''abord 0001_v1_core\.sql/);
+    expect(p).toMatch(/0002 déjà appliquée/);
+  });
+  it("file deletion queue: RLS on, server only, no link to auth.users", () => {
+    expect(p).toContain("ALTER TABLE public.file_deletions ENABLE ROW LEVEL SECURITY;");
+    expect(p).toContain("REVOKE ALL ON public.file_deletions FROM PUBLIC, anon, authenticated;");
+    const body = /CREATE TABLE public\.file_deletions \(([\s\S]*?)\n\);/.exec(p)?.[1] ?? "";
+    expect(body).not.toMatch(/auth\.users/);
+  });
+  it("every server function is callable only by the server", () => {
+    for (const fn of [
+      "v1_receipt_delete_after(uuid)",
+      "v1_purge_expired_receipts(date, integer)",
+      "v1_export_user(uuid)",
+    ]) {
+      expect(p).toContain(`REVOKE ALL ON FUNCTION public.${fn} FROM PUBLIC, anon, authenticated;`);
+      expect(p).toContain(`GRANT EXECUTE ON FUNCTION public.${fn} TO service_role;`);
+      expect(rb).toContain(`DROP FUNCTION IF EXISTS public.${fn};`);
+    }
+  });
+  it("retention = latest deadline, else 30 days after upload", () => {
+    expect(p).toMatch(/SELECT max\(w\.deadline\)/);
+    expect(p).toMatch(/::date \+ 30 FROM public\.receipts/);
+  });
+  it("rollback restores the 0001 signup trigger and drops the queue", () => {
+    expect(rb).toContain("DROP TABLE IF EXISTS public.file_deletions;");
+    expect(rb).toContain(
+      "INSERT INTO public.profiles (id) VALUES (NEW.id) ON CONFLICT (id) DO NOTHING;",
+    );
+  });
+});

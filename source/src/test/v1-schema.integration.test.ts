@@ -7,6 +7,7 @@ const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
 const A = "a0000000-0000-4000-8000-00000000000a";
 const B = "b0000000-0000-4000-8000-00000000000b";
+const C = "c0000000-0000-4000-8000-00000000000c";
 
 function psql(sql: string, opts: { file?: string; allowError?: boolean } = {}) {
   const args = [
@@ -31,9 +32,9 @@ ${sql}; ROLLBACK;`,
     { allowError: true },
   );
 
-function seedUser(id: string, email: string) {
+function seedUser(id: string, email: string, meta = "{}") {
   one(`INSERT INTO auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
-       VALUES ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${email}', 'x', now(), now(), '{}', '{}')`);
+       VALUES ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${email}', 'x', now(), now(), '{}', '${meta}')`);
 }
 /** Ticket complet fictif : ticket → lecture → ligne → surveillance → prix vu → opportunité → remboursement déclaré → notification. */
 function seedChain(
@@ -83,13 +84,15 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     if (host !== "127.0.0.1" && host !== "localhost")
       throw new Error("DEALSCAN_V1_DB_URL doit pointer sur une base locale (127.0.0.1).");
     psql("", { file: "db/v1/migrations/0001_v1_core.sql" });
+    psql("", { file: "db/v1/migrations/0002_v1_privacy.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
   });
   afterAll(() => {
     if (!enabled) return;
-    one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}')`);
+    one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0002_v1_privacy.sql" });
     psql("", { file: "db/v1/rollback/0001_v1_core.sql" });
   });
 
@@ -188,5 +191,86 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
       ),
     ).toBe("1");
     expect(userRowCount(B)).toBeGreaterThan(0);
+  });
+
+  it("0002: signup consents are stored with the database time; absent means not given", () => {
+    seedUser(
+      C,
+      "c@example.test",
+      '{"privacy_accepted": true, "ocr_transfer_accepted": false, "language": "en"}',
+    );
+    expect(
+      one(
+        `SELECT language || ',' || (privacy_accepted_at IS NOT NULL) || ',' || (ocr_transfer_accepted_at IS NULL) FROM public.profiles WHERE id = '${C}'`,
+      ),
+    ).toBe("en,true,true");
+    expect(one(`SELECT (privacy_accepted_at IS NULL) FROM public.profiles WHERE id = '${B}'`)).toBe(
+      "t",
+    );
+  });
+
+  it("0002: a receipt is kept until its latest adjustment deadline, then everything is purged (even a claim in progress)", () => {
+    const opp = seedChain(C, 6, "claim_in_progress", 900, null);
+    one(`UPDATE public.price_checks SET proof_path = '${C}/proof-6.png' WHERE user_id = '${C}'`);
+    expect(
+      one(
+        `SELECT public.v1_receipt_delete_after(id) = current_date + 25 FROM public.receipts WHERE user_id = '${C}'`,
+      ),
+    ).toBe("t");
+    expect(one(`SELECT public.v1_purge_expired_receipts(current_date + 25)`)).toBe("0");
+    expect(one(`SELECT public.v1_purge_expired_receipts(current_date + 26)`)).not.toBe("0");
+    expect(one(`SELECT count(*) FROM public.opportunities WHERE id = '${opp}'`)).toBe("0");
+    expect(userRowCount(C)).toBe(1); // reste le profil
+    expect(
+      one(
+        `SELECT string_agg(bucket || ':' || path, ' ' ORDER BY bucket) FROM public.file_deletions WHERE path LIKE '${C}/%'`,
+      ),
+    ).toBe(`proofs:${C}/proof-6.png receipts:${C}/${"6".repeat(64)}.png`);
+    expect(
+      one(
+        "SELECT count(*) FROM public.audit_log WHERE action = 'receipts.expired' AND actor_id IS NULL",
+      ),
+    ).not.toBe("0");
+  });
+
+  it("0002: without a known deadline, a receipt is kept 30 days after upload", () => {
+    one(
+      `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${C}', '${"7".repeat(64)}', '${C}/x.png', 'image/png', 10)`,
+    );
+    const today = "(now() AT TIME ZONE 'America/Toronto')::date";
+    expect(one(`SELECT public.v1_purge_expired_receipts(${today} + 30)`)).toBe("0");
+    expect(one(`SELECT public.v1_purge_expired_receipts(${today} + 31)`)).toBe("1");
+  });
+
+  it("0002: account deletion queues the files of every deleted receipt and proof", () => {
+    seedChain(C, 8, "to_confirm", 100, null);
+    one(`DELETE FROM public.file_deletions`);
+    one(`DELETE FROM auth.users WHERE id = '${C}'`);
+    expect(one(`SELECT count(*) FROM public.file_deletions WHERE path LIKE '${C}/%'`)).toBe("1");
+    expect(userRowCount(C)).toBe(0);
+  });
+
+  it("0002: export contains every personal table, and nothing for an unknown user", () => {
+    seedChain(B, 9, "to_confirm", 300, null);
+    const e = JSON.parse(one(`SELECT public.v1_export_user('${B}')`));
+    for (const k of [
+      "profile",
+      "receipts",
+      "receipt_analyses",
+      "receipt_items",
+      "watches",
+      "price_checks",
+      "opportunities",
+      "refund_declarations",
+      "notifications",
+      "ocr_usage",
+      "audit_log",
+    ])
+      expect(e, k).toHaveProperty(k);
+    expect(e.receipts.length).toBeGreaterThan(0);
+    expect(e.receipts.every((r: { user_id: string }) => r.user_id === B)).toBe(true);
+    expect(one(`SELECT public.v1_export_user(NULL) IS NULL`)).toBe("t");
+    expect(asUser(B, `SELECT public.v1_export_user('${B}')`).ok).toBe(false);
+    expect(asUser(B, "SELECT count(*) FROM public.file_deletions").ok).toBe(false);
   });
 });

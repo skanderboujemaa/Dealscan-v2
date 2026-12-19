@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import { LOCALES, LOCALE_NAMES, pageTitle, translate } from "@/lib/i18n";
+import { signupConsent } from "@/lib/v1/privacy";
 
 export const Route = createFileRoute("/auth")({
   head: ({ match: { context: { locale } } }) => ({
@@ -35,6 +36,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [privacyOk, setPrivacyOk] = useState(false);
+  const [ocrOk, setOcrOk] = useState(false);
   const { t, locale, setLocale } = useLocale();
 
   if (!loading && user) return <Navigate to="/" />;
@@ -47,7 +50,10 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error(error.message === "Email not confirmed" ? t("auth.errEmailNotConfirmed") : t("auth.errBadCredentials"));
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        if (!privacyOk) throw new Error(t("auth.errConsent"));
+        // Consentements transmis au compte ; l'heure d'acceptation est fixée par la base (schéma V1).
+        const consent = signupConsent(privacyOk, ocrOk, locale);
+        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin, data: consent } });
         if (error) throw new Error(error.message.includes("Password") ? t("auth.errWeakPassword") : t("auth.errSignup"));
         setSent(t("auth.sentSignup"));
       } else {
@@ -102,12 +108,27 @@ function AuthPage() {
                   <Input id="password" type="password" minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 rounded-xl" />
                 </div>
               ) : null}
-              <Button type="submit" size="lg" className="w-full rounded-xl" disabled={busy}>
+              {mode === "signup" ? (
+                <div className="space-y-3 text-sm">
+                  <label className="flex items-start gap-2">
+                    <input id="consent-privacy" type="checkbox" required checked={privacyOk} onChange={(e) => setPrivacyOk(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+                    <span>
+                      {t("auth.consentPrivacyPrefix")}{" "}
+                      <Link to="/confidentialite" target="_blank" className="font-semibold text-primary underline">{t("auth.consentPrivacyLink")}</Link>
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2">
+                    <input id="consent-ocr" type="checkbox" checked={ocrOk} onChange={(e) => setOcrOk(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+                    <span className="text-muted-foreground">{t("auth.consentOcr")}</span>
+                  </label>
+                </div>
+              ) : null}
+              <Button type="submit" size="lg" className="w-full rounded-xl" disabled={busy || (mode === "signup" && !privacyOk)}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {mode === "signin" ? t("auth.submitSignin") : mode === "signup" ? t("auth.submitSignup") : t("auth.submitForgot")}
               </Button>
             </form>
-            {mode !== "forgot" ? (
+            {mode === "signin" ? (
               <>
                 <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{t("auth.or")}<span className="h-px flex-1 bg-border" /></div>
                 <Button type="button" variant="outline" size="lg" className="w-full rounded-xl" onClick={() => void google()}>
@@ -125,6 +146,7 @@ function AuthPage() {
               ) : (
                 <button type="button" className="font-semibold text-primary" onClick={() => setMode("signin")}>{t("auth.haveAccount")}</button>
               )}
+              <Link to="/confidentialite" className="text-xs text-muted-foreground underline hover:text-foreground">{t("auth.privacyLink")}</Link>
             </div>
           </div>
         )}

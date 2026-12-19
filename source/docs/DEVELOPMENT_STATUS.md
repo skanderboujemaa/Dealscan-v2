@@ -133,3 +133,22 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - L'app n'utilise pas encore ce schéma.
 - Plafond confirmé par le propriétaire (19 déc. 2026) : 3 lectures OCR par utilisateur et par jour.
 
+## V1 — Phase 2 : Loi 25 minimum (fait)
+
+- **Décisions du propriétaire (19 déc. 2026) :**
+  - responsable de la protection des renseignements via `DEALSCAN_PRIVACY_OFFICER_NAME` et `_EMAIL` ;
+  - conservation jusqu'au délai d'ajustement de l'enseigne, tout effacé à ce délai ;
+  - 30 jours après l'envoi si le délai est inconnu.
+- **Base :** `db/v1` 0002 (file d'effacement, conservation, purge, consentements, export) ; serveur dans
+  `src/lib/v1/privacy*.ts`.
+- **Interface :**
+  - page publique `/confidentialite` (FR/EN, version provisoire à faire valider par un juriste) ;
+  - cases de consentement à l'inscription (confidentialité obligatoire, transfert OCR facultatif) ;
+  - Google masqué à l'inscription, car le consentement ne passe pas par ce mode ;
+  - liens depuis la connexion et le profil.
+- **Limites connues :**
+  - Google en mode « connexion » peut encore créer un compte sans consentement (garde à prévoir quand l'app lira
+    la V1) ;
+  - la suppression de l'ancien moteur, gelé, n'est pas modifiée ;
+  - la purge n'est pas planifiée.
+

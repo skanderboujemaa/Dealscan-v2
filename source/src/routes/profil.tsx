@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -177,6 +177,7 @@ function ProfileForm() {
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
         <h2 className="font-bold">{t("profile.privacy")}</h2>
         <p className="text-sm text-muted-foreground">{t("profile.privacyText")}</p>
+        <Link to="/confidentialite" className="block text-sm font-semibold text-primary underline">{t("profile.privacyPolicy")}</Link>
         <Button variant="outline" className="w-full" onClick={() => exportData.mutate()} disabled={exportData.isPending}><Download className="h-4 w-4" />{t("profile.export")}</Button>
         <Button variant="outline" className="w-full" onClick={() => void supabase.auth.signOut().then(() => navigate({ to: "/auth" }))}><LogOut className="h-4 w-4" />{t("profile.signOut")}</Button>
         <AlertDialog>
