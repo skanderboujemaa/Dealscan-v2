@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Megaphone, Newspaper, Sparkles, TrendingDown } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/dealscan/app-shell";
+import { HomeSections } from "@/components/dealscan/home-sections";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
+import { getMyHome } from "@/lib/home.functions";
 import { pageTitle, translate } from "@/lib/i18n";
 
 export const Route = createFileRoute("/accueil")({
@@ -18,28 +23,20 @@ export const Route = createFileRoute("/accueil")({
   component: HomePage,
 });
 
-const SECTIONS = [
-  { icon: Sparkles, title: "home.newsTitle", text: "home.newsText" },
-  { icon: Newspaper, title: "home.updatesTitle", text: "home.updatesText" },
-  { icon: TrendingDown, title: "home.dropsTitle", text: "home.dropsText" },
-  { icon: Megaphone, title: "home.partnersTitle", text: "home.partnersText" },
-] as const;
-
 function HomePage() {
   const { t } = useLocale();
+  const { user } = useAuth();
+  const fetchHome = useServerFn(getMyHome);
+  const { data, isPending, isError } = useQuery({ queryKey: ["home", user?.id], enabled: !!user, queryFn: () => fetchHome() });
   return (
     <AppShell title={t("nav.home")}>
-      <div className="space-y-3">
-        {SECTIONS.map(({ icon: Icon, title, text }) => (
-          <section key={title} className="flex gap-4 rounded-3xl border border-border bg-card p-5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground"><Icon className="h-5 w-5" /></span>
-            <div className="min-w-0">
-              <h2 className="font-bold">{t(title)}</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">{t(text)}</p>
-            </div>
-          </section>
-        ))}
-      </div>
+      {isError ? (
+        <p className="text-sm text-destructive" role="alert">{t("home.loadFailed")}</p>
+      ) : isPending || !data ? (
+        <div className="space-y-3" aria-busy="true">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-3xl" />)}</div>
+      ) : (
+        <HomeSections data={data} />
+      )}
     </AppShell>
   );
 }

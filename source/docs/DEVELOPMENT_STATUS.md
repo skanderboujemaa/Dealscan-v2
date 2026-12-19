@@ -82,3 +82,9 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Réglages : `engine_controls.monitoring_frequency` (migration manuelle 0034, contrainte CHECK, rollback `scripts/monitoring-frequency/rollback.sql`), testés sur la base jetable seulement.
 - Le moteur shadow PE-363 (`nextDue`) suit la même règle (avant : jusqu'à 24 relevés/jour).
 - Non branché : la file SQL (`pe23_plan`, cycle = date) reste à 1 relevé/jour ; workers en pause, aucun appel fournisseur.
+
+## V2 Phase 2.3 — Accueil avec données réelles
+- `getMyHome` (serveur, session requise) lit les tickets, le Wallet et les surveillances de l'utilisateur ; règle pure `src/lib/home.ts` (`buildHome`).
+- Trois sections : tickets (total, en traitement, action requise, 3 derniers), potentiel (à confirmer, admissible, réclamation en cours, reçu séparé), surveillance (produits surveillés, baisses, identification, suspendus, relevés à vérifier, prochaine vérification).
+- Une section illisible s'affiche « indisponible », jamais 0 $. États vides soignés avec lien vers le scanner. Anciens textes fixes (actualités, partenaires) retirés.
+- Tests : `src/test/home.test.tsx` (7). Vérifié dans le navigateur en FR/EN sur la base jetable (utilisateurs synthétiques).
