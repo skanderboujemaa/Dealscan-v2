@@ -5,6 +5,8 @@ import { Bell, TrendingDown } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyNotifications, markNotificationRead } from "@/lib/opportunities.functions";
+import { V1NotificationList } from "@/components/v1/notifications-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useLocale } from "@/hooks/use-locale";
 import { pageTitle, translate } from "@/lib/i18n";
 
@@ -24,9 +26,10 @@ export const Route = createFileRoute("/notifications")({
 
 function NotificationsPage() {
   const { t } = useLocale();
+  const mode = useAppMode();
   return (
     <AppShell title={t("nav.notifications")}>
-      <NotificationList />
+      {!mode.ready ? null : mode.dataModel === "v1" ? <V1NotificationList /> : <NotificationList />}
     </AppShell>
   );
 }

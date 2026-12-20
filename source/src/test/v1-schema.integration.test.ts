@@ -8,6 +8,8 @@ import type { PriceProvider } from "@/lib/v1/price-provider";
 import { runDailyPriceReading } from "@/lib/v1/price-reading.server";
 import { supabasePriceReadingStore } from "@/lib/v1/price-reading-store.server";
 import { analyzeReceiptV1 } from "@/lib/v1/receipts-v1.server";
+import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications-v1";
+import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -617,6 +619,143 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     );
     afterAll(() => {
       if (enabled) one(`DELETE FROM auth.users WHERE id = '${D}'`);
+    });
+  });
+
+  describe("phase 3: simulated price reading → opportunity to confirm in store → notification", () => {
+    const E = "e0000000-0000-4000-8000-00000000000e";
+    const F = "f0000000-0000-4000-8000-00000000000f";
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(E, "e@example.test");
+      seedUser(F, "f@example.test");
+      one(`INSERT INTO public.price_provider_budget (provider, enabled) VALUES ('simulated_local', true)
+           ON CONFLICT (provider) DO UPDATE SET enabled = true, spent_cents = 0, stopped_reason = NULL`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "local only; one reading per product per day; to_confirm, never eligible; translated notification",
+      async () => {
+        const merchant = one(`SELECT id FROM public.merchants WHERE name = 'Best Buy'`);
+        expect(merchant).not.toBe("");
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date("2027-01-10T15:00:00Z");
+        const hash = "f".repeat(64);
+        const r = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${E}', '${hash}', '${E}/${hash}.png', 'image/png', 10) RETURNING id`,
+        );
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+        const item = one(
+          `SELECT id FROM public.receipt_items WHERE receipt_id = '${r}' AND sku = '99000001'`,
+        );
+        const bag = one(
+          `SELECT id FROM public.receipt_items WHERE receipt_id = '${r}' AND sku IS NULL`,
+        );
+        const watchOf = `(SELECT id FROM public.watches WHERE receipt_item_id = '${item}')`;
+        const input = { itemId: item, priceCents: 44999, dayOffset: 0 };
+
+        expect(
+          await simulatePriceReading(
+            admin,
+            E,
+            input,
+            { ...env, SUPABASE_URL: "https://x.supabase.co" },
+            now,
+          ),
+        ).toEqual({ status: "simulation_disabled" });
+        expect(await simulatePriceReading(admin, F, input, env, now)).toEqual({
+          status: "not_watched",
+        });
+        expect(await simulatePriceReading(admin, E, { ...input, itemId: bag }, env, now)).toEqual({
+          status: "not_watched",
+        });
+        expect(
+          one(
+            `SELECT count(*) FROM public.online_price_readings WHERE provider = 'simulated_local'`,
+          ),
+        ).toBe("0");
+
+        expect(await simulatePriceReading(admin, E, input, env, now)).toEqual({
+          status: "done",
+          day: "2027-01-10",
+          read: true,
+          alreadyToday: false,
+          stopped: null,
+          opportunity: true,
+        });
+        expect(
+          one(
+            `SELECT status || '|' || potential_cents || '|' || (online_reading_id IS NOT NULL) || '|' || (price_check_id IS NULL) || '|' || ('online_price_to_confirm_in_store' = ANY(reasons)) FROM public.opportunities WHERE watch_id = ${watchOf}`,
+          ),
+        ).toBe("to_confirm|5000|true|true|true");
+        expect(
+          one(
+            `SELECT count(*) FROM public.opportunities WHERE user_id = '${E}' AND status = 'eligible'`,
+          ),
+        ).toBe("0");
+
+        // Un seul relevé par produit et par jour : le second ne crée rien.
+        expect(
+          await simulatePriceReading(admin, E, { ...input, priceCents: 100 }, env, now),
+        ).toMatchObject({
+          status: "done",
+          read: false,
+          alreadyToday: true,
+          opportunity: false,
+        });
+        // Le lendemain, un prix plus bas met à jour l'opportunité et ajoute une notification.
+        expect(
+          await simulatePriceReading(
+            admin,
+            E,
+            { ...input, priceCents: 39999, dayOffset: 1 },
+            env,
+            now,
+          ),
+        ).toMatchObject({ status: "done", day: "2027-01-11", read: true, opportunity: true });
+        expect(
+          one(`SELECT potential_cents FROM public.opportunities WHERE watch_id = ${watchOf}`),
+        ).toBe("10000");
+        expect(
+          one(
+            `SELECT string_agg(kind || ':' || (params->>'potentialCents') || ':' || (params->>'source'), ',' ORDER BY created_at, params->>'potentialCents') FROM public.notifications WHERE user_id = '${E}'`,
+          ),
+        ).toBe("opportunity:5000:online_price_observed,opportunity:10000:online_price_observed");
+        expect(
+          one(
+            `SELECT spent_cents FROM public.price_provider_budget WHERE provider = 'simulated_local'`,
+          ),
+        ).toBe("2");
+        expect(
+          one(
+            `SELECT count(*) FROM public.audit_log WHERE action = 'price.simulated' AND actor_id = '${E}'`,
+          ),
+        ).toBe("3");
+
+        // Le client lit ses opportunités et notifications, jamais les relevés ; il ne peut rien écrire.
+        expect(asUser(E, `SELECT count(*) FROM public.notifications`).out).toBe("2");
+        expect(asUser(F, `SELECT count(*) FROM public.notifications`).out).toBe("0");
+        expect(asUser(E, `SELECT count(*) FROM public.online_price_readings`).ok).toBe(false);
+        expect(asUser(E, `UPDATE public.notifications SET read_at = now()`).out).not.toMatch(
+          /UPDATE [1-9]/,
+        );
+
+        // Lecture comme l'app : codes connus, texte de la ligne et lien vers le ticket.
+        const { data, error } = await admin
+          .from("notifications")
+          .select(V1_NOTIFICATION_SELECT)
+          .eq("user_id", E)
+          .order("created_at", { ascending: false });
+        expect(error).toBeNull();
+        const items = (data ?? []).map((x) => toV1Notification(x as never));
+        expect(items).toHaveLength(2);
+        expect(items[0]).toMatchObject({ kind: "opportunity", receiptId: r, read: false });
+        expect(items.map((n) => n?.potentialCents).sort()).toEqual([10000, 5000]);
+        expect(items[0]?.item).toBeTruthy();
+      },
+    );
+    afterAll(() => {
+      if (enabled) one(`DELETE FROM auth.users WHERE id IN ('${E}', '${F}')`);
     });
   });
 });

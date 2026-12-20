@@ -233,7 +233,7 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
-## V1 — base locale compacte (phases 1 et 2 : socle et tickets)
+## V1 — base locale compacte (phases 1 à 3 : socle, tickets, relevé de prix simulé)
 
 La V1 utilise **sa propre base** : ses tables portent les mêmes noms que l'ancien moteur. `db reset` **efface toute
 la base locale** (ancien moteur compris) ; pour revenir à l'ancien moteur : `db reset`, puis `load-local.ps1`.
@@ -276,7 +276,20 @@ Sans `DEALSCAN_DATA_MODEL=v1`, l'app reste sur l'ancien moteur (gelé).
 - Détail → politique CA V4 : 30 jours, 60 pour les membres (statut inconnu → « à confirmer »), surveillance jusqu'au
   délai de 60 jours ; le sac sans SKU n'est pas surveillé ; « Supprimer le ticket » efface la ligne et la photo.
 
-Pas encore branchés sur la V1 : Accueil, Wallet, Notifications, Politiques (« Données indisponibles »), phases 3 à 5.
+**Phase 3 — relevé de prix simulé** (même compte, même ticket) :
+- Détail → sous chaque ligne surveillée, cadre « Relevé de prix simulé » (visible seulement en simulation locale).
+  Saisir `449,99` pour le téléviseur, jour `0`, « Simuler le relevé » →
+  « Prix en ligne relevé : 449,99 $ le … (simulation) · Prix vu en ligne, pas en magasin. » puis l'encadré
+  « Baisse possible : 50,00 $ — À confirmer en magasin avant toute demande. Ce n'est pas un remboursement. » ;
+- même produit, même jour → « Déjà un relevé pour ce produit ce jour-là (un par jour) » ; changer le jour (`1`) pour rejouer ;
+- prix plus haut (ex. `250` pour le casque) → « Pas de baisse repérée pour l'instant. » ;
+- cloche (pastille rouge) → Notifications : « Baisse possible, à confirmer en magasin » avec le nom de la ligne et le
+  montant ; un clic ouvre le ticket et marque la notification lue. En anglais (sélecteur de langue) : « Possible drop,
+  to confirm in store ».
+Le fournisseur simulé (`simulated_local`) n'existe que dans cette base locale (plafond fictif de 10 $, 1 ¢ par relevé,
+rien n'est facturé). Le vrai fournisseur (`apify_bestbuy_ca`) reste fermé.
+
+Pas encore branchés sur la V1 : Accueil, Wallet, Politiques (« Données indisponibles »), phases 4 et 5.
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.
 
 ## Arrêter

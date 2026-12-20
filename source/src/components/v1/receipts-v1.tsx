@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/dealscan/app-shell";
 import { OriginalDocumentButton } from "@/components/dealscan/original-document";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
@@ -17,6 +18,7 @@ import {
   getMyReceiptV1,
   listMyReceiptsV1,
 } from "@/lib/v1/receipts-v1.functions";
+import { ItemPriceV1, SimulatePriceForm } from "./price-v1";
 
 function SimulatedBadge() {
   const { t } = useLocale();
@@ -143,6 +145,7 @@ export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
   const del = useServerFn(deleteMyReceiptV1);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const mode = useAppMode();
   const {
     data: r,
     isPending,
@@ -315,10 +318,16 @@ export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
                       : t("v1.item.watchedNoDeadline")
                     : t(`v1.notWatched.${i.notWatched}` as MessageKey)}
                 </p>
+                <ItemPriceV1 item={i} currency={r.currency} />
+                {mode.simulation && i.watch?.status === "active" ? (
+                  <SimulatePriceForm itemId={i.id} receiptId={r.id} />
+                ) : null}
               </li>
             ))}
           </ul>
-          <p className="pt-1 text-xs text-muted-foreground">{t("v1.detail.noPrice")}</p>
+          {r.items.some((i) => i.onlinePrice) ? null : (
+            <p className="pt-1 text-xs text-muted-foreground">{t("v1.detail.noPrice")}</p>
+          )}
         </section>
       ) : null}
 

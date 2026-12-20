@@ -1,6 +1,9 @@
-// Données de départ de la base V1 LOCALE : Best Buy, sa politique CA V4, deux comptes fictifs.
+// Données de départ de la base V1 LOCALE : Best Buy, sa politique CA V4, deux comptes fictifs,
+// et le fournisseur de prix simulé (local).
 // Produit du SQL à relire ; ne se connecte à aucune base. Aucune donnée réelle.
 import { policySchema } from "../policy-schema";
+import { PRICE_TEST_BUDGET_CENTS, PRICE_TEST_MAX_PRODUCTS } from "./price-provider";
+import { SIMULATED_PRICE_PROVIDER } from "./simulated-price-provider";
 
 export const LOCAL_MERCHANT = {
   name: "Best Buy",
@@ -74,6 +77,10 @@ INSERT INTO public.merchants (name, aliases) VALUES (${lit(LOCAL_MERCHANT.name)}
 INSERT INTO public.policies (external_id, merchant_id, library_version, policy_status, data)
   SELECT ${lit(policy.id)}, id, ${lit(version)}, ${lit(policy.policy_status)}, ${lit(data)}::jsonb FROM public.merchants WHERE name = ${lit(LOCAL_MERCHANT.name)};
 ${users}
+-- Fournisseur de prix SIMULÉ (aucun réseau, aucune facture) : ouvert seulement dans cette base locale.
+-- Le vrai fournisseur (apify_bestbuy_ca) reste fermé (enabled = false).
+INSERT INTO public.price_provider_budget (provider, enabled, cap_cents, max_products)
+  VALUES (${lit(SIMULATED_PRICE_PROVIDER)}, true, ${PRICE_TEST_BUDGET_CENTS}, ${PRICE_TEST_MAX_PRODUCTS});
 COMMIT;
 `;
 }

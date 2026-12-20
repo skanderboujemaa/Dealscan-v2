@@ -7,6 +7,7 @@ import { checkReceiptFile, receiptStoragePath, sha256Hex } from "../receipt-file
 import { policySchema } from "../policy-schema";
 import { appMode, dataModel } from "./app-mode";
 import { isV1ReceiptType, watchWindow } from "./receipt-v1";
+import { SIMULATED_PRICE_PROVIDER } from "./simulated-price-provider";
 import type { V1Db } from "./receipts-v1.server";
 
 const fileInput = z.object({
@@ -156,6 +157,7 @@ type ReceiptRow = {
   store_ref: string | null;
   mime_type: string;
   storage_path: string;
+  merchant_id: string | null;
   merchants: { name: string } | null;
   receipt_analyses: { provider: string; model: string | null; created_at: string }[];
   receipt_items: {
@@ -166,16 +168,26 @@ type ReceiptRow = {
     quantity: number | null;
     unit_price_cents: number | null;
     total_price_cents: number | null;
-    watches:
-      | { deadline: string | null; status: string; policy_id: string | null }[]
-      | { deadline: string | null; status: string; policy_id: string | null }
-      | null;
+    watches: WatchJoin[] | WatchJoin | null;
   }[];
 };
-const watchOf = (i: ReceiptRow["receipt_items"][number]) =>
-  Array.isArray(i.watches) ? (i.watches[0] ?? null) : i.watches;
+type OpportunityJoin = {
+  status: string;
+  potential_cents: number;
+  reasons: string[];
+  assessed_at: string;
+};
+type WatchJoin = {
+  deadline: string | null;
+  status: string;
+  policy_id: string | null;
+  opportunities: OpportunityJoin[] | OpportunityJoin | null;
+};
+const one = <T>(v: T[] | T | null | undefined): T | null =>
+  Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
+const watchOf = (i: ReceiptRow["receipt_items"][number]) => one(i.watches);
 const RECEIPT_SELECT =
-  "id,status,failure_code,merchant_name_raw,purchase_date,created_at,total_cents,currency,store_ref,mime_type,storage_path,merchants(name),receipt_analyses(provider,model,created_at),receipt_items(id,line_number,raw_description,sku,quantity,unit_price_cents,total_price_cents,watches(deadline,status,policy_id))";
+  "id,status,failure_code,merchant_name_raw,purchase_date,created_at,total_cents,currency,store_ref,mime_type,storage_path,merchant_id,merchants(name),receipt_analyses(provider,model,created_at),receipt_items(id,line_number,raw_description,sku,quantity,unit_price_cents,total_price_cents,watches(deadline,status,policy_id,opportunities(status,potential_cents,reasons,assessed_at)))";
 
 const summary = (r: ReceiptRow): V1ReceiptSummary => ({
   id: r.id,
@@ -225,11 +237,13 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
     const policyIds = [
       ...new Set(r.receipt_items.map((i) => watchOf(i)?.policy_id).filter((x): x is string => !!x)),
     ];
-    const [policies, profile] = await Promise.all([
+    const skus = [...new Set(r.receipt_items.map((i) => i.sku).filter((x): x is string => !!x))];
+    const [policies, profile, readings] = await Promise.all([
       policyIds.length
         ? db.from("policies").select("id,external_id,data").in("id", policyIds)
         : Promise.resolve({ data: [], error: null }),
       db.from("profiles").select("is_member").eq("id", context.userId).maybeSingle(),
+      latestOnlinePrices(r.merchant_id, skus),
     ]);
     const policyRow =
       ((policies.data ?? []) as { id: string; external_id: string; data: unknown }[])[0] ?? null;
@@ -270,6 +284,8 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
                   : !(i.unit_price_cents && i.unit_price_cents > 0)
                     ? "price_unknown"
                     : "not_watched";
+          const opp = w ? one(w.opportunities) : null;
+          const reading = i.sku ? (readings.get(i.sku) ?? null) : null;
           return {
             id: i.id,
             line: i.line_number,
@@ -280,10 +296,50 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
             totalCents: i.total_price_cents,
             watch: w ? { deadline: w.deadline, status: w.status } : null,
             notWatched,
+            // Prix EN LIGNE relevé (jamais un prix en magasin) : seulement pour une ligne surveillée.
+            onlinePrice: w && reading ? reading : null,
+            opportunity: opp
+              ? {
+                  status: opp.status,
+                  potentialCents: opp.potential_cents,
+                  reasons: opp.reasons ?? [],
+                  assessedAt: opp.assessed_at,
+                }
+              : null,
           };
         }),
     };
   });
+
+/** Dernier prix en ligne relevé par SKU chez l'enseigne du ticket (données publiques, table réservée au serveur). */
+async function latestOnlinePrices(merchantId: string | null, skus: string[]) {
+  const out = new Map<string, { priceCents: number; observedOn: string; simulated: boolean }>();
+  if (!merchantId || !skus.length) return out;
+  const { data, error } = await (
+    await adminDb()
+  )
+    .from("online_price_readings")
+    .select("sku,price_cents,observed_on,provider")
+    .eq("merchant_id", merchantId)
+    .in("sku", skus)
+    .order("observed_on", { ascending: false })
+    .order("observed_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error("online_prices_unreadable");
+  for (const x of (data ?? []) as {
+    sku: string;
+    price_cents: number;
+    observed_on: string;
+    provider: string;
+  }[])
+    if (!out.has(x.sku))
+      out.set(x.sku, {
+        priceCents: x.price_cents,
+        observedOn: x.observed_on,
+        simulated: x.provider === SIMULATED_PRICE_PROVIDER,
+      });
+  return out;
+}
 
 /** Suppression par le propriétaire : la base d'abord (file d'effacement), le fichier ensuite. */
 export const deleteMyReceiptV1 = createServerFn({ method: "POST" })

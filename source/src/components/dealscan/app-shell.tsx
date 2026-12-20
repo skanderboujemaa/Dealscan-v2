@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
 import { getMyNotifications } from "@/lib/opportunities.functions";
+import { listMyNotificationsV1 } from "@/lib/v1/prices-v1.functions";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
@@ -20,8 +22,12 @@ const TABS = [
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const { user, loading } = useAuth();
   const { t, tn } = useLocale();
+  const mode = useAppMode();
+  const v1 = mode.dataModel === "v1";
   const fetchNotifications = useServerFn(getMyNotifications);
-  const notifications = useQuery({ queryKey: ["notifications"], enabled: !!user, queryFn: () => fetchNotifications(), staleTime: 60_000 });
+  const fetchV1Notifications = useServerFn(listMyNotificationsV1);
+  // V1 : même clé que la page Notifications, pour que la pastille suive la lecture.
+  const notifications = useQuery({ queryKey: v1 ? ["v1-notifications", user?.id] : ["notifications"], enabled: !!user && mode.ready, queryFn: (): Promise<{ unread: number }> => (v1 ? fetchV1Notifications() : fetchNotifications()), staleTime: 60_000 });
   const unread = notifications.data?.unread ?? 0;
   if (loading) {
     return (

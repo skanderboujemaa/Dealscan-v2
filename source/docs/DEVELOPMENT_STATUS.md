@@ -197,3 +197,15 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Migration 0004 (+ rollback) ; enseigne par alias exact ; SKU obligatoire pour surveiller ; délai CA V4.
 - Vérifié dans un vrai navigateur sur Supabase local : envoi, lecture, doublon refusé, détail FR/EN, suppression
   (ligne, fichier et journal). Accueil/Wallet/Notifications/Politiques : « Données indisponibles » jusqu'aux phases 3 à 5.
+
+## V1 — Branchement de l'app, phase 3 : relevé de prix simulé, opportunité, notifications (fait)
+
+- Fournisseur `simulated_local` (aucun réseau) : même chemin que le vrai relevé (réservation, un relevé par produit
+  et par jour, plafond, évaluation CA V4). Sa ligne de budget est créée par les données de départ LOCALES seulement ;
+  `apify_bestbuy_ca` reste fermé. Aucune nouvelle migration.
+- Serveur : `simulatePriceReadingV1` refusé hors base locale / sans `DEALSCAN_V1_SIMULATION=true` / en production ;
+  ligne du client uniquement. Opportunité toujours `to_confirm` (« à confirmer en magasin »), jamais `eligible`.
+- Détail du ticket : prix en ligne relevé (« pas en magasin »), baisse possible et points à vérifier (codes traduits).
+- Notifications V1 (page + cloche) : codes et paramètres traduits FR/EN, lien vers le ticket, lecture marquée par le
+  serveur. Wallet et Accueil V1 : phase 4.
+- Vérifié : tests unitaires, intégration sur base jetable (23/23, deux fois), vrai navigateur FR et EN.
