@@ -318,7 +318,7 @@ export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
                       : t("v1.item.watchedNoDeadline")
                     : t(`v1.notWatched.${i.notWatched}` as MessageKey)}
                 </p>
-                <ItemPriceV1 item={i} currency={r.currency} />
+                <ItemPriceV1 item={i} currency={r.currency} receiptId={r.id} />
                 {mode.simulation && i.watch?.status === "active" ? (
                   <SimulatePriceForm itemId={i.id} receiptId={r.id} />
                 ) : null}

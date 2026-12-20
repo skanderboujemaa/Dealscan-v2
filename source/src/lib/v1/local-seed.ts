@@ -67,7 +67,7 @@ VALUES (gen_random_uuid(), ${lit(a.id)}, ${lit(a.id)}, 'email', ${lit(identity)}
 BEGIN;
 DO $$
 BEGIN
-  IF to_regprocedure('public.v1_save_receipt_analysis(uuid,jsonb)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0004.'; END IF;
+  IF to_regprocedure('public.v1_declare_refund(uuid,uuid,text,integer,text)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0005.'; END IF;
   IF EXISTS (SELECT 1 FROM public.merchants) THEN RAISE EXCEPTION 'DealScan V1 : données de départ déjà chargées.'; END IF;
   IF EXISTS (SELECT 1 FROM auth.users WHERE email NOT LIKE '%@example.test') THEN
     RAISE EXCEPTION 'DealScan V1 : la base contient des comptes réels, refus.';

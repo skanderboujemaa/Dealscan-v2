@@ -96,3 +96,15 @@ Voir `docs/PRICE_PROVIDER.md`.
   dont la session a été révoquée.
 - Le serveur décide (`src/lib/v1/receipt-v1.ts`) : enseigne par nom ou alias exact, surveillance seulement pour une
   ligne produit avec SKU et prix, délai CA V4 (statut de membre inconnu → délai membre, « à confirmer »).
+
+## 0005 — Déclaration du client (demande, refus, remboursement obtenu avec preuve)
+
+- `v1_declare_refund(user, opportunity, status, amount_cents, proof_path)` : serveur uniquement (service_role),
+  propriétaire uniquement, tout ou rien, journal `refund.declared`.
+- Statuts déclarables : `claim_in_progress`, `rejected`, `refund_received` ; jamais depuis `expired` ou `not_eligible`.
+- `refund_received` exige une preuve dans `proofs/<client>/<opportunité>/<empreinte>.<ext>` (le serveur la revérifie :
+  taille et empreinte) et un montant > 0, au plus ce qui a été payé pour la ligne (prix unitaire × quantité, 1 si
+  inconnue). Une correction ajoute une déclaration : la dernière fait foi.
+- Le Wallet (`v1_wallet`, 0001) compte « reçu » = montant DÉCLARÉ par le client ; rien n'est retirable.
+- Un relevé de prix ne modifie jamais une demande, un refus ou un remboursement déclarés.
+- Rollback : `db/v1/rollback/0005_v1_refund_declaration.sql`.

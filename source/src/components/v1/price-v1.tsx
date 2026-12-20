@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
 import { visibleReasons } from "@/lib/v1/notifications-v1";
+import { canDeclare } from "@/lib/v1/wallet-v1";
+import { DeclareActions } from "./declare-v1";
 import { moneyToCents } from "@/lib/v1/price-provider";
 import { simulatePriceReadingV1 } from "@/lib/v1/prices-v1.functions";
 import { SIMULATED_MAX_DAY_OFFSET } from "@/lib/v1/simulated-price-provider";
@@ -19,13 +21,28 @@ export type ItemPrice = {
   id: string;
   watch: { deadline: string | null; status: string } | null;
   onlinePrice: { priceCents: number; observedOn: string; simulated: boolean } | null;
-  opportunity: { status: string; potentialCents: number; reasons: string[] } | null;
+  opportunity: {
+    id: string;
+    status: string;
+    potentialCents: number;
+    reasons: string[];
+    declaredCents: number | null;
+  } | null;
 };
 
-export function ItemPriceV1({ item, currency }: { item: ItemPrice; currency: string }) {
+export function ItemPriceV1({
+  item,
+  currency,
+  receiptId,
+}: {
+  item: ItemPrice;
+  currency: string;
+  receiptId: string;
+}) {
   const { t, money, day } = useLocale();
   if (!item.watch) return null;
-  const opp = item.opportunity?.status === "to_confirm" ? item.opportunity : null;
+  const opp = item.opportunity && canDeclare(item.opportunity.status) ? item.opportunity : null;
+  const possible = opp?.status === "to_confirm" || opp?.status === "eligible";
   return (
     <div className="space-y-1 pt-1">
       {item.onlinePrice ? (
@@ -48,10 +65,19 @@ export function ItemPriceV1({ item, currency }: { item: ItemPrice; currency: str
             <TrendingDown className="h-4 w-4" />
             {t("v1.opportunity.title", { amount: money(opp.potentialCents, currency) })}
           </p>
-          <p className="mt-1 text-xs" data-testid="v1-opportunity-confirm">
-            {t("v1.opportunity.confirm")}
-          </p>
-          {visibleReasons(opp.reasons).length ? (
+          {possible ? null : (
+            <p className="mt-1 text-xs font-semibold" data-testid="v1-opportunity-status">
+              {t(`v1.status.${opp.status}` as MessageKey, {
+                amount: money(opp.declaredCents ?? 0, currency),
+              })}
+            </p>
+          )}
+          {opp.status === "refund_received" ? null : (
+            <p className="mt-1 text-xs" data-testid="v1-opportunity-confirm">
+              {t("v1.opportunity.confirm")}
+            </p>
+          )}
+          {possible && visibleReasons(opp.reasons).length ? (
             <>
               <p className="mt-2 text-xs font-semibold">{t("v1.opportunity.reasons")}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
@@ -61,6 +87,7 @@ export function ItemPriceV1({ item, currency }: { item: ItemPrice; currency: str
               </ul>
             </>
           ) : null}
+          <DeclareActions opportunityId={opp.id} status={opp.status} receiptId={receiptId} />
         </div>
       ) : item.onlinePrice ? (
         <p className="text-xs text-muted-foreground">{t("v1.opportunity.none")}</p>

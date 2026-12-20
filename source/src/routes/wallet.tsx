@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BadgeCheck, Clock, HelpCircle, PiggyBank, Wallet as WalletIcon } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
+import { V1WalletPage } from "@/components/v1/wallet-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -24,8 +26,15 @@ export const Route = createFileRoute("/wallet")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: WalletPage,
+  component: WalletPageRoute,
 });
+
+/** V1 si le serveur le dit, sinon l'ancien moteur (gelé). */
+function WalletPageRoute() {
+  const mode = useAppMode();
+  if (!mode.ready) return null;
+  return mode.dataModel === "v1" ? <V1WalletPage /> : <WalletPage />;
+}
 
 function WalletPage() {
   // Calculé par le serveur depuis les demandes et versements confirmés uniquement.

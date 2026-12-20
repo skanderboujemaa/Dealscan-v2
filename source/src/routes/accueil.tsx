@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/dealscan/app-shell";
+import { V1HomePage } from "@/components/v1/wallet-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { HomeSections } from "@/components/dealscan/home-sections";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,8 +22,15 @@ export const Route = createFileRoute("/accueil")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: HomePage,
+  component: HomePageRoute,
 });
+
+/** V1 si le serveur le dit, sinon l'ancien moteur (gelé). */
+function HomePageRoute() {
+  const mode = useAppMode();
+  if (!mode.ready) return null;
+  return mode.dataModel === "v1" ? <V1HomePage /> : <HomePage />;
+}
 
 function HomePage() {
   const { t } = useLocale();

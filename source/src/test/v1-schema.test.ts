@@ -188,3 +188,36 @@ describe("V1 schema 0004 — atomic receipt analysis (static)", () => {
     expect(rb4).toContain("DROP FUNCTION IF EXISTS public.receipt_session_active()");
   });
 });
+
+const sql5 = readFileSync("db/v1/migrations/0005_v1_refund_declaration.sql", "utf8");
+const rb5 = readFileSync("db/v1/rollback/0005_v1_refund_declaration.sql", "utf8");
+describe("V1 schema 0005 — refund declared by the client (static)", () => {
+  it("needs 0004, refuses a second install, one transaction, with rollback", () => {
+    expect(sql5).toContain(
+      "to_regprocedure('public.v1_save_receipt_analysis(uuid,jsonb)') IS NULL",
+    );
+    expect(sql5).toContain("0005 déjà appliquée");
+    expect(sql5).toMatch(/BEGIN;[\s\S]*COMMIT;\s*$/);
+    expect(rb5).toContain(
+      "DROP FUNCTION IF EXISTS public.v1_declare_refund(uuid, uuid, text, integer, text)",
+    );
+  });
+  it("server only: nothing granted to the browser", () => {
+    expect(sql5).toContain(
+      "REVOKE ALL ON FUNCTION public.v1_declare_refund(uuid, uuid, text, integer, text) FROM PUBLIC, anon, authenticated",
+    );
+    expect([...sql5.matchAll(/GRANT[^;]*;/gi)].map((m) => m[0])).toEqual([
+      "GRANT EXECUTE ON FUNCTION public.v1_declare_refund(uuid, uuid, text, integer, text) TO service_role;",
+    ]);
+  });
+  it("received needs a proof and an amount at most what was paid; only the owner", () => {
+    expect(sql5).toContain("WHERE id = p_opportunity AND user_id = p_user FOR UPDATE");
+    expect(sql5).toContain("RETURN 'proof_required'");
+    expect(sql5).toContain("RETURN 'amount_too_high'");
+    expect(sql5).toMatch(
+      /max_cents := w\.paid_unit_cents::bigint \* ceil\(coalesce\(w\.quantity, 1\)\)/,
+    );
+    // DealScan ne déclare jamais lui-même un remboursement ; aucun versement.
+    expect(sql5).not.toMatch(/withdraw|payout|versement effectué/i);
+  });
+});

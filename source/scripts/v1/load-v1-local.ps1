@@ -18,7 +18,7 @@ function Invoke-LocalSql([string]$File) {
   Write-Host "OK  $File"
 }
 
-foreach ($m in @('0001_v1_core', '0002_v1_privacy', '0003_v1_online_prices', '0004_v1_receipt_analysis')) { Invoke-LocalSql "db/v1/migrations/$m.sql" }
+foreach ($m in @('0001_v1_core', '0002_v1_privacy', '0003_v1_online_prices', '0004_v1_receipt_analysis', '0005_v1_refund_declaration')) { Invoke-LocalSql "db/v1/migrations/$m.sql" }
 
 $seed = Join-Path ([System.IO.Path]::GetTempPath()) 'dealscan-v1-seed.sql'
 bun scripts/v1/build-local-seed.ts $seed

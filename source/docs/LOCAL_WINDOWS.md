@@ -233,7 +233,7 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
-## V1 — base locale compacte (phases 1 à 3 : socle, tickets, relevé de prix simulé)
+## V1 — base locale compacte (phases 1 à 4 : socle, tickets, relevé de prix simulé, Wallet)
 
 La V1 utilise **sa propre base** : ses tables portent les mêmes noms que l'ancien moteur. `db reset` **efface toute
 la base locale** (ancien moteur compris) ; pour revenir à l'ancien moteur : `db reset`, puis `load-local.ps1`.
@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0004, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0005, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -289,7 +289,16 @@ Sans `DEALSCAN_DATA_MODEL=v1`, l'app reste sur l'ancien moteur (gelé).
 Le fournisseur simulé (`simulated_local`) n'existe que dans cette base locale (plafond fictif de 10 $, 1 ¢ par relevé,
 rien n'est facturé). Le vrai fournisseur (`apify_bestbuy_ca`) reste fermé.
 
-Pas encore branchés sur la V1 : Accueil, Wallet, Politiques (« Données indisponibles »), phases 4 et 5.
+**Phase 4 — déclaration du client et Wallet** (après un relevé simulé à 449,99 $ sur le téléviseur) :
+- Détail → dans l'encadré « Baisse possible » : « J'ai fait la demande en magasin » → « Demande faite en magasin
+  (déclarée par vous) » ; Wallet → « Demandes faites en magasin : 50,00 $ » ;
+- « J'ai obtenu le remboursement » → montant + photo du reçu (JPEG, PNG, WebP ou PDF, n'importe quelle image fictive) ;
+  `600` → refusé (« dépasse ce que vous avez payé ») ; `40,00` → « Remboursement obtenu : 40,00 $ (déclaré par vous) » ;
+- Wallet → « Remboursements déclarés par vous : 40,00 $ », « Rien à retirer », la ligne du téléviseur ;
+- Accueil → nombre de tickets, produits surveillés, prochaine fin de surveillance, « Reçu (déclaré par vous) » ;
+- « Supprimer le ticket » efface aussi la preuve ; le Wallet revient à 0,00 $.
+
+Pas encore branchée sur la V1 : la page Politiques (phase 5).
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.
 
 ## Arrêter

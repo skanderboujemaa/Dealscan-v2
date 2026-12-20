@@ -209,3 +209,13 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Notifications V1 (page + cloche) : codes et paramètres traduits FR/EN, lien vers le ticket, lecture marquée par le
   serveur. Wallet et Accueil V1 : phase 4.
 - Vérifié : tests unitaires, intégration sur base jetable (23/23, deux fois), vrai navigateur FR et EN.
+
+## V1 — Branchement de l'app, phase 4 : déclaration du client, Wallet, Accueil (fait)
+
+- Migration 0005 (+ rollback) : `v1_declare_refund`, serveur uniquement, propriétaire uniquement, tout ou rien.
+- Détail du ticket : « J'ai fait la demande en magasin », « Le magasin a refusé », « J'ai obtenu le remboursement »
+  (montant + photo du reçu, obligatoire ; plafond = prix payé pour la ligne ; correction possible, la dernière fait foi).
+- Preuve : déposée par le navigateur dans son dossier (sans écrasement), revérifiée par le serveur (taille, empreinte),
+  effacée avec le ticket.
+- Wallet V1 et Accueil V1 : montants calculés par le serveur ; « reçu » = déclaré par vous ; rien à retirer.
+- Vérifié : tests unitaires, intégration sur base jetable (24/24, deux fois), vrai navigateur FR et EN.

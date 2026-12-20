@@ -10,6 +10,8 @@ import { supabasePriceReadingStore } from "@/lib/v1/price-reading-store.server";
 import { analyzeReceiptV1 } from "@/lib/v1/receipts-v1.server";
 import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications-v1";
 import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
+import { sha256Hex } from "@/lib/receipt-file";
+import { declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -98,6 +100,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0002_v1_privacy.sql" });
     psql("", { file: "db/v1/migrations/0003_v1_online_prices.sql" });
     psql("", { file: "db/v1/migrations/0004_v1_receipt_analysis.sql" });
+    psql("", { file: "db/v1/migrations/0005_v1_refund_declaration.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -105,6 +108,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0005_v1_refund_declaration.sql" });
     psql("", { file: "db/v1/rollback/0004_v1_receipt_analysis.sql" });
     psql("", { file: "db/v1/rollback/0003_v1_online_prices.sql" });
     psql("", { file: "db/v1/rollback/0002_v1_privacy.sql" });
@@ -756,6 +760,153 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     );
     afterAll(() => {
       if (enabled) one(`DELETE FROM auth.users WHERE id IN ('${E}', '${F}')`);
+    });
+  });
+
+  describe("phase 4: refund declared by the client, with proof; wallet", () => {
+    const G = "a1000000-0000-4000-8000-0000000000a1";
+    const H = "a2000000-0000-4000-8000-0000000000a2";
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(G, "g@example.test");
+      seedUser(H, "h@example.test");
+      one(`INSERT INTO public.price_provider_budget (provider, enabled) VALUES ('simulated_local', true)
+           ON CONFLICT (provider) DO UPDATE SET enabled = true, stopped_reason = NULL`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "request, refusal, received with a verified proof; wallet counts declared amounts only",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date("2027-01-10T15:00:00Z");
+        const hash = "1".repeat(64);
+        const r = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${G}', '${hash}', '${G}/${hash}.png', 'image/png', 10) RETURNING id`,
+        );
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+        const item = one(
+          `SELECT id FROM public.receipt_items WHERE receipt_id = '${r}' AND sku = '99000001'`,
+        );
+        expect(
+          await simulatePriceReading(
+            admin,
+            G,
+            { itemId: item, priceCents: 44999, dayOffset: 5 },
+            env,
+            now,
+          ),
+        ).toMatchObject({ status: "done", opportunity: true });
+        const opp = one(
+          `SELECT o.id FROM public.opportunities o JOIN public.watches w ON w.id = o.watch_id WHERE w.receipt_item_id = '${item}'`,
+        );
+        const wallet = async () => walletTotals(admin, G);
+        expect(await wallet()).toMatchObject({
+          toConfirmCents: 5000,
+          receivedCents: 0,
+          withdrawableCents: 0,
+        });
+
+        // Le navigateur ne peut pas appeler la fonction ; un autre client ne voit pas l'opportunité.
+        expect(
+          asUser(G, `SELECT public.v1_declare_refund('${G}', '${opp}', 'rejected', NULL, NULL)`).ok,
+        ).toBe(false);
+        expect(
+          await declareRefund(admin, H, { opportunityId: opp, status: "claim_in_progress" }),
+        ).toBe("unknown_opportunity");
+
+        expect(
+          await declareRefund(admin, G, { opportunityId: opp, status: "claim_in_progress" }),
+        ).toBe("saved");
+        expect(
+          await declareRefund(admin, G, { opportunityId: opp, status: "claim_in_progress" }),
+        ).toBe("unchanged");
+        expect(await wallet()).toMatchObject({
+          toConfirmCents: 0,
+          claimInProgressCents: 5000,
+          receivedCents: 0,
+        });
+
+        // Preuve : déposée dans le dossier du client, revérifiée par le serveur.
+        const bytes = new TextEncoder().encode("recu-remboursement-fictif-g").buffer;
+        const proof = { hash: await sha256Hex(bytes), mime: "image/png", size: bytes.byteLength };
+        const base = { opportunityId: opp, status: "refund_received" as const };
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000 })).toBe(
+          "proof_required",
+        );
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000, proof })).toBe(
+          "proof_invalid",
+        );
+        const path = `${G}/${opp}/${proof.hash}.png`;
+        const up = await admin.storage
+          .from("proofs")
+          .upload(path, new Uint8Array(bytes), { contentType: "image/png" });
+        expect(up.error).toBeNull();
+        expect(
+          await declareRefund(admin, G, {
+            ...base,
+            amountCents: 4000,
+            proof: { ...proof, size: 3 },
+          }),
+        ).toBe("proof_invalid");
+        expect(await declareRefund(admin, G, { ...base, amountCents: 50000, proof })).toBe(
+          "amount_too_high",
+        );
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000, proof })).toBe("saved");
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000, proof })).toBe(
+          "unchanged",
+        );
+        expect(await wallet()).toMatchObject({
+          toConfirmCents: 0,
+          claimInProgressCents: 0,
+          receivedCents: 4000,
+          potentialCents: 0,
+          withdrawableCents: 0,
+        });
+        // Correction : le dernier montant déclaré fait foi.
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4500, proof })).toBe("saved");
+        expect((await wallet()).receivedCents).toBe(4500);
+        expect(
+          one(
+            `SELECT public.v1_declare_refund('${G}', '${opp}', 'refund_received', 100, '${H}/${opp}/${"a".repeat(64)}.png')`,
+          ),
+        ).toBe("proof_invalid");
+        expect(
+          one(
+            `SELECT count(*) FROM public.audit_log WHERE action = 'refund.declared' AND actor_id = '${G}'`,
+          ),
+        ).toBe("3");
+
+        // Un nouveau relevé ne touche jamais un remboursement déclaré.
+        await simulatePriceReading(
+          admin,
+          G,
+          { itemId: item, priceCents: 100, dayOffset: 6 },
+          env,
+          now,
+        );
+        expect(
+          one(
+            `SELECT status || ':' || potential_cents FROM public.opportunities WHERE id = '${opp}'`,
+          ),
+        ).toBe("refund_received:5000");
+        // Le client lit ses déclarations, jamais celles des autres.
+        expect(asUser(G, `SELECT count(*) FROM public.refund_declarations`).out).toBe("2");
+        expect(asUser(H, `SELECT count(*) FROM public.refund_declarations`).out).toBe("0");
+
+        // Suppression du ticket : la preuve part dans la file d'effacement.
+        one(`DELETE FROM public.receipts WHERE id = '${r}'`);
+        expect(
+          one(
+            `SELECT count(*) FROM public.file_deletions WHERE bucket = 'proofs' AND path = '${path}'`,
+          ),
+        ).toBe("1");
+        await admin.storage.from("proofs").remove([path]);
+        one(`DELETE FROM public.file_deletions WHERE bucket = 'proofs' AND path = '${path}'`);
+      },
+      30_000,
+    );
+    afterAll(() => {
+      if (enabled) one(`DELETE FROM auth.users WHERE id IN ('${G}', '${H}')`);
     });
   });
 });
