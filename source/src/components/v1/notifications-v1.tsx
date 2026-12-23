@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import { notificationKeys } from "@/lib/v1/notifications-v1";
 import { listMyNotificationsV1, markNotificationReadV1 } from "@/lib/v1/prices-v1.functions";
+import { answerReminderV1 } from "@/lib/v1/wallet-v1.functions";
 
 export function V1NotificationList() {
   const { user } = useAuth();
@@ -23,6 +24,18 @@ export function V1NotificationList() {
     queryKey: ["v1-notifications", user?.id],
     enabled: !!user,
     queryFn: () => list(),
+  });
+  const answerFn = useServerFn(answerReminderV1);
+  const answer = useMutation({
+    mutationFn: (v: { notificationId: string; answer: "yes" | "refused" | "not_yet" }) =>
+      answerFn({ data: v }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["v1-notifications"] });
+      void qc.invalidateQueries({ queryKey: ["v1-receipt"] });
+      void qc.invalidateQueries({ queryKey: ["v1-wallet"] });
+      void qc.invalidateQueries({ queryKey: ["v1-home"] });
+    },
+    onError: () => toast.error(t("common.error")),
   });
   const read = useMutation({
     mutationFn: (id: string) => markRead({ data: { id } }),
@@ -62,32 +75,55 @@ export function V1NotificationList() {
                 {n.read ? "" : ` · ${t("notif.new")}`}
               </p>
               {reminder && !n.read && n.receiptId && n.opportunityId ? (
-                <div className="mt-3 flex gap-2" data-testid="v1-reminder-answer">
+                <div className="mt-3 flex flex-wrap gap-2" data-testid="v1-reminder-answer">
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => {
-                      read.mutate(n.id);
-                      // « Oui » : le montant s'ouvre, prérempli ; la déclaration reste faite par le client.
-                      void navigate({
-                        to: "/tickets/$receiptId",
-                        params: { receiptId: n.receiptId! },
-                        search: { declare: n.opportunityId! },
-                      });
-                    }}
+                    disabled={answer.isPending}
+                    onClick={() =>
+                      answer.mutate(
+                        { notificationId: n.id, answer: "yes" },
+                        {
+                          // « Oui, remboursé » : le montant s'ouvre, prérempli ; la déclaration reste faite par le client.
+                          onSuccess: () =>
+                            void navigate({
+                              to: "/tickets/$receiptId",
+                              params: { receiptId: n.receiptId! },
+                              search: { declare: n.opportunityId! },
+                            }),
+                        },
+                      )
+                    }
                   >
-                    {t("v1.notif.yes")}
+                    {t("v1.notif.answerYes")}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      read.mutate(n.id);
-                      toast.info(t("v1.notif.noted"));
-                    }}
+                    disabled={answer.isPending}
+                    onClick={() =>
+                      answer.mutate(
+                        { notificationId: n.id, answer: "refused" },
+                        { onSuccess: () => toast.info(t("v1.notif.refusedNoted")) },
+                      )
+                    }
                   >
-                    {t("v1.notif.no")}
+                    {t("v1.notif.answerRefused")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={answer.isPending}
+                    onClick={() =>
+                      answer.mutate(
+                        { notificationId: n.id, answer: "not_yet" },
+                        { onSuccess: () => toast.info(t("v1.notif.notYetNoted")) },
+                      )
+                    }
+                  >
+                    {t("v1.notif.answerNotYet")}
                   </Button>
                 </div>
               ) : null}

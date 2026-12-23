@@ -232,3 +232,13 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Profil : statut de membre (oui / non / inconnu), demandé une fois ; délais des surveillances actives recalculés.
 - Wallet : un seul chiffre principal, liste par étape. Scanner : le détail s'ouvre après l'envoi.
 - Vérifié : tests unitaires (760), intégration sur base jetable (25/25, deux fois), vrai navigateur FR et EN.
+
+## V1 — Phase 4c : remboursement en magasin uniquement (fait)
+
+- Plus de « J'ai fait la demande en magasin » ni de statut « Demande faite » à l'écran (détail, Wallet, Accueil,
+  FR/EN). Le serveur refuse une nouvelle demande faite.
+- Anciennes données `claim_in_progress` : ni converties ni effacées ; affichées comme une baisse possible, à confirmer
+  en magasin, avec les mêmes actions.
+- Migration 0007 (+ rollback) : rappel 1 jour après la notification de baisse possible, sans déclaration ; trois
+  réponses (Oui, remboursé / Le magasin a refusé / Pas encore) ; au plus deux rappels.
+- Wallet : deux états. Vérifié : tests unitaires, intégration (25/25, deux fois), vrai navigateur FR et EN.

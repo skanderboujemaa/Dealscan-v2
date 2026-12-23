@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
+import { isPossible, POSSIBLE_STATUSES } from "@/lib/v1/wallet-v1";
 import { getMyHomeV1, getMyWalletV1, type V1OpportunityLine } from "@/lib/v1/wallet-v1.functions";
 
 function OpportunityLine({ o }: { o: V1OpportunityLine }) {
@@ -16,7 +17,7 @@ function OpportunityLine({ o }: { o: V1OpportunityLine }) {
     <>
       <p className="truncate font-semibold">{o.item ?? "—"}</p>
       <p className="text-sm">
-        {o.status === "to_confirm" || o.status === "eligible"
+        {isPossible(o.status)
           ? t("v1.opportunity.title", { amount: money(o.potentialCents) })
           : t(`v1.status.${o.status}` as MessageKey, { amount: money(o.declaredCents ?? 0) })}
       </p>
@@ -41,15 +42,11 @@ function OpportunityLine({ o }: { o: V1OpportunityLine }) {
   );
 }
 
+// Remboursement en magasin uniquement : deux états. Les anciennes « demandes faites » restent dans le premier ;
+// les opportunités refusées ou terminées ne sont pas listées (les données restent en base).
 const GROUPS: { key: MessageKey; statuses: readonly string[]; note?: MessageKey }[] = [
-  {
-    key: "v1.wallet.groupToConfirm",
-    statuses: ["to_confirm", "eligible"],
-    note: "v1.wallet.potentialNote",
-  },
-  { key: "v1.wallet.groupInProgress", statuses: ["claim_in_progress"] },
+  { key: "v1.wallet.groupToConfirm", statuses: POSSIBLE_STATUSES, note: "v1.wallet.potentialNote" },
   { key: "v1.wallet.groupReceived", statuses: ["refund_received"] },
-  { key: "v1.wallet.groupClosed", statuses: ["rejected", "expired", "not_eligible"] },
 ];
 
 /** Un seul chiffre principal (déclaré par vous) et la liste des opportunités, séparée par étape. */
@@ -91,7 +88,7 @@ export function V1WalletPage() {
                 <section
                   key={g.key}
                   className="mt-6"
-                  data-testid={`v1-wallet-group-${g.statuses[0]}`}
+                  data-testid={`v1-wallet-group-${g.statuses[0]!}`}
                 >
                   <h2 className="font-bold">{t(g.key)}</h2>
                   {g.note ? (

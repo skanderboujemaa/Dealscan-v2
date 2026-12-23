@@ -11,7 +11,7 @@ import { analyzeReceiptV1 } from "@/lib/v1/receipts-v1.server";
 import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications-v1";
 import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
 import { sha256Hex } from "@/lib/receipt-file";
-import { declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
+import { answerReminder, declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
 import { applyMemberStatus } from "@/lib/v1/profile-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
@@ -103,6 +103,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0004_v1_receipt_analysis.sql" });
     psql("", { file: "db/v1/migrations/0005_v1_refund_declaration.sql" });
     psql("", { file: "db/v1/migrations/0006_v1_refund_reminder.sql" });
+    psql("", { file: "db/v1/migrations/0007_v1_store_only_reminder.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -110,6 +111,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0007_v1_store_only_reminder.sql" });
     psql("", { file: "db/v1/rollback/0006_v1_refund_reminder.sql" });
     psql("", { file: "db/v1/rollback/0005_v1_refund_declaration.sql" });
     psql("", { file: "db/v1/rollback/0004_v1_receipt_analysis.sql" });
@@ -777,7 +779,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
            ON CONFLICT (provider) DO UPDATE SET enabled = true, stopped_reason = NULL`);
     });
     it.skipIf(!apiUrl || !serviceKey)(
-      "request, refusal, received with a verified proof; wallet counts declared amounts only",
+      "refusal, received with a verified proof; wallet counts declared amounts only",
       async () => {
         const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
         const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
@@ -813,19 +815,19 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
         expect(
           asUser(G, `SELECT public.v1_declare_refund('${G}', '${opp}', 'rejected', NULL, NULL)`).ok,
         ).toBe(false);
+        expect(await declareRefund(admin, H, { opportunityId: opp, status: "rejected" })).toBe(
+          "unknown_opportunity",
+        );
+        // Remboursement en magasin uniquement : plus de « demande faite » (le serveur la refuse).
         expect(
-          await declareRefund(admin, H, { opportunityId: opp, status: "claim_in_progress" }),
-        ).toBe("unknown_opportunity");
-
-        expect(
-          await declareRefund(admin, G, { opportunityId: opp, status: "claim_in_progress" }),
-        ).toBe("saved");
-        expect(
-          await declareRefund(admin, G, { opportunityId: opp, status: "claim_in_progress" }),
-        ).toBe("unchanged");
+          await declareRefund(admin, G, {
+            opportunityId: opp,
+            status: "claim_in_progress" as never,
+          }),
+        ).toBe("invalid_status");
         expect(await wallet()).toMatchObject({
-          toConfirmCents: 0,
-          claimInProgressCents: 5000,
+          toConfirmCents: 5000,
+          claimInProgressCents: 0,
           receivedCents: 0,
         });
 
@@ -877,7 +879,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
           one(
             `SELECT count(*) FROM public.audit_log WHERE action = 'refund.declared' AND actor_id = '${G}'`,
           ),
-        ).toBe("3");
+        ).toBe("2");
 
         // Un nouveau relevé ne touche jamais un remboursement déclaré.
         await simulatePriceReading(
@@ -977,20 +979,25 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
           expect(error).toBeNull();
           return data;
         };
-        expect(await remind()).toBe(0); // pas encore de demande
-        expect(
-          await declareRefund(admin, K, { opportunityId: opp, status: "claim_in_progress" }),
-        ).toBe("saved");
-        expect(await remind()).toBe(0); // moins d'un jour
-        one(
-          `UPDATE public.opportunities SET updated_at = now() - interval '25 hours' WHERE id = '${opp}'`,
-        );
+        const reminders = () =>
+          one(
+            `SELECT count(*) FROM public.notifications WHERE opportunity_id = '${opp}' AND kind = 'refund_reminder'`,
+          );
+        const age = (sqlWhere: string, interval: string) =>
+          one(
+            `UPDATE public.notifications SET created_at = now() - interval '${interval}' WHERE ${sqlWhere}`,
+          );
+        expect(await remind()).toBe(0); // la notification de baisse possible a moins d'un jour
+        age(`opportunity_id = '${opp}' AND kind = 'opportunity'`, "25 hours");
         one(`UPDATE public.profiles SET notifications_enabled = false WHERE id = '${K}'`);
         expect(await remind()).toBe(0); // notifications coupées par le client
         one(`UPDATE public.profiles SET notifications_enabled = true WHERE id = '${K}'`);
         expect(await remind()).toBe(1);
-        expect(await remind()).toBe(0); // un seul rappel par demande
+        expect(await remind()).toBe(0); // un seul premier rappel
         expect(asUser(K, `SELECT public.v1_refund_reminders('${K}')`).ok).toBe(false);
+        expect(
+          asUser(K, `SELECT public.v1_answer_reminder('${K}', gen_random_uuid(), 'yes')`).ok,
+        ).toBe(false);
 
         const { data, error } = await admin
           .from("notifications")
@@ -1006,19 +1013,85 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
           receiptId: r,
           read: false,
         });
+        const first = n[0]!.id;
 
-        // La déclaration suivante (refus) range le rappel ; aucune déclaration n'est faite à la place du client.
-        expect(await declareRefund(admin, K, { opportunityId: opp, status: "rejected" })).toBe(
-          "saved",
+        // « Pas encore » : un seul rappel de plus, 3 jours après la réponse, puis plus rien.
+        expect(
+          await answerReminder(admin, "a3000000-0000-4000-8000-0000000000ff", {
+            notificationId: first,
+            answer: "not_yet",
+          }),
+        ).toEqual({ status: "unknown_reminder" });
+        expect(
+          await answerReminder(admin, K, { notificationId: first, answer: "not_yet" }),
+        ).toEqual({ status: "saved" });
+        expect(await answerReminder(admin, K, { notificationId: first, answer: "yes" })).toEqual({
+          status: "already_answered",
+        });
+        expect(await remind()).toBe(0); // moins de 3 jours
+        one(
+          `UPDATE public.notifications SET params = params || jsonb_build_object('answered_at', now() - interval '73 hours') WHERE id = '${first}'`,
+        );
+        expect(await remind()).toBe(1);
+        expect(reminders()).toBe("2");
+        const second = one(
+          `SELECT id FROM public.notifications WHERE opportunity_id = '${opp}' AND kind = 'refund_reminder' AND params->>'round' = '2'`,
         );
         expect(
+          await answerReminder(admin, K, { notificationId: second, answer: "not_yet" }),
+        ).toEqual({ status: "saved" });
+        one(
+          `UPDATE public.notifications SET params = params || jsonb_build_object('answered_at', now() - interval '10 days') WHERE id = '${second}'`,
+        );
+        expect(await remind()).toBe(0); // deux rappels au plus
+        expect(reminders()).toBe("2");
+        expect(
           one(
-            `SELECT (read_at IS NOT NULL)::text FROM public.notifications WHERE user_id = '${K}' AND kind = 'refund_reminder'`,
+            `SELECT count(*) FROM public.audit_log WHERE action = 'reminder.answered' AND actor_id = '${K}'`,
           ),
-        ).toBe("true");
+        ).toBe("2");
+
+        // « Le magasin a refusé » : la déclaration de refus du client ; aucun montant, aucune preuve.
+        one(
+          `UPDATE public.notifications SET params = params - 'answer', read_at = NULL WHERE id = '${second}'`,
+        );
+        expect(
+          await answerReminder(admin, K, { notificationId: second, answer: "refused" }),
+        ).toEqual({
+          status: "saved",
+          declared: "saved",
+        });
         expect(one(`SELECT status FROM public.opportunities WHERE id = '${opp}'`)).toBe("rejected");
         expect(one(`SELECT count(*) FROM public.refund_declarations WHERE user_id = '${K}'`)).toBe(
           "0",
+        );
+        expect(
+          one(
+            `SELECT count(*) FROM public.notifications WHERE opportunity_id = '${opp}' AND kind = 'refund_reminder' AND read_at IS NULL`,
+          ),
+        ).toBe("0");
+
+        // Ancienne « demande faite » : rien n'est converti, elle reste lisible et reçoit le rappel comme une baisse possible.
+        const item2 = one(
+          `SELECT id FROM public.receipt_items WHERE receipt_id = '${r}' AND sku = '99000002'`,
+        );
+        expect(
+          await simulatePriceReading(
+            admin,
+            K,
+            { itemId: item2, priceCents: 15000, dayOffset: 8 },
+            env,
+            now,
+          ),
+        ).toMatchObject({ status: "done", opportunity: true });
+        const opp2 = one(
+          `SELECT o.id FROM public.opportunities o JOIN public.watches w ON w.id = o.watch_id WHERE w.receipt_item_id = '${item2}'`,
+        );
+        one(`UPDATE public.opportunities SET status = 'claim_in_progress' WHERE id = '${opp2}'`);
+        age(`opportunity_id = '${opp2}' AND kind = 'opportunity'`, "2 days");
+        expect(await remind()).toBe(1);
+        expect(one(`SELECT status FROM public.opportunities WHERE id = '${opp2}'`)).toBe(
+          "claim_in_progress",
         );
       },
       30_000,

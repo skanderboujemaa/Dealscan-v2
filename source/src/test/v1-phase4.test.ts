@@ -147,8 +147,8 @@ describe("declareRefund (server)", () => {
     ]);
   });
 
-  it("a request or a refusal carries no amount and no proof", async () => {
-    for (const status of ["claim_in_progress", "rejected"] as const) {
+  it("a refusal carries no amount and no proof", async () => {
+    for (const status of ["rejected"] as const) {
       const f = fakeAdmin();
       await declareRefund(f.admin, U, {
         opportunityId: O,
@@ -164,8 +164,16 @@ describe("declareRefund (server)", () => {
   it("an unexpected database answer is an error, never a success", async () => {
     const f = fakeAdmin({ rpc: "paid" });
     await expect(
-      declareRefund(f.admin, U, { opportunityId: O, status: "claim_in_progress" }),
+      declareRefund(f.admin, U, { opportunityId: O, status: "rejected" }),
     ).rejects.toThrow("declaration_failed");
+  });
+
+  it("store-only: a 'request made' is refused by the server, before the database", async () => {
+    const f = fakeAdmin();
+    expect(
+      await declareRefund(f.admin, U, { opportunityId: O, status: "claim_in_progress" as never }),
+    ).toBe("invalid_status");
+    expect(f.calls.rpc).toEqual([]);
   });
 });
 

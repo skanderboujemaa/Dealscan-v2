@@ -1,7 +1,13 @@
 // Wallet V1 : règles pures. Les montants viennent du serveur (v1_wallet) ; « reçu » = déclaré par le client.
 import { extensionFor } from "../receipt-file";
 
-export const DECLARABLE_STATUSES = ["claim_in_progress", "refund_received", "rejected"] as const;
+// Remboursement en magasin uniquement : le client déclare un remboursement obtenu (avec preuve) ou un refus.
+// « claim_in_progress » (ancienne « demande faite ») n'est plus déclarable ; les lignes existantes restent lisibles.
+export const DECLARABLE_STATUSES = ["refund_received", "rejected"] as const;
+/** Opportunité encore ouverte : baisse possible, à confirmer en magasin (anciennes demandes faites comprises). */
+export const POSSIBLE_STATUSES = ["to_confirm", "eligible", "claim_in_progress"] as const;
+export const isPossible = (status: string) =>
+  (POSSIBLE_STATUSES as readonly string[]).includes(status);
 export type DeclarableStatus = (typeof DECLARABLE_STATUSES)[number];
 /** Statuts d'où le client peut déclarer quelque chose (jamais depuis « expiré » ou « non admissible »). */
 export const OPEN_STATUSES = [

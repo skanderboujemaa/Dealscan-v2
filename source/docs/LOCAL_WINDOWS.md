@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0006, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0007, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -290,8 +290,6 @@ Le fournisseur simulé (`simulated_local`) n'existe que dans cette base locale (
 rien n'est facturé). Le vrai fournisseur (`apify_bestbuy_ca`) reste fermé.
 
 **Phase 4 — déclaration du client et Wallet** (après un relevé simulé à 449,99 $ sur le téléviseur) :
-- Détail → dans l'encadré « Baisse possible » : « J'ai fait la demande en magasin » → « Demande faite en magasin
-  (déclarée par vous) » ; Wallet → « Demandes faites en magasin : 50,00 $ » ;
 - « J'ai obtenu le remboursement » → montant + photo du reçu (JPEG, PNG, WebP ou PDF, n'importe quelle image fictive) ;
   `600` → refusé (« dépasse ce que vous avez payé ») ; `40,00` → « Remboursement obtenu : 40,00 $ (déclaré par vous) » ;
 - Wallet → « Remboursements déclarés par vous : 40,00 $ », « Rien à retirer », la ligne du téléviseur ;
@@ -303,13 +301,23 @@ rien n'est facturé). Le vrai fournisseur (`apify_bestbuy_ca`) reste fermé.
 - Détail : les articles d'abord, la politique ensuite, « Voir les conditions » replié ; en bas, un seul panneau
   replié « Outils de test (simulation) » (choix de l'article, prix, jour) ;
 - après un relevé à 449,99 $ : « J'ai été remboursé » (bouton principal) ouvre le montant prérempli `50,00` et la
-  photo ; « J'ai fait la demande en magasin » et « Le magasin a refusé » sont des liens ;
-- rappel : il apparaît dans Notifications quand la demande date de plus d'un jour. Pour le voir tout de suite, dans
-  Supabase Studio (SQL) : `UPDATE public.opportunities SET updated_at = now() - interval '25 hours' WHERE status =
-  'claim_in_progress';` puis rouvrez Notifications → « Oui » ouvre le montant prérempli, « Non » range le rappel ;
+  photo ; « Le magasin a refusé » est un lien ;
 - Profil → « Statut de membre du magasin » : « Non » ramène la surveillance à 30 jours, « Oui » ou « Je ne sais pas »
   à 60 jours (« Je ne sais pas » garde « à confirmer ») ;
 - Wallet → un seul chiffre (« Remboursements déclarés par vous ») puis la liste par étape.
+
+**Phase 4c — remboursement en magasin uniquement** (base rechargée avec 0007 : `db reset` puis le script ; ensuite
+déconnectez-vous et reconnectez-vous) :
+- Détail : « J'ai été remboursé » (bouton principal, montant prérempli) et « Le magasin a refusé » (lien), plus de
+  « demande faite » ;
+- rappel « Êtes-vous allé en magasin ? Avez-vous obtenu votre remboursement ? » : il apparaît 1 jour après la
+  notification de baisse possible, si rien n'a été déclaré. Pour le voir tout de suite, dans Supabase Studio (SQL) :
+  `UPDATE public.notifications SET created_at = now() - interval '25 hours' WHERE kind = 'opportunity';` puis
+  rouvrez Notifications ;
+- « Oui, remboursé » ouvre le montant prérempli ; « Le magasin a refusé » enregistre votre refus ; « Pas encore »
+  donne un seul dernier rappel, 3 jours plus tard (pour le voir : `UPDATE public.notifications SET params = params ||
+  jsonb_build_object('answered_at', now() - interval '73 hours') WHERE kind = 'refund_reminder';`) ;
+- Wallet : deux états, « Baisse possible, à confirmer en magasin » et « Remboursement déclaré par vous ».
 
 Pas encore branchée sur la V1 : la page Politiques (phase 5).
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.

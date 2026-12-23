@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { dataModel } from "./app-mode";
 import { torontoDay } from "./price-provider";
 import type { V1Db } from "./receipts-v1.server";
-import { DECLARABLE_STATUSES, proofStoragePath } from "./wallet-v1";
+import { DECLARABLE_STATUSES, isPossible, proofStoragePath } from "./wallet-v1";
 
 function requireV1() {
   if (dataModel(process.env) !== "v1") throw new Error("v1_disabled");
@@ -155,6 +155,19 @@ export const getMyHomeV1 = createServerFn({ method: "GET" })
       receipts: receipts.count ?? 0,
       watched: w.length,
       nextDeadline: w[0]?.deadline ?? null,
-      toConfirm: lines.filter((l) => l.status === "to_confirm").slice(0, 3),
+      toConfirm: lines.filter((l) => isPossible(l.status)).slice(0, 3),
     };
+  });
+
+export const answerReminderV1 = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) =>
+    z
+      .object({ notificationId: z.string().uuid(), answer: z.enum(["yes", "refused", "not_yet"]) })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    requireV1();
+    const { answerReminder } = await import("./wallet-v1.server");
+    return answerReminder(await adminDb(), context.userId, data);
   });

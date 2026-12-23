@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
 import { visibleReasons } from "@/lib/v1/notifications-v1";
-import { canDeclare } from "@/lib/v1/wallet-v1";
+import { canDeclare, isPossible } from "@/lib/v1/wallet-v1";
 import { DeclareActions } from "./declare-v1";
 import { moneyToCents } from "@/lib/v1/price-provider";
 import { simulatePriceReadingV1 } from "@/lib/v1/prices-v1.functions";
@@ -45,7 +45,8 @@ export function ItemPriceV1({
   const { t, money, day } = useLocale();
   if (!item.watch) return null;
   const opp = item.opportunity && canDeclare(item.opportunity.status) ? item.opportunity : null;
-  const possible = opp?.status === "to_confirm" || opp?.status === "eligible";
+  // Une ancienne « demande faite » (claim_in_progress) s'affiche comme une baisse possible, à confirmer en magasin.
+  const possible = !!opp && isPossible(opp.status);
   return (
     <div className="space-y-1 pt-1">
       {item.onlinePrice ? (

@@ -110,7 +110,11 @@ describe("refund reminder notification: question, Yes / No", () => {
     expect(notificationKeys({ ...n, item: null }).body).toBe("v1.notif.refund_reminder.bodyShort");
     expect(fr["v1.notif.refund_reminder.title"]).toMatch(/\?$/);
     expect(en["v1.notif.refund_reminder.title"]).toMatch(/\?$/);
-    for (const k of ["v1.notif.yes", "v1.notif.no", "v1.notif.noted"] as const) {
+    for (const k of [
+      "v1.notif.answerYes",
+      "v1.notif.answerRefused",
+      "v1.notif.answerNotYet",
+    ] as const) {
       expect(fr[k]).toBeTruthy();
       expect(en[k]).toBeTruthy();
     }
@@ -129,8 +133,8 @@ describe("refund reminder notification: question, Yes / No", () => {
 });
 
 describe("a declaration clears the pending reminder", () => {
-  it("after received or refused, never after a new request", async () => {
-    for (const status of ["rejected", "claim_in_progress"] as const) {
+  it("after received or refused", async () => {
+    for (const status of ["rejected"] as const) {
       const f = fakeDb();
       expect(await declareRefund(f.db, "u1", { opportunityId: "o1", status })).toBe("saved");
       const cleared = f.writes.filter((w) => w.table === "notifications" && w.op === "update");
@@ -212,8 +216,7 @@ describe("wiring of the simpler path", () => {
   it("wallet: one main figure, no duplicate cards, steps kept apart", () => {
     const w = read("src/components/v1/wallet-v1.tsx");
     expect(w).not.toMatch(/function Stat\(/);
-    for (const k of ["groupToConfirm", "groupInProgress", "groupReceived"])
-      expect(w).toContain(`v1.wallet.${k}`);
+    for (const k of ["groupToConfirm", "groupReceived"]) expect(w).toContain(`v1.wallet.${k}`);
     expect(w).toContain("v1.wallet.withdrawable");
     expect(fr["v1.wallet.withdrawable"]).toBe("Rien à retirer : DealScan ne verse pas d'argent.");
   });

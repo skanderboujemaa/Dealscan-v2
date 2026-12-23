@@ -118,3 +118,14 @@ Voir `docs/PRICE_PROVIDER.md`.
 - Appelée quand le client ouvre l'app (lecture des notifications). Aucun worker, aucun planificateur, aucun courriel.
 - Rollback : `db/v1/rollback/0006_v1_refund_reminder.sql`. Il n'efface aucune ligne ; l'ancienne contrainte revient en
   NOT VALID.
+
+## 0007 — Remboursement en magasin uniquement : rappel sans « demande faite »
+
+- `v1_refund_reminders(user)` est remplacée : rappel 1 jour après la première notification de baisse possible, si
+  aucune déclaration n'existe ; un second et dernier rappel 3 jours après une réponse « Pas encore ».
+- `v1_answer_reminder(user, notification, answer)` : serveur uniquement ; une seule réponse par rappel
+  (`yes`, `refused`, `not_yet`), journal `reminder.answered`. « Le magasin a refusé » devient ensuite la
+  déclaration de refus du client (`v1_declare_refund`, 0005).
+- Le serveur n'accepte plus de nouvelle « demande faite » (`claim_in_progress`). Les lignes existantes ne sont ni
+  converties ni effacées : l'app les affiche comme une baisse possible, à confirmer en magasin.
+- Rollback : `db/v1/rollback/0007_v1_store_only_reminder.sql` (remet la fonction de 0006, n'efface aucune ligne).

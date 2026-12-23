@@ -83,12 +83,8 @@ export function DeclareActions({
     onError: (e) => toast.error(e instanceof DeclareError ? e.message : t("v1.declare.failed")),
   });
 
-  // Liens secondaires : la demande faite en magasin et le refus restent des déclarations du client.
+  // Remboursement en magasin uniquement : un seul lien secondaire, le refus du magasin (déclaré par le client).
   const secondary: { status: DeclarableStatus; label: Parameters<typeof t>[0] }[] = [];
-  if (status === "to_confirm" || status === "eligible")
-    secondary.push({ status: "claim_in_progress", label: "v1.declare.claim" });
-  if (status === "rejected")
-    secondary.push({ status: "claim_in_progress", label: "v1.declare.reclaim" });
   if (status !== "rejected" && status !== "refund_received")
     secondary.push({ status: "rejected", label: "v1.declare.rejected" });
 
