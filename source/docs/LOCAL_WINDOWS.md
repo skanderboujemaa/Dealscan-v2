@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0007, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0008, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -318,6 +318,13 @@ déconnectez-vous et reconnectez-vous) :
   donne un seul dernier rappel, 3 jours plus tard (pour le voir : `UPDATE public.notifications SET params = params ||
   jsonb_build_object('answered_at', now() - interval '73 hours') WHERE kind = 'refund_reminder';`) ;
 - Wallet : deux états, « Baisse possible, à confirmer en magasin » et « Remboursement déclaré par vous ».
+
+**Phase 4d — preuve facultative** (base rechargée avec 0008 : `db reset` puis le script ; ensuite déconnectez-vous et
+reconnectez-vous) :
+- « J'ai été remboursé » → montant prérempli, puis « Déclarer le remboursement » directement, sans photo ;
+  `600` reste refusé (plus que le prix payé) ;
+- « Ajouter une preuve (facultatif) » affiche le champ photo ; une photo ajoutée est revérifiée par le serveur ;
+- « Supprimer le ticket » efface aussi les preuves éventuelles.
 
 Pas encore branchée sur la V1 : la page Politiques (phase 5).
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.

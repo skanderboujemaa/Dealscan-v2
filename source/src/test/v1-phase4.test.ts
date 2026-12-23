@@ -81,7 +81,7 @@ describe("proof path and file rules", () => {
 });
 
 describe("declareRefund (server)", () => {
-  it("received needs a proof: nothing is written without it", async () => {
+  it("received without proof (optional, 0008): no file is read, no path is sent", async () => {
     const f = fakeAdmin();
     expect(
       await declareRefund(f.admin, U, {
@@ -89,8 +89,9 @@ describe("declareRefund (server)", () => {
         status: "refund_received",
         amountCents: 5000,
       }),
-    ).toBe("proof_required");
-    expect(f.calls.rpc).toEqual([]);
+    ).toBe("saved");
+    expect(f.calls.download).toEqual([]);
+    expect(f.calls.rpc[0]?.[1]).toMatchObject({ p_amount_cents: 5000, p_proof_path: null });
   });
 
   it("refuses a proof that is missing, of the wrong type, or different from what was announced", async () => {

@@ -129,3 +129,14 @@ Voir `docs/PRICE_PROVIDER.md`.
 - Le serveur n'accepte plus de nouvelle « demande faite » (`claim_in_progress`). Les lignes existantes ne sont ni
   converties ni effacées : l'app les affiche comme une baisse possible, à confirmer en magasin.
 - Rollback : `db/v1/rollback/0007_v1_store_only_reminder.sql` (remet la fonction de 0006, n'efface aucune ligne).
+
+## 0008 — Preuve facultative pour un remboursement déclaré
+
+- `v1_declare_refund` est remplacée (même signature ; 0005 inchangée) : la preuve n'est plus exigée. Le montant reste
+  obligatoire, > 0 et au plus ce qui a été payé pour la ligne.
+- Une preuve fournie doit être dans `proofs/<client>/<opportunité>/<empreinte>.<ext>` ; le serveur la revérifie
+  (taille, empreinte) avant l'appel. Même montant sans nouvelle preuve : « unchanged », la preuve déjà déposée reste.
+- Effacement : inchangé (0002). Une preuve existante part dans la file d'effacement avec le ticket, le compte ou la
+  purge ; une déclaration sans preuve n'y ajoute rien.
+- Aucune ligne existante n'est modifiée. Rollback : `db/v1/rollback/0008_v1_optional_proof.sql` (remet la règle de
+  0005, n'efface aucune ligne).

@@ -30,8 +30,8 @@ export async function declareRefund(
   // Le serveur ne fait confiance à aucun statut venu du navigateur.
   if (!(DECLARABLE_STATUSES as readonly string[]).includes(input.status)) return "invalid_status";
   let proofPath: string | null = null;
-  if (input.status === "refund_received") {
-    if (!input.proof) return "proof_required";
+  // Preuve facultative (0008). Si elle est fournie, le serveur la revérifie (type, taille, empreinte).
+  if (input.status === "refund_received" && input.proof) {
     if (
       !/^[a-f0-9]{64}$/.test(input.proof.hash) ||
       !proofFileOk(input.proof.mime, input.proof.size)

@@ -13,6 +13,7 @@ import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
 import { sha256Hex } from "@/lib/receipt-file";
 import { answerReminder, declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
 import { applyMemberStatus } from "@/lib/v1/profile-v1.server";
+import { deleteAccount, exportUserData } from "@/lib/v1/privacy.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -104,6 +105,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0005_v1_refund_declaration.sql" });
     psql("", { file: "db/v1/migrations/0006_v1_refund_reminder.sql" });
     psql("", { file: "db/v1/migrations/0007_v1_store_only_reminder.sql" });
+    psql("", { file: "db/v1/migrations/0008_v1_optional_proof.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -111,6 +113,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0008_v1_optional_proof.sql" });
     psql("", { file: "db/v1/rollback/0007_v1_store_only_reminder.sql" });
     psql("", { file: "db/v1/rollback/0006_v1_refund_reminder.sql" });
     psql("", { file: "db/v1/rollback/0005_v1_refund_declaration.sql" });
@@ -835,9 +838,14 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
         const bytes = new TextEncoder().encode("recu-remboursement-fictif-g").buffer;
         const proof = { hash: await sha256Hex(bytes), mime: "image/png", size: bytes.byteLength };
         const base = { opportunityId: opp, status: "refund_received" as const };
-        expect(await declareRefund(admin, G, { ...base, amountCents: 4000 })).toBe(
-          "proof_required",
+        // Preuve facultative (0008) : le montant suffit, toujours plafonné au prix payé.
+        expect(await declareRefund(admin, G, { ...base, amountCents: 50000 })).toBe(
+          "amount_too_high",
         );
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000 })).toBe("saved");
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000 })).toBe("unchanged");
+        expect((await wallet()).receivedCents).toBe(4000);
+        // Une preuve annoncée mais absente ou différente est refusée.
         expect(await declareRefund(admin, G, { ...base, amountCents: 4000, proof })).toBe(
           "proof_invalid",
         );
@@ -860,6 +868,8 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
         expect(await declareRefund(admin, G, { ...base, amountCents: 4000, proof })).toBe(
           "unchanged",
         );
+        // Même montant sans nouvelle preuve : rien ne change, la preuve déjà déposée reste attachée.
+        expect(await declareRefund(admin, G, { ...base, amountCents: 4000 })).toBe("unchanged");
         expect(await wallet()).toMatchObject({
           toConfirmCents: 0,
           claimInProgressCents: 0,
@@ -879,7 +889,12 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
           one(
             `SELECT count(*) FROM public.audit_log WHERE action = 'refund.declared' AND actor_id = '${G}'`,
           ),
-        ).toBe("2");
+        ).toBe("3");
+        expect(
+          one(
+            `SELECT string_agg(amount_cents || ':' || coalesce(proof_path, 'sans'), ',' ORDER BY declared_at) FROM public.refund_declarations WHERE user_id = '${G}'`,
+          ),
+        ).toBe(`4000:sans,4000:${path},4500:${path}`);
 
         // Un nouveau relevé ne touche jamais un remboursement déclaré.
         await simulatePriceReading(
@@ -895,7 +910,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
           ),
         ).toBe("refund_received:5000");
         // Le client lit ses déclarations, jamais celles des autres.
-        expect(asUser(G, `SELECT count(*) FROM public.refund_declarations`).out).toBe("2");
+        expect(asUser(G, `SELECT count(*) FROM public.refund_declarations`).out).toBe("3");
         expect(asUser(H, `SELECT count(*) FROM public.refund_declarations`).out).toBe("0");
 
         // Suppression du ticket : la preuve part dans la file d'effacement.
@@ -1098,6 +1113,116 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     );
     afterAll(() => {
       if (enabled) one(`DELETE FROM auth.users WHERE id = '${K}'`);
+    });
+  });
+
+  describe("phase 4d: optional proof; a proof is always erased (ticket, account, deletion queue)", () => {
+    const L = "a4000000-0000-4000-8000-0000000000a4";
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(L, "l@example.test");
+      // Compte supprimé par l'API d'authentification : ses colonnes de jeton ne doivent pas être NULL.
+      one(`UPDATE auth.users SET confirmation_token = '', recovery_token = '', email_change_token_new = '',
+           email_change = '', email_change_token_current = '', phone_change = '', phone_change_token = '',
+           reauthentication_token = '' WHERE id = '${L}'`);
+      one(`INSERT INTO public.price_provider_budget (provider, enabled) VALUES ('simulated_local', true)
+           ON CONFLICT (provider) DO UPDATE SET enabled = true, stopped_reason = NULL`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "no proof is accepted; export shows it; deleting the account erases the proof file",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date("2027-01-10T15:00:00Z");
+        const hash = "4".repeat(64);
+        const r = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${L}', '${hash}', '${L}/${hash}.png', 'image/png', 10) RETURNING id`,
+        );
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+        const items = one(
+          `SELECT string_agg(id::text, ',' ORDER BY line_number) FROM public.receipt_items WHERE receipt_id = '${r}' AND sku IS NOT NULL`,
+        ).split(",");
+        const opps: string[] = [];
+        for (const [i, price] of [
+          [items[0]!, 44999],
+          [items[1]!, 15000],
+        ] as const) {
+          expect(
+            await simulatePriceReading(
+              admin,
+              L,
+              { itemId: i, priceCents: price, dayOffset: 12 },
+              env,
+              now,
+            ),
+          ).toMatchObject({ status: "done", opportunity: true });
+          opps.push(
+            one(
+              `SELECT o.id FROM public.opportunities o JOIN public.watches w ON w.id = o.watch_id WHERE w.receipt_item_id = '${i}'`,
+            ),
+          );
+        }
+        // Sans preuve : enregistrée, comptée dans le Wallet comme « déclaré par vous ».
+        expect(
+          await declareRefund(admin, L, {
+            opportunityId: opps[0]!,
+            status: "refund_received",
+            amountCents: 5000,
+          }),
+        ).toBe("saved");
+        expect((await walletTotals(admin, L)).receivedCents).toBe(5000);
+        expect(
+          one(
+            `SELECT (details->>'with_proof') FROM public.audit_log WHERE action = 'refund.declared' AND actor_id = '${L}'`,
+          ),
+        ).toBe("false");
+        // Avec preuve : revérifiée puis attachée.
+        const bytes = new TextEncoder().encode("recu-remboursement-fictif-l").buffer;
+        const proof = { hash: await sha256Hex(bytes), mime: "image/png", size: bytes.byteLength };
+        const path = `${L}/${opps[1]}/${proof.hash}.png`;
+        expect(
+          (
+            await admin.storage
+              .from("proofs")
+              .upload(path, new Uint8Array(bytes), { contentType: "image/png" })
+          ).error,
+        ).toBeNull();
+        expect(
+          await declareRefund(admin, L, {
+            opportunityId: opps[1]!,
+            status: "refund_received",
+            amountCents: 4999,
+            proof,
+          }),
+        ).toBe("saved");
+        // Export : les deux déclarations, l'une sans preuve, l'autre avec son chemin.
+        const exported = (await exportUserData(admin, L)) as {
+          refund_declarations: { amount_cents: number; proof_path: string | null }[];
+        };
+        expect(exported.refund_declarations.map((d) => [d.amount_cents, d.proof_path])).toEqual([
+          [5000, null],
+          [4999, path],
+        ]);
+        const files = async () =>
+          ((await admin.storage.from("proofs").list(`${L}/${opps[1]}`)).data ?? []).length;
+        expect(await files()).toBe(1);
+        // Suppression du compte : tout part, et la file d'effacement efface réellement le fichier de preuve.
+        expect(await deleteAccount(admin as never, L)).toMatchObject({
+          status: "deleted",
+          failed: 0,
+        });
+        expect(await files()).toBe(0);
+        expect(one(`SELECT count(*) FROM public.file_deletions WHERE path LIKE '${L}/%'`)).toBe(
+          "0",
+        );
+        expect(one(`SELECT count(*) FROM public.refund_declarations WHERE user_id = '${L}'`)).toBe(
+          "0",
+        );
+      },
+      30_000,
+    );
+    afterAll(() => {
+      if (enabled) one(`DELETE FROM auth.users WHERE id = '${L}'`);
     });
   });
 });

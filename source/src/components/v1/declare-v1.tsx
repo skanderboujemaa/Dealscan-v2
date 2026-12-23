@@ -46,6 +46,7 @@ export function DeclareActions({
     box.current?.scrollIntoView({ block: "center" });
   }, [autoOpen]);
   const [file, setFile] = useState<File | null>(null);
+  const [showProof, setShowProof] = useState(false);
 
   const m = useMutation({
     mutationFn: async (v: { status: DeclarableStatus; amountCents?: number; file?: File }) => {
@@ -75,6 +76,7 @@ export function DeclareActions({
       if (r.status === "saved") {
         setOpen(false);
         setFile(null);
+        setShowProof(false);
       }
       void qc.invalidateQueries({ queryKey: ["v1-receipt", receiptId] });
       void qc.invalidateQueries({ queryKey: ["v1-wallet"] });
@@ -143,11 +145,8 @@ export function DeclareActions({
               toast.error(t("v1.declare.result.amount_invalid"));
               return;
             }
-            if (!file) {
-              toast.error(t("v1.declare.result.proof_required"));
-              return;
-            }
-            m.mutate({ status: "refund_received", amountCents: cents, file });
+            // Preuve facultative : le montant suffit ; une photo ajoutée est revérifiée par le serveur.
+            m.mutate({ status: "refund_received", amountCents: cents, ...(file ? { file } : {}) });
           }}
         >
           <div className="space-y-1">
@@ -162,17 +161,30 @@ export function DeclareActions({
             />
             <p className="text-xs text-muted-foreground">{t("v1.declare.amountHelp")}</p>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor={proofId} className="text-xs">
-              {t("v1.declare.proof")}
-            </Label>
-            <Input
-              id={proofId}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
-          </div>
+          {showProof ? (
+            <div className="space-y-1">
+              <Label htmlFor={proofId} className="text-xs">
+                {t("v1.declare.proof")}
+              </Label>
+              <Input
+                id={proofId}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="link"
+              className="h-auto px-0 text-xs"
+              data-testid="v1-add-proof"
+              onClick={() => setShowProof(true)}
+            >
+              {t("v1.declare.addProof")}
+            </Button>
+          )}
           <p className="text-xs text-muted-foreground">{t("v1.declare.note")}</p>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={m.isPending}>

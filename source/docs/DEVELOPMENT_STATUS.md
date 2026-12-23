@@ -242,3 +242,11 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Migration 0007 (+ rollback) : rappel 1 jour après la notification de baisse possible, sans déclaration ; trois
   réponses (Oui, remboursé / Le magasin a refusé / Pas encore) ; au plus deux rappels.
 - Wallet : deux états. Vérifié : tests unitaires, intégration (25/25, deux fois), vrai navigateur FR et EN.
+
+## V1 — Phase 4d : preuve facultative (fait)
+
+- Déclaration « J'ai été remboursé » : montant prérempli, modifiable, plafonné au prix payé ; photo derrière
+  « Ajouter une preuve (facultatif) ». Une preuve fournie reste revérifiée par le serveur.
+- Migration 0008 (+ rollback) ; 0005 inchangée ; aucune donnée existante modifiée.
+- Effacement des preuves (ticket, compte, file d'effacement) vérifié par un test d'intégration.
+- Vérifié : tests unitaires (780), intégration (26/26, deux fois), vrai navigateur FR et EN.
