@@ -36,6 +36,9 @@ export const Route = createFileRoute("/tickets_/$receiptId")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  // V1 : ?declare=<opportunité> ouvre directement le montant (réponse « Oui » au rappel). Valeur vérifiée.
+  validateSearch: (s: Record<string, unknown>): { declare?: string } =>
+    typeof s["declare"] === "string" && /^[0-9a-f-]{36}$/.test(s["declare"]) ? { declare: s["declare"] } : {},
   component: ReceiptDetailPage,
 });
 
@@ -65,9 +68,10 @@ function ReceiptDetailPage() {
   const { t } = useLocale();
   const mode = useAppMode();
   const { receiptId } = Route.useParams();
+  const { declare } = Route.useSearch();
   return (
     <AppShell title={t("detail.metaTitle")}>
-      {!mode.ready ? null : mode.dataModel === "v1" ? <V1ReceiptDetail receiptId={receiptId} /> : <ReceiptDetail />}
+      {!mode.ready ? null : mode.dataModel === "v1" ? <V1ReceiptDetail receiptId={receiptId} declareFor={declare} /> : <ReceiptDetail />}
     </AppShell>
   );
 }

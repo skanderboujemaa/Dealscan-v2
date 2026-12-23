@@ -8,6 +8,7 @@ export const V1_NOTIFICATION_KINDS = [
   "price_check_reminder",
   "deadline_soon",
   "receipt_read",
+  "refund_reminder",
 ] as const;
 export type V1NotificationKind = (typeof V1_NOTIFICATION_KINDS)[number];
 const KNOWN_SOURCES = ["online_price_observed"] as const;
@@ -18,6 +19,7 @@ export type V1Notification = {
   potentialCents: number | null;
   source: (typeof KNOWN_SOURCES)[number] | null;
   receiptId: string | null;
+  opportunityId: string | null;
   item: string | null;
   read: boolean;
   createdAt: string;
@@ -25,13 +27,14 @@ export type V1Notification = {
 
 /** Colonnes lues (sous RLS) : la ligne du ticket sert seulement au texte et au lien. */
 export const V1_NOTIFICATION_SELECT =
-  "id,kind,params,receipt_id,read_at,created_at,watches(receipt_items(receipt_id,raw_description))";
+  "id,kind,params,receipt_id,opportunity_id,read_at,created_at,watches(receipt_items(receipt_id,raw_description))";
 
 type Row = {
   id: string;
   kind: string;
   params: unknown;
   receipt_id: string | null;
+  opportunity_id?: string | null;
   read_at: string | null;
   created_at: string;
   watches?: { receipt_items?: { receipt_id?: string; raw_description?: string } | null } | null;
@@ -55,6 +58,7 @@ export function toV1Notification(row: Row): V1Notification | null {
       ? (source as V1Notification["source"])
       : null,
     receiptId: row.receipt_id ?? item?.receipt_id ?? null,
+    opportunityId: row.opportunity_id ?? null,
     item: typeof item?.raw_description === "string" ? item.raw_description.slice(0, 120) : null,
     read: row.read_at != null,
     createdAt: row.created_at,
@@ -71,6 +75,11 @@ export function notificationKeys(n: V1Notification): { title: MessageKey; body: 
           ? "v1.notif.opportunity.body"
           : "v1.notif.opportunity.bodyShort",
     };
+  if (n.kind === "refund_reminder")
+    return {
+      title: "v1.notif.refund_reminder.title",
+      body: n.item ? "v1.notif.refund_reminder.body" : "v1.notif.refund_reminder.bodyShort",
+    };
   return { title: `v1.notif.${n.kind}.title`, body: `v1.notif.${n.kind}.body` };
 }
 
@@ -79,5 +88,6 @@ export function notificationKeys(n: V1Notification): { title: MessageKey; body: 
 export const visibleReasons = (reasons: readonly string[]): MessageKey[] =>
   reasons
     .filter((r) => r !== "online_price_to_confirm_in_store")
-    .map((r) => `reason.${r}`)
+    // Texte court propre à la V1 (aucune saisie demandée) ; l'ancien moteur garde le sien.
+    .map((r) => (r === "prior_refunds_unknown" ? "v1.reason.prior_refunds_short" : `reason.${r}`))
     .filter((k): k is MessageKey => hasMessage(k));

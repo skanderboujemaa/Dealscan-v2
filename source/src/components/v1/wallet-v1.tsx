@@ -2,36 +2,13 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, HelpCircle, PiggyBank, ScanLine, Wallet as WalletIcon } from "lucide-react";
+import { ScanLine, Wallet as WalletIcon } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
 import { getMyHomeV1, getMyWalletV1, type V1OpportunityLine } from "@/lib/v1/wallet-v1.functions";
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  tone,
-  testId,
-}: {
-  icon: typeof Clock;
-  label: string;
-  value: number;
-  tone: string;
-  testId: string;
-}) {
-  const { money } = useLocale();
-  return (
-    <div className="rounded-3xl border border-border bg-card p-4" data-testid={testId}>
-      <Icon className={`h-5 w-5 ${tone}`} />
-      <p className="mt-3 text-xl font-bold">{money(value)}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
-  );
-}
 
 function OpportunityLine({ o }: { o: V1OpportunityLine }) {
   const { t, money, day } = useLocale();
@@ -64,6 +41,18 @@ function OpportunityLine({ o }: { o: V1OpportunityLine }) {
   );
 }
 
+const GROUPS: { key: MessageKey; statuses: readonly string[]; note?: MessageKey }[] = [
+  {
+    key: "v1.wallet.groupToConfirm",
+    statuses: ["to_confirm", "eligible"],
+    note: "v1.wallet.potentialNote",
+  },
+  { key: "v1.wallet.groupInProgress", statuses: ["claim_in_progress"] },
+  { key: "v1.wallet.groupReceived", statuses: ["refund_received"] },
+  { key: "v1.wallet.groupClosed", statuses: ["rejected", "expired", "not_eligible"] },
+];
+
+/** Un seul chiffre principal (déclaré par vous) et la liste des opportunités, séparée par étape. */
 export function V1WalletPage() {
   const { user } = useAuth();
   const { t, money } = useLocale();
@@ -92,50 +81,40 @@ export function V1WalletPage() {
               {money(data.totals.receivedCents)}
             </p>
             <p className="mt-1 text-xs opacity-85">{t("v1.wallet.receivedNote")}</p>
-            <p className="mt-3 text-sm opacity-90">
-              {t("v1.wallet.potential", { amount: money(data.totals.potentialCents) })}
-            </p>
-            <p className="mt-1 text-xs opacity-80">{t("v1.wallet.potentialNote")}</p>
             <p className="mt-3 text-xs opacity-80">{t("v1.wallet.withdrawable")}</p>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <Stat
-              icon={HelpCircle}
-              label={t("v1.wallet.toConfirm")}
-              value={data.totals.toConfirmCents + data.totals.eligibleCents}
-              tone="text-warning"
-              testId="v1-wallet-to-confirm"
-            />
-            <Stat
-              icon={Clock}
-              label={t("v1.wallet.claimInProgress")}
-              value={data.totals.claimInProgressCents}
-              tone="text-primary"
-              testId="v1-wallet-in-progress"
-            />
-            <Stat
-              icon={PiggyBank}
-              label={t("v1.wallet.received")}
-              value={data.totals.receivedCents}
-              tone="text-success"
-              testId="v1-wallet-received-stat"
-            />
-          </div>
-          <h2 className="mb-3 mt-8 font-bold">{t("v1.wallet.linesTitle")}</h2>
           {data.lines.length ? (
-            <ul className="space-y-3" data-testid="v1-wallet-lines">
-              {data.lines.map((o) => (
-                <li key={o.id}>
-                  <OpportunityLine o={o} />
-                </li>
-              ))}
-            </ul>
+            GROUPS.map((g) => {
+              const lines = data.lines.filter((o) => g.statuses.includes(o.status));
+              if (!lines.length) return null;
+              return (
+                <section
+                  key={g.key}
+                  className="mt-6"
+                  data-testid={`v1-wallet-group-${g.statuses[0]}`}
+                >
+                  <h2 className="font-bold">{t(g.key)}</h2>
+                  {g.note ? (
+                    <p className="mb-2 text-xs text-muted-foreground">{t(g.note)}</p>
+                  ) : null}
+                  <ul className="mt-2 space-y-3">
+                    {lines.map((o) => (
+                      <li key={o.id}>
+                        <OpportunityLine o={o} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })
           ) : (
-            <EmptyState
-              icon={WalletIcon}
-              title={t("v1.wallet.emptyTitle")}
-              text={t("v1.wallet.emptyText")}
-            />
+            <div className="mt-6">
+              <EmptyState
+                icon={WalletIcon}
+                title={t("v1.wallet.emptyTitle")}
+                text={t("v1.wallet.emptyText")}
+              />
+            </div>
           )}
         </div>
       )}

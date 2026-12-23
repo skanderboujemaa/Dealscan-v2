@@ -39,6 +39,12 @@ export const listMyNotificationsV1 = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     requireV1();
+    // Rappels dus (« Avez-vous obtenu votre remboursement ? »), créés quand le client ouvre l'app ;
+    // heure de la base, aucun planificateur. Un échec n'empêche pas la lecture.
+    const reminders = await (
+      await adminDb()
+    ).rpc("v1_refund_reminders", { p_user: context.userId });
+    if (reminders.error) console.warn("refund_reminders_failed");
     const db = context.supabase as unknown as V1Db;
     const { data, error } = await db
       .from("notifications")

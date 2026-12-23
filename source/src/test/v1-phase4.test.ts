@@ -19,7 +19,11 @@ const O = "0a000000-0000-4000-8000-000000000001";
 const bytes = new TextEncoder().encode("recu-remboursement-fictif").buffer;
 
 function fakeAdmin(opts: { file?: ArrayBuffer | null; rpc?: unknown } = {}) {
-  const calls: { rpc: [string, unknown][]; download: string[] } = { rpc: [], download: [] };
+  const calls: { rpc: [string, unknown][]; download: string[]; updates: [string, unknown][] } = {
+    rpc: [],
+    download: [],
+    updates: [],
+  };
   const admin = {
     storage: {
       from: (bucket: string) => ({
@@ -30,6 +34,18 @@ function fakeAdmin(opts: { file?: ArrayBuffer | null; rpc?: unknown } = {}) {
             : { data: null, error: new Error("not found") };
         },
       }),
+    },
+    // Mise à jour des rappels (« Avez-vous obtenu votre remboursement ? ») après une déclaration.
+    from: (table: string) => {
+      const q = {
+        update: (v: unknown) => {
+          calls.updates.push([table, v]);
+          return q;
+        },
+        eq: () => q,
+        is: () => Promise.resolve({ error: null }),
+      };
+      return q;
     },
     rpc: async (name: string, args: unknown) => {
       calls.rpc.push([name, args]);

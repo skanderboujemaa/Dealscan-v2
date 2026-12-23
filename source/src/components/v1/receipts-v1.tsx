@@ -18,7 +18,8 @@ import {
   getMyReceiptV1,
   listMyReceiptsV1,
 } from "@/lib/v1/receipts-v1.functions";
-import { ItemPriceV1, SimulatePriceForm } from "./price-v1";
+import { policyText } from "@/lib/v1/policy-text";
+import { ItemPriceV1, SimulationTools } from "./price-v1";
 
 function SimulatedBadge() {
   const { t } = useLocale();
@@ -138,9 +139,16 @@ export function V1TicketList() {
   );
 }
 
-export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
+export function V1ReceiptDetail({
+  receiptId,
+  declareFor,
+}: {
+  receiptId: string;
+  /** Opportunité dont le montant s'ouvre directement (réponse « Oui » au rappel). */
+  declareFor?: string | undefined;
+}) {
   const { user } = useAuth();
-  const { t, money, day, dateTime, code } = useLocale();
+  const { t, money, day, dateTime, code, locale } = useLocale();
   const get = useServerFn(getMyReceiptV1);
   const del = useServerFn(deleteMyReceiptV1);
   const qc = useQueryClient();
@@ -237,59 +245,6 @@ export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
         <OriginalDocumentButton path={r.storagePath} mimeType={r.mimeType} />
       </section>
 
-      {r.merchant ? (
-        <section
-          className="space-y-2 rounded-3xl border border-border bg-card p-5"
-          data-testid="v1-policy"
-        >
-          <h2 className="font-semibold">{t("v1.detail.policyTitle")}</h2>
-          {r.policy && w.baseDays != null && w.baseDeadline ? (
-            <>
-              <p className="text-sm">
-                {t("v1.detail.base", { days: w.baseDays, date: day(w.baseDeadline) })}
-              </p>
-              {w.memberDays != null && w.memberDeadline ? (
-                <p className="text-sm">
-                  {t("v1.detail.member", { days: w.memberDays, date: day(w.memberDeadline) })}
-                </p>
-              ) : null}
-              <p className="text-sm font-semibold" data-testid="v1-watch-until">
-                {w.deadline
-                  ? t("v1.detail.watchUntil", { date: day(w.deadline) })
-                  : t("v1.detail.windowUnknown")}
-              </p>
-              {w.reasons.map((reason) => (
-                <p key={reason} className="text-xs text-warning-foreground dark:text-warning">
-                  {t(`v1.reason.${reason}` as MessageKey, { days: w.memberDays ?? "" })}
-                </p>
-              ))}
-              {r.policy.conditions.length ? (
-                <div className="pt-1">
-                  <p className="text-xs font-semibold">{t("v1.detail.conditions")}</p>
-                  <ul className="list-disc pl-5 text-xs text-muted-foreground">
-                    {r.policy.conditions.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {r.policy.exclusions.length ? (
-                <div>
-                  <p className="text-xs font-semibold">{t("v1.detail.exclusions")}</p>
-                  <ul className="list-disc pl-5 text-xs text-muted-foreground">
-                    {r.policy.exclusions.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("v1.detail.policyUnknown")}</p>
-          )}
-        </section>
-      ) : null}
-
       {r.items.length ? (
         <section className="space-y-2 rounded-3xl border border-border bg-card p-5">
           <h2 className="font-semibold">{t("v1.detail.itemsTitle")}</h2>
@@ -318,15 +273,87 @@ export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
                       : t("v1.item.watchedNoDeadline")
                     : t(`v1.notWatched.${i.notWatched}` as MessageKey)}
                 </p>
-                <ItemPriceV1 item={i} currency={r.currency} receiptId={r.id} />
-                {mode.simulation && i.watch?.status === "active" ? (
-                  <SimulatePriceForm itemId={i.id} receiptId={r.id} />
-                ) : null}
+                <ItemPriceV1
+                  item={i}
+                  currency={r.currency}
+                  receiptId={r.id}
+                  autoOpen={!!declareFor && i.opportunity?.id === declareFor}
+                />
               </li>
             ))}
           </ul>
           {r.items.some((i) => i.onlinePrice) ? null : (
             <p className="pt-1 text-xs text-muted-foreground">{t("v1.detail.noPrice")}</p>
+          )}
+        </section>
+      ) : null}
+
+      {r.merchant ? (
+        <section
+          className="space-y-2 rounded-3xl border border-border bg-card p-5"
+          data-testid="v1-policy"
+        >
+          <h2 className="font-semibold">{t("v1.detail.policyTitle")}</h2>
+          {r.policy && w.baseDays != null && w.baseDeadline ? (
+            <>
+              <p className="text-sm">
+                {t("v1.detail.base", { days: w.baseDays, date: day(w.baseDeadline) })}
+              </p>
+              {w.memberDays != null && w.memberDeadline ? (
+                <p className="text-sm">
+                  {t("v1.detail.member", { days: w.memberDays, date: day(w.memberDeadline) })}
+                </p>
+              ) : null}
+              <p className="text-sm font-semibold" data-testid="v1-watch-until">
+                {w.deadline
+                  ? t("v1.detail.watchUntil", { date: day(w.deadline) })
+                  : t("v1.detail.windowUnknown")}
+              </p>
+              {w.reasons.map((reason) => (
+                <p key={reason} className="text-xs text-warning-foreground dark:text-warning">
+                  {t(`v1.reason.${reason}` as MessageKey, { days: w.memberDays ?? "" })}
+                  {reason === "member_status_unknown" ? (
+                    <>
+                      {" "}
+                      <Link to="/profil" className="font-semibold underline">
+                        {t("v1.detail.setMember")}
+                      </Link>
+                    </>
+                  ) : null}
+                </p>
+              ))}
+              {r.policy.conditions.length || r.policy.exclusions.length ? (
+                <details data-testid="v1-conditions" className="pt-1">
+                  <summary className="cursor-pointer text-sm font-semibold text-primary">
+                    {t("v1.detail.showConditions")}
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {r.policy.conditions.length ? (
+                      <div className="pt-1">
+                        <p className="text-xs font-semibold">{t("v1.detail.conditions")}</p>
+                        <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                          {r.policy.conditions.map((c) => (
+                            <li key={c}>{policyText(locale, c)}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {r.policy.exclusions.length ? (
+                      <div>
+                        <p className="text-xs font-semibold">{t("v1.detail.exclusions")}</p>
+                        <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                          {r.policy.exclusions.map((c) => (
+                            <li key={c}>{policyText(locale, c)}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </div>
+                </details>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("v1.detail.policyUnknown")}</p>
           )}
         </section>
       ) : null}
@@ -341,6 +368,15 @@ export function V1ReceiptDetail({ receiptId }: { receiptId: string }) {
       >
         {t("v1.delete")}
       </Button>
+
+      {mode.simulation ? (
+        <SimulationTools
+          receiptId={r.id}
+          items={r.items
+            .filter((i) => i.watch?.status === "active")
+            .map((i) => ({ id: i.id, description: i.description }))}
+        />
+      ) : null}
     </div>
   );
 }

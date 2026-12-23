@@ -221,3 +221,28 @@ describe("V1 schema 0005 — refund declared by the client (static)", () => {
     expect(sql5).not.toMatch(/withdraw|payout|versement effectué/i);
   });
 });
+
+const sql6 = readFileSync("db/v1/migrations/0006_v1_refund_reminder.sql", "utf8");
+const rb6 = readFileSync("db/v1/rollback/0006_v1_refund_reminder.sql", "utf8");
+describe("V1 schema 0006 — in-app refund reminder (static)", () => {
+  it("needs 0005, refuses a second install, one transaction, with rollback", () => {
+    expect(sql6).toContain(
+      "to_regprocedure('public.v1_declare_refund(uuid,uuid,text,integer,text)') IS NULL",
+    );
+    expect(sql6).toContain("0006 déjà appliquée");
+    expect(sql6).toMatch(/BEGIN;[\s\S]*COMMIT;\s*$/);
+    expect(rb6).toContain("DROP FUNCTION IF EXISTS public.v1_refund_reminders(uuid)");
+    // Le rollback n'efface aucune ligne.
+    expect(rb6).not.toMatch(/DELETE/i);
+    expect(rb6).toMatch(/NOT VALID/);
+  });
+  it("server only; database time; one reminder per declared request; no scheduler", () => {
+    expect([...sql6.matchAll(/GRANT[^;]*;/gi)].map((m) => m[0])).toEqual([
+      "GRANT EXECUTE ON FUNCTION public.v1_refund_reminders(uuid) TO service_role;",
+    ]);
+    expect(sql6).toContain("o.updated_at <= now() - interval '1 day'");
+    expect(sql6).toContain("o.status = 'claim_in_progress'");
+    expect(sql6).toContain("ON CONFLICT (dedupe_key) DO NOTHING");
+    expect(sql6).not.toMatch(/cron|pg_net|http/i);
+  });
+});

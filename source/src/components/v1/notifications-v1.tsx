@@ -1,8 +1,10 @@
 // Notifications V1 : codes et paramètres traduits ici (FR/EN). Une baisse reste « à confirmer en magasin ».
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, TrendingDown } from "lucide-react";
+import { Bell, HelpCircle, TrendingDown } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/dealscan/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,6 +18,7 @@ export function V1NotificationList() {
   const list = useServerFn(listMyNotificationsV1);
   const markRead = useServerFn(markNotificationReadV1);
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { data, isPending, error } = useQuery({
     queryKey: ["v1-notifications", user?.id],
     enabled: !!user,
@@ -40,10 +43,11 @@ export function V1NotificationList() {
     <ul className="space-y-3" data-testid="v1-notifications">
       {data.items.map((n) => {
         const keys = notificationKeys(n);
+        const reminder = n.kind === "refund_reminder";
         const body = (
           <>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning/15 text-warning-foreground dark:text-warning">
-              <TrendingDown className="h-5 w-5" />
+              {reminder ? <HelpCircle className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
             </span>
             <div className="min-w-0">
               <p className="font-semibold">{t(keys.title)}</p>
@@ -57,13 +61,43 @@ export function V1NotificationList() {
                 {dateTime(n.createdAt)}
                 {n.read ? "" : ` · ${t("notif.new")}`}
               </p>
+              {reminder && !n.read && n.receiptId && n.opportunityId ? (
+                <div className="mt-3 flex gap-2" data-testid="v1-reminder-answer">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      read.mutate(n.id);
+                      // « Oui » : le montant s'ouvre, prérempli ; la déclaration reste faite par le client.
+                      void navigate({
+                        to: "/tickets/$receiptId",
+                        params: { receiptId: n.receiptId! },
+                        search: { declare: n.opportunityId! },
+                      });
+                    }}
+                  >
+                    {t("v1.notif.yes")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      read.mutate(n.id);
+                      toast.info(t("v1.notif.noted"));
+                    }}
+                  >
+                    {t("v1.notif.no")}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </>
         );
         const cls = `grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-3xl border bg-card p-4 ${n.read ? "border-border" : "border-primary/40"}`;
         return (
           <li key={n.id}>
-            {n.receiptId ? (
+            {n.receiptId && !reminder ? (
               <Link
                 to="/tickets/$receiptId"
                 params={{ receiptId: n.receiptId }}

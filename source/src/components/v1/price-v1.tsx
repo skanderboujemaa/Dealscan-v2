@@ -34,10 +34,13 @@ export function ItemPriceV1({
   item,
   currency,
   receiptId,
+  autoOpen = false,
 }: {
   item: ItemPrice;
   currency: string;
   receiptId: string;
+  /** Ouvre directement le montant (réponse « Oui » au rappel). */
+  autoOpen?: boolean;
 }) {
   const { t, money, day } = useLocale();
   if (!item.watch) return null;
@@ -87,7 +90,13 @@ export function ItemPriceV1({
               </ul>
             </>
           ) : null}
-          <DeclareActions opportunityId={opp.id} status={opp.status} receiptId={receiptId} />
+          <DeclareActions
+            opportunityId={opp.id}
+            status={opp.status}
+            receiptId={receiptId}
+            prefillCents={opp.declaredCents ?? opp.potentialCents}
+            autoOpen={autoOpen}
+          />
         </div>
       ) : item.onlinePrice ? (
         <p className="text-xs text-muted-foreground">{t("v1.opportunity.none")}</p>
@@ -102,16 +111,24 @@ const RESULT_KEY: Record<string, MessageKey> = {
   invalid: "v1.simulate.invalid",
 };
 
-/** Formulaire de simulation : visible seulement quand le serveur confirme la simulation locale. */
-export function SimulatePriceForm({ itemId, receiptId }: { itemId: string; receiptId: string }) {
+/** Outils de test : UN seul panneau replié en bas du détail, visible seulement quand le serveur confirme la
+ * simulation locale. Les règles serveur sont celles du relevé simulé (un relevé par produit et par jour, etc.). */
+export function SimulationTools({
+  items,
+  receiptId,
+}: {
+  items: { id: string; description: string }[];
+  receiptId: string;
+}) {
   const { t } = useLocale();
   const qc = useQueryClient();
   const simulate = useServerFn(simulatePriceReadingV1);
+  const [itemId, setItemId] = useState(items[0]?.id ?? "");
   const [price, setPrice] = useState("");
   const [offset, setOffset] = useState("0");
   const m = useMutation({
-    mutationFn: (v: { priceCents: number; dayOffset: number }) =>
-      simulate({ data: { itemId, ...v } }),
+    mutationFn: (v: { itemId: string; priceCents: number; dayOffset: number }) =>
+      simulate({ data: v }),
     onSuccess: (r) => {
       if (r.status !== "done") toast.error(t(RESULT_KEY[r.status] ?? "v1.simulate.failed"));
       else if (r.alreadyToday) toast.warning(t("v1.simulate.alreadyToday"));
@@ -122,62 +139,85 @@ export function SimulatePriceForm({ itemId, receiptId }: { itemId: string; recei
     },
     onError: () => toast.error(t("v1.simulate.failed")),
   });
-  const priceId = `sim-price-${itemId}`;
-  const dayId = `sim-day-${itemId}`;
+  if (!items.length) return null;
+  const id = `sim-${receiptId}`;
   return (
-    <form
-      data-testid="v1-simulate"
-      className="mt-2 space-y-2 rounded-2xl border border-dashed border-border p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const priceCents = moneyToCents(price);
-        const dayOffset = Number(offset);
-        if (
-          priceCents == null ||
-          !Number.isInteger(dayOffset) ||
-          dayOffset < 0 ||
-          dayOffset > SIMULATED_MAX_DAY_OFFSET
-        ) {
-          toast.error(t("v1.simulate.invalid"));
-          return;
-        }
-        m.mutate({ priceCents, dayOffset });
-      }}
+    <details
+      data-testid="v1-test-tools"
+      className="rounded-3xl border border-dashed border-border bg-card p-4"
     >
-      <p className="flex items-center gap-1 text-xs font-semibold">
-        <FlaskConical className="h-3.5 w-3.5" />
-        {t("v1.simulate.title")}
-      </p>
-      <p className="text-xs text-muted-foreground">{t("v1.simulate.note")}</p>
-      <div className="grid grid-cols-2 gap-2">
+      <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold">
+        <FlaskConical className="h-4 w-4" />
+        {t("v1.tools.title")}
+      </summary>
+      <form
+        data-testid="v1-simulate"
+        className="mt-3 space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const priceCents = moneyToCents(price);
+          const dayOffset = Number(offset);
+          if (
+            !itemId ||
+            priceCents == null ||
+            !Number.isInteger(dayOffset) ||
+            dayOffset < 0 ||
+            dayOffset > SIMULATED_MAX_DAY_OFFSET
+          ) {
+            toast.error(t("v1.simulate.invalid"));
+            return;
+          }
+          m.mutate({ itemId, priceCents, dayOffset });
+        }}
+      >
+        <p className="text-xs text-muted-foreground">{t("v1.simulate.note")}</p>
         <div className="space-y-1">
-          <Label htmlFor={priceId} className="text-xs">
-            {t("v1.simulate.price")}
+          <Label htmlFor={`${id}-item`} className="text-xs">
+            {t("v1.tools.item")}
           </Label>
-          <Input
-            id={priceId}
-            inputMode="decimal"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-          />
+          <select
+            id={`${id}-item`}
+            value={itemId}
+            onChange={(e) => setItemId(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            {items.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.description}
+              </option>
+            ))}
+          </select>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor={dayId} className="text-xs">
-            {t("v1.simulate.day")}
-          </Label>
-          <Input
-            id={dayId}
-            type="number"
-            min={0}
-            max={SIMULATED_MAX_DAY_OFFSET}
-            value={offset}
-            onChange={(e) => setOffset(e.target.value)}
-          />
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-price`} className="text-xs">
+              {t("v1.simulate.price")}
+            </Label>
+            <Input
+              id={`${id}-price`}
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-day`} className="text-xs">
+              {t("v1.simulate.day")}
+            </Label>
+            <Input
+              id={`${id}-day`}
+              type="number"
+              min={0}
+              max={SIMULATED_MAX_DAY_OFFSET}
+              value={offset}
+              onChange={(e) => setOffset(e.target.value)}
+            />
+          </div>
         </div>
-      </div>
-      <Button type="submit" size="sm" variant="secondary" disabled={m.isPending}>
-        {t("v1.simulate.submit")}
-      </Button>
-    </form>
+        <Button type="submit" size="sm" variant="secondary" disabled={m.isPending}>
+          {t("v1.simulate.submit")}
+        </Button>
+      </form>
+    </details>
   );
 }

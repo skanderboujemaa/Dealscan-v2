@@ -219,3 +219,16 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   effacée avec le ticket.
 - Wallet V1 et Accueil V1 : montants calculés par le serveur ; « reçu » = déclaré par vous ; rien à retirer.
 - Vérifié : tests unitaires, intégration sur base jetable (24/24, deux fois), vrai navigateur FR et EN.
+
+## V1 — Phase 4b : parcours simplifié (fait)
+
+- Détail : articles et opportunité d'abord ; conditions et exclusions repliées (« Voir les conditions »), traduites
+  en anglais dans la couche d'affichage (`src/lib/v1/policy-text.ts`, CA V4 inchangé ; « Best Buy Affaires » reste en
+  français, pas d'équivalent anglais confirmé) ; un seul panneau « Outils de test (simulation) » en bas.
+- Déclaration : un bouton principal « J'ai été remboursé » (montant prérempli, modifiable, photo obligatoire) ;
+  demande et refus en liens. Règles serveur inchangées.
+- Migration 0006 (+ rollback) : rappel « Avez-vous obtenu votre remboursement ? » créé par le serveur à l'ouverture
+  de l'app, 1 jour après la demande ; « Oui » ouvre le montant prérempli.
+- Profil : statut de membre (oui / non / inconnu), demandé une fois ; délais des surveillances actives recalculés.
+- Wallet : un seul chiffre principal, liste par étape. Scanner : le détail s'ouvre après l'envoi.
+- Vérifié : tests unitaires (760), intégration sur base jetable (25/25, deux fois), vrai navigateur FR et EN.

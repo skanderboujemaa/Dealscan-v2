@@ -193,6 +193,7 @@ describe("V1 notifications: codes translated, nothing raw", () => {
       potentialCents: 5000,
       source: "online_price_observed",
       receiptId: "r1",
+      opportunityId: null,
       item: "TELEVISEUR 55PO",
       read: false,
       createdAt: "2027-01-10T15:00:00Z",
@@ -254,9 +255,15 @@ describe("local seed opens the simulated provider only", () => {
 
 describe("wiring: simulation UI and server stay gated", () => {
   const read = (p: string) => readFileSync(p, "utf8");
-  it("the form only renders when the server confirms local simulation", () => {
-    expect(read("src/components/v1/receipts-v1.tsx")).toMatch(
-      /mode\.simulation && i\.watch\?\.status === "active" \? \(\s*<SimulatePriceForm/,
+  it("the test tools render once, at the bottom, only when the server confirms local simulation", () => {
+    const detail = read("src/components/v1/receipts-v1.tsx");
+    expect(detail).toMatch(/\{mode\.simulation \? \(\s*<SimulationTools/);
+    expect(detail.match(/<SimulationTools/g)).toHaveLength(1);
+    expect(detail).not.toMatch(/SimulatePriceForm/);
+    // En bas de page : après le bouton de suppression.
+    expect(detail.indexOf("<SimulationTools")).toBeGreaterThan(detail.indexOf('t("v1.delete")'));
+    expect(read("src/components/v1/price-v1.tsx")).toMatch(
+      /<details\s+data-testid="v1-test-tools"/,
     );
   });
   it("the server checks the local gate before touching the database", () => {

@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0005, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0006, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -297,6 +297,19 @@ rien n'est facturé). Le vrai fournisseur (`apify_bestbuy_ca`) reste fermé.
 - Wallet → « Remboursements déclarés par vous : 40,00 $ », « Rien à retirer », la ligne du téléviseur ;
 - Accueil → nombre de tickets, produits surveillés, prochaine fin de surveillance, « Reçu (déclaré par vous) » ;
 - « Supprimer le ticket » efface aussi la preuve ; le Wallet revient à 0,00 $.
+
+**Phase 4b — parcours simplifié** (base rechargée avec 0006 : `db reset` puis le script de chargement) :
+- Scanner → après « Confirmer », le détail du ticket s'ouvre directement ;
+- Détail : les articles d'abord, la politique ensuite, « Voir les conditions » replié ; en bas, un seul panneau
+  replié « Outils de test (simulation) » (choix de l'article, prix, jour) ;
+- après un relevé à 449,99 $ : « J'ai été remboursé » (bouton principal) ouvre le montant prérempli `50,00` et la
+  photo ; « J'ai fait la demande en magasin » et « Le magasin a refusé » sont des liens ;
+- rappel : il apparaît dans Notifications quand la demande date de plus d'un jour. Pour le voir tout de suite, dans
+  Supabase Studio (SQL) : `UPDATE public.opportunities SET updated_at = now() - interval '25 hours' WHERE status =
+  'claim_in_progress';` puis rouvrez Notifications → « Oui » ouvre le montant prérempli, « Non » range le rappel ;
+- Profil → « Statut de membre du magasin » : « Non » ramène la surveillance à 30 jours, « Oui » ou « Je ne sais pas »
+  à 60 jours (« Je ne sais pas » garde « à confirmer ») ;
+- Wallet → un seul chiffre (« Remboursements déclarés par vous ») puis la liste par étape.
 
 Pas encore branchée sur la V1 : la page Politiques (phase 5).
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.

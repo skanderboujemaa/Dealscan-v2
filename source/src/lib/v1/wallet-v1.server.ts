@@ -50,6 +50,15 @@ export async function declareRefund(
   });
   if (error || !(DECLARE_RESULTS as readonly unknown[]).includes(data))
     throw new Error("declaration_failed");
+  // Le rappel « Avez-vous obtenu votre remboursement ? » n'a plus lieu d'être une fois la suite déclarée.
+  if (data === "saved" && input.status !== "claim_in_progress")
+    await admin
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .eq("opportunity_id", input.opportunityId)
+      .eq("kind", "refund_reminder")
+      .is("read_at", null);
   return data as DeclareResult;
 }
 

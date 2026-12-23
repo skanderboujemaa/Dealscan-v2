@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Download, LogOut, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/dealscan/app-shell";
+import { MemberStatusV1 } from "@/components/v1/member-status-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,8 +39,10 @@ const TIMEZONES = ["America/St_Johns", "America/Halifax", "America/Toronto", "Am
 
 function ProfilePage() {
   const { t } = useLocale();
+  const mode = useAppMode();
   return (
     <AppShell title={t("profile.metaTitle")}>
+      {mode.dataModel === "v1" ? <MemberStatusV1 /> : null}
       <ProfileForm />
     </AppShell>
   );

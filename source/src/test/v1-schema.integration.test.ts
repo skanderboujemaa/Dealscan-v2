@@ -12,6 +12,7 @@ import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications
 import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
 import { sha256Hex } from "@/lib/receipt-file";
 import { declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
+import { applyMemberStatus } from "@/lib/v1/profile-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -101,6 +102,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0003_v1_online_prices.sql" });
     psql("", { file: "db/v1/migrations/0004_v1_receipt_analysis.sql" });
     psql("", { file: "db/v1/migrations/0005_v1_refund_declaration.sql" });
+    psql("", { file: "db/v1/migrations/0006_v1_refund_reminder.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -108,6 +110,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0006_v1_refund_reminder.sql" });
     psql("", { file: "db/v1/rollback/0005_v1_refund_declaration.sql" });
     psql("", { file: "db/v1/rollback/0004_v1_receipt_analysis.sql" });
     psql("", { file: "db/v1/rollback/0003_v1_online_prices.sql" });
@@ -907,6 +910,121 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     );
     afterAll(() => {
       if (enabled) one(`DELETE FROM auth.users WHERE id IN ('${G}', '${H}')`);
+    });
+  });
+
+  describe("phase 4b: in-app refund reminder (0006) and membership asked once", () => {
+    const K = "a3000000-0000-4000-8000-0000000000a3";
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(K, "k@example.test");
+      one(`INSERT INTO public.price_provider_budget (provider, enabled) VALUES ('simulated_local', true)
+           ON CONFLICT (provider) DO UPDATE SET enabled = true, stopped_reason = NULL`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "reminder only after 1 day of 'request made', once, cleared by the next declaration; windows follow membership",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date("2027-01-10T15:00:00Z");
+        const hash = "2".repeat(64);
+        const r = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${K}', '${hash}', '${K}/${hash}.png', 'image/png', 10) RETURNING id`,
+        );
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+        const deadlines = () =>
+          one(
+            `SELECT string_agg(w.deadline::text, ',' ORDER BY i.line_number) FROM public.watches w JOIN public.receipt_items i ON i.id = w.receipt_item_id WHERE i.receipt_id = '${r}'`,
+          );
+        expect(deadlines()).toBe("2027-03-08,2027-03-08,2027-03-08");
+
+        // Statut de membre : demandé une fois, appliqué à toutes les surveillances actives.
+        expect(await applyMemberStatus(admin, K, "no")).toEqual({
+          member: "no",
+          watchesUpdated: 3,
+        });
+        expect(one(`SELECT is_member FROM public.profiles WHERE id = '${K}'`)).toBe("f");
+        expect(deadlines()).toBe("2027-02-06,2027-02-06,2027-02-06");
+        expect(await applyMemberStatus(admin, K, "yes")).toMatchObject({ watchesUpdated: 3 });
+        expect(deadlines()).toBe("2027-03-08,2027-03-08,2027-03-08");
+        expect(await applyMemberStatus(admin, K, "unknown")).toMatchObject({ watchesUpdated: 0 });
+        expect(
+          one(`SELECT coalesce(is_member::text, 'null') FROM public.profiles WHERE id = '${K}'`),
+        ).toBe("null");
+        expect(
+          one(
+            `SELECT count(*) FROM public.audit_log WHERE action = 'profile.member_status' AND actor_id = '${K}'`,
+          ),
+        ).toBe("3");
+
+        const item = one(
+          `SELECT id FROM public.receipt_items WHERE receipt_id = '${r}' AND sku = '99000001'`,
+        );
+        expect(
+          await simulatePriceReading(
+            admin,
+            K,
+            { itemId: item, priceCents: 44999, dayOffset: 8 },
+            env,
+            now,
+          ),
+        ).toMatchObject({ status: "done", opportunity: true });
+        const opp = one(
+          `SELECT o.id FROM public.opportunities o JOIN public.watches w ON w.id = o.watch_id WHERE w.receipt_item_id = '${item}'`,
+        );
+        const remind = async () => {
+          const { data, error } = await admin.rpc("v1_refund_reminders", { p_user: K });
+          expect(error).toBeNull();
+          return data;
+        };
+        expect(await remind()).toBe(0); // pas encore de demande
+        expect(
+          await declareRefund(admin, K, { opportunityId: opp, status: "claim_in_progress" }),
+        ).toBe("saved");
+        expect(await remind()).toBe(0); // moins d'un jour
+        one(
+          `UPDATE public.opportunities SET updated_at = now() - interval '25 hours' WHERE id = '${opp}'`,
+        );
+        one(`UPDATE public.profiles SET notifications_enabled = false WHERE id = '${K}'`);
+        expect(await remind()).toBe(0); // notifications coupées par le client
+        one(`UPDATE public.profiles SET notifications_enabled = true WHERE id = '${K}'`);
+        expect(await remind()).toBe(1);
+        expect(await remind()).toBe(0); // un seul rappel par demande
+        expect(asUser(K, `SELECT public.v1_refund_reminders('${K}')`).ok).toBe(false);
+
+        const { data, error } = await admin
+          .from("notifications")
+          .select(V1_NOTIFICATION_SELECT)
+          .eq("user_id", K)
+          .eq("kind", "refund_reminder");
+        expect(error).toBeNull();
+        const n = (data ?? []).map((x) => toV1Notification(x as never));
+        expect(n).toHaveLength(1);
+        expect(n[0]).toMatchObject({
+          kind: "refund_reminder",
+          opportunityId: opp,
+          receiptId: r,
+          read: false,
+        });
+
+        // La déclaration suivante (refus) range le rappel ; aucune déclaration n'est faite à la place du client.
+        expect(await declareRefund(admin, K, { opportunityId: opp, status: "rejected" })).toBe(
+          "saved",
+        );
+        expect(
+          one(
+            `SELECT (read_at IS NOT NULL)::text FROM public.notifications WHERE user_id = '${K}' AND kind = 'refund_reminder'`,
+          ),
+        ).toBe("true");
+        expect(one(`SELECT status FROM public.opportunities WHERE id = '${opp}'`)).toBe("rejected");
+        expect(one(`SELECT count(*) FROM public.refund_declarations WHERE user_id = '${K}'`)).toBe(
+          "0",
+        );
+      },
+      30_000,
+    );
+    afterAll(() => {
+      if (enabled) one(`DELETE FROM auth.users WHERE id = '${K}'`);
     });
   });
 });

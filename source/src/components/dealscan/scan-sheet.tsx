@@ -66,7 +66,9 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         toast.warning(t("scan.duplicate"));
         onOpenChange(false);
         reset();
-        void navigate({ to: "/tickets" });
+        // V1 : on ouvre directement le ticket déjà enregistré.
+        if (v1 && prep.receiptId) void navigate({ to: "/tickets/$receiptId", params: { receiptId: prep.receiptId } });
+        else void navigate({ to: "/tickets" });
         return;
       }
       // V1 : pas d'écrasement (le stockage n'autorise que l'ajout) ; un fichier déjà présent est revérifié par le serveur.
@@ -78,6 +80,13 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
         if (res.status === "duplicate") toast.warning(t("scan.duplicate"));
         else toast.success(res.analysis === "saved" ? t("v1.received") : t("v1.receivedPending"));
         await qc.invalidateQueries({ queryKey: ["v1-receipts"] });
+        // V1 : après l'envoi, le détail du ticket s'ouvre directement.
+        if (res.receiptId) {
+          onOpenChange(false);
+          reset();
+          void navigate({ to: "/tickets/$receiptId", params: { receiptId: res.receiptId } });
+          return;
+        }
       } else {
         const res = await registerLegacy({ data: input });
         if (res.status === "invalid") throw new Error(fileError(res.code));

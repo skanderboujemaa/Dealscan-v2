@@ -1,6 +1,6 @@
 // Déclarations du client sur une opportunité (V1) : demande faite, refus, remboursement obtenu avec preuve.
 // Le serveur vérifie tout (propriétaire, preuve, plafond) ; ici, on n'envoie que l'empreinte et un montant.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -21,17 +21,30 @@ export function DeclareActions({
   opportunityId,
   status,
   receiptId,
+  prefillCents,
+  autoOpen = false,
 }: {
   opportunityId: string;
   status: string;
   receiptId: string;
+  /** Montant proposé (baisse possible, ou dernier montant déclaré) : modifiable par le client. */
+  prefillCents: number;
+  autoOpen?: boolean;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const qc = useQueryClient();
   const declare = useServerFn(declareRefundV1);
   const prepare = useServerFn(prepareProofV1);
-  const [open, setOpen] = useState(false);
-  const [amount, setAmount] = useState("");
+  const prefill = prefillCents > 0 ? (prefillCents / 100).toFixed(2) : "";
+  const formatted = locale === "fr" ? prefill.replace(".", ",") : prefill;
+  const [open, setOpen] = useState(autoOpen);
+  const [amount, setAmount] = useState(formatted);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!autoOpen) return;
+    setOpen(true);
+    box.current?.scrollIntoView({ block: "center" });
+  }, [autoOpen]);
   const [file, setFile] = useState<File | null>(null);
 
   const m = useMutation({
@@ -62,7 +75,6 @@ export function DeclareActions({
       if (r.status === "saved") {
         setOpen(false);
         setFile(null);
-        setAmount("");
       }
       void qc.invalidateQueries({ queryKey: ["v1-receipt", receiptId] });
       void qc.invalidateQueries({ queryKey: ["v1-wallet"] });
@@ -71,35 +83,59 @@ export function DeclareActions({
     onError: (e) => toast.error(e instanceof DeclareError ? e.message : t("v1.declare.failed")),
   });
 
-  const actions: { status: DeclarableStatus; label: Parameters<typeof t>[0] }[] = [];
+  // Liens secondaires : la demande faite en magasin et le refus restent des déclarations du client.
+  const secondary: { status: DeclarableStatus; label: Parameters<typeof t>[0] }[] = [];
   if (status === "to_confirm" || status === "eligible")
-    actions.push({ status: "claim_in_progress", label: "v1.declare.claim" });
+    secondary.push({ status: "claim_in_progress", label: "v1.declare.claim" });
   if (status === "rejected")
-    actions.push({ status: "claim_in_progress", label: "v1.declare.reclaim" });
+    secondary.push({ status: "claim_in_progress", label: "v1.declare.reclaim" });
   if (status !== "rejected" && status !== "refund_received")
-    actions.push({ status: "rejected", label: "v1.declare.rejected" });
+    secondary.push({ status: "rejected", label: "v1.declare.rejected" });
 
   const amountId = `declare-amount-${opportunityId}`;
   const proofId = `declare-proof-${opportunityId}`;
   return (
-    <div className="mt-3 space-y-2" data-testid="v1-declare">
+    <div className="mt-3 space-y-2" data-testid="v1-declare" ref={box}>
       {!open ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={m.isPending} onClick={() => setOpen(true)}>
-            {t(status === "refund_received" ? "v1.declare.correct" : "v1.declare.received")}
-          </Button>
-          {actions.map((a) => (
+        <div className="space-y-1">
+          {status === "refund_received" ? (
             <Button
-              key={a.status + a.label}
               type="button"
               size="sm"
-              variant="outline"
+              variant="link"
+              className="h-auto px-0"
               disabled={m.isPending}
-              onClick={() => m.mutate({ status: a.status })}
+              onClick={() => setOpen(true)}
             >
-              {t(a.label)}
+              {t("v1.declare.correct")}
             </Button>
-          ))}
+          ) : (
+            <Button
+              type="button"
+              className="w-full"
+              disabled={m.isPending}
+              onClick={() => setOpen(true)}
+            >
+              {t("v1.declare.received")}
+            </Button>
+          )}
+          {secondary.length ? (
+            <div className="flex flex-wrap gap-x-4">
+              {secondary.map((a) => (
+                <Button
+                  key={a.status + a.label}
+                  type="button"
+                  size="sm"
+                  variant="link"
+                  className="h-auto px-0 text-xs text-muted-foreground"
+                  disabled={m.isPending}
+                  onClick={() => m.mutate({ status: a.status })}
+                >
+                  {t(a.label)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : (
         <form

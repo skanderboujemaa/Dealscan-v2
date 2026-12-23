@@ -108,3 +108,13 @@ Voir `docs/PRICE_PROVIDER.md`.
 - Le Wallet (`v1_wallet`, 0001) compte « reçu » = montant DÉCLARÉ par le client ; rien n'est retirable.
 - Un relevé de prix ne modifie jamais une demande, un refus ou un remboursement déclarés.
 - Rollback : `db/v1/rollback/0005_v1_refund_declaration.sql`.
+
+## 0006 — Rappel dans l'app après une demande en magasin
+
+- Nouveau type de notification `refund_reminder` : « Avez-vous obtenu votre remboursement ? Oui / Non ».
+- `v1_refund_reminders(user)` : serveur uniquement (service_role). Crée le rappel des demandes « faites en magasin »
+  depuis au moins 1 jour (heure de la base). Un seul rappel par demande (clé de déduplication), aucun si le client a
+  coupé les notifications.
+- Appelée quand le client ouvre l'app (lecture des notifications). Aucun worker, aucun planificateur, aucun courriel.
+- Rollback : `db/v1/rollback/0006_v1_refund_reminder.sql`. Il n'efface aucune ligne ; l'ancienne contrainte revient en
+  NOT VALID.
