@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Download, LogOut, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/dealscan/app-shell";
-import { MemberStatusV1 } from "@/components/v1/member-status-v1";
+import { V1ProfilePage } from "@/components/v1/profile-v1";
 import { useAppMode } from "@/hooks/use-app-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,9 +40,11 @@ const TIMEZONES = ["America/St_Johns", "America/Halifax", "America/Toronto", "Am
 function ProfilePage() {
   const { t } = useLocale();
   const mode = useAppMode();
+  if (!mode.ready) return null;
+  // V1 : profil servi par le serveur (export et suppression du schéma V1) ; l'ancien formulaire est gelé.
+  if (mode.dataModel === "v1") return <V1ProfilePage />;
   return (
     <AppShell title={t("profile.metaTitle")}>
-      {mode.dataModel === "v1" ? <MemberStatusV1 /> : null}
       <ProfileForm />
     </AppShell>
   );

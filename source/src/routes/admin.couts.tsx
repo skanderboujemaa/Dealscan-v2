@@ -1,4 +1,6 @@
 import { CostControlCenter } from "@/components/dealscan/cost-control-center";
+import { V1FrozenPage } from "@/components/v1/frozen-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -12,8 +14,15 @@ import { intlLocale, translate, type Locale, type MessageKey } from "@/lib/i18n"
 
 export const Route = createFileRoute("/admin/couts")({
   head: ({ match: { context: { locale } } }) => ({ meta: [{ title: translate(locale, "cost.metaTitle") }, { name: "robots", content: "noindex" }] }),
-  component: CostPage,
+  component: CostPageRoute,
 });
+
+// V1 : page de l'ancien moteur, gelée (rien n'est supprimé, aucune fonction ancienne n'est appelée).
+function CostPageRoute() {
+  const mode = useAppMode();
+  if (!mode.ready) return null;
+  return mode.dataModel === "v1" ? <V1FrozenPage /> : <CostPage />;
+}
 
 function CostPage() {
   const { t } = useLocale();

@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { ReactNode } from "react";
 import { getMyNotifications } from "@/lib/opportunities.functions";
 import { listMyNotificationsV1 } from "@/lib/v1/prices-v1.functions";
+import { getMyConsentV1 } from "@/lib/v1/privacy.functions";
+import { V1ConsentGate } from "@/components/v1/consent-v1";
 import { useAppMode } from "@/hooks/use-app-mode";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
@@ -26,8 +28,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   const v1 = mode.dataModel === "v1";
   const fetchNotifications = useServerFn(getMyNotifications);
   const fetchV1Notifications = useServerFn(listMyNotificationsV1);
+  // V1 : garde de consentement. Sans accord enregistré, seul l'écran de consentement s'affiche.
+  const fetchConsent = useServerFn(getMyConsentV1);
+  const consent = useQuery({ queryKey: ["v1-consent", user?.id], enabled: !!user && v1, queryFn: () => fetchConsent() });
+  const consentOk = !v1 || consent.data?.privacyAccepted === true;
   // V1 : même clé que la page Notifications, pour que la pastille suive la lecture.
-  const notifications = useQuery({ queryKey: v1 ? ["v1-notifications", user?.id] : ["notifications"], enabled: !!user && mode.ready, queryFn: (): Promise<{ unread: number }> => (v1 ? fetchV1Notifications() : fetchNotifications()), staleTime: 60_000 });
+  const notifications = useQuery({ queryKey: v1 ? ["v1-notifications", user?.id] : ["notifications"], enabled: !!user && mode.ready && consentOk, queryFn: (): Promise<{ unread: number }> => (v1 ? fetchV1Notifications() : fetchNotifications()), staleTime: 60_000 });
   const unread = notifications.data?.unread ?? 0;
   if (loading) {
     return (
@@ -55,8 +61,14 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         </div>
       </header>
       <main className="flex-1 px-4 pb-28 pt-5">
-        {title ? <h1 className="mb-5 text-2xl font-extrabold tracking-tight">{title}</h1> : null}
-        {children}
+        {v1 && !consentOk ? (
+          consent.data ? <V1ConsentGate /> : consent.isError ? <p role="alert" className="text-sm text-destructive">{t("common.error")}</p> : null
+        ) : (
+          <>
+            {title ? <h1 className="mb-5 text-2xl font-extrabold tracking-tight">{title}</h1> : null}
+            {children}
+          </>
+        )}
       </main>
       <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <ul className="grid grid-cols-5">

@@ -11,7 +11,7 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import { LOCALES, LOCALE_NAMES, pageTitle, translate } from "@/lib/i18n";
-import { signupConsent } from "@/lib/v1/privacy";
+import { GOOGLE_CONSENT_KEY, signupConsent } from "@/lib/v1/privacy";
 
 export const Route = createFileRoute("/auth")({
   head: ({ match: { context: { locale } } }) => ({
@@ -38,6 +38,8 @@ function AuthPage() {
   const [sent, setSent] = useState<string | null>(null);
   const [privacyOk, setPrivacyOk] = useState(false);
   const [ocrOk, setOcrOk] = useState(false);
+  // Garde de consentement Google : aucun départ vers Google sans la case cochée (le compte peut y être créé).
+  const [googleOk, setGoogleOk] = useState(false);
   const { t, locale, setLocale } = useLocale();
 
   if (!loading && user) return <Navigate to="/" />;
@@ -69,6 +71,9 @@ function AuthPage() {
   }
 
   async function google() {
+    if (!googleOk) { toast.error(t("auth.googleConsentRequired")); return; }
+    // L'accord donné ici est enregistré par le serveur au retour (écran de consentement V1, heure du serveur).
+    try { window.sessionStorage.setItem(GOOGLE_CONSENT_KEY, "1"); } catch { /* stockage indisponible : l'écran de consentement le redemandera */ }
     const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     if (res.error) toast.error(t("auth.errGoogle"));
   }
@@ -132,7 +137,15 @@ function AuthPage() {
             {mode === "signin" ? (
               <>
                 <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{t("auth.or")}<span className="h-px flex-1 bg-border" /></div>
-                <Button type="button" variant="outline" size="lg" className="w-full rounded-xl" onClick={() => void google()}>
+                <label className="mb-3 flex items-start gap-2 text-sm">
+                  <input id="consent-google" type="checkbox" checked={googleOk} onChange={(e) => setGoogleOk(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+                  <span>
+                    {t("auth.consentPrivacyPrefix")}{" "}
+                    <Link to="/confidentialite" target="_blank" className="font-semibold text-primary underline">{t("auth.consentPrivacyLink")}</Link>
+                    {" "}<span className="text-muted-foreground">{t("auth.googleConsentNote")}</span>
+                  </span>
+                </label>
+                <Button type="button" variant="outline" size="lg" className="w-full rounded-xl" disabled={!googleOk} onClick={() => void google()}>
                   <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
                   {t("auth.google")}
                 </Button>

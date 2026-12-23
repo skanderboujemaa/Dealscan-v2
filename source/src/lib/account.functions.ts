@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { legacyOnly } from "@/lib/legacy-freeze";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const exportMyData = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const [profile, receipts, analyses, items] = await Promise.all([
       context.supabase.from("profiles").select("*").eq("id", context.userId).maybeSingle(),
@@ -14,7 +15,7 @@ export const exportMyData = createServerFn({ method: "POST" })
   });
 
 export const deleteMyAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: files } = await supabaseAdmin.storage.from("receipts").list(context.userId, { limit: 1000 });

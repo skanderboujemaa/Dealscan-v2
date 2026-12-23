@@ -1,4 +1,5 @@
 import { identBindingSchema } from "@/lib/ident/ident-binding";
+import { legacyFrozenResponse } from "@/lib/legacy-freeze";
 import { nextTerm } from "@/lib/ident/decision-core";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/api/public/jobs/identify-pilot")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+    const frozen = legacyFrozenResponse(); if (frozen) return frozen; // V1 : ancien moteur gelé
         if (process.env["DEALSCAN_MONITORING_PREVIEW"] !== "1" || process.env["DEALSCAN_DEV_IDENT_BLUECART"] !== "1")
           return new Response("Identification pilot disabled", { status: 503 });
         const body = bodySchema.safeParse(await request.clone().json().catch(() => null));

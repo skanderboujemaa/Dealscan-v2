@@ -14,6 +14,7 @@ import { sha256Hex } from "@/lib/receipt-file";
 import { answerReminder, declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
 import { applyMemberStatus } from "@/lib/v1/profile-v1.server";
 import { deleteAccount, exportUserData } from "@/lib/v1/privacy.server";
+import { acceptPrivacy, hasPrivacyConsent } from "@/lib/v1/consent-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -1224,5 +1225,62 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     afterAll(() => {
       if (enabled) one(`DELETE FROM auth.users WHERE id = '${L}'`);
     });
+  });
+
+  describe("phase 5: consent guard for accounts created without consent (e.g. Google sign-in)", () => {
+    it.skipIf(!apiUrl || !serviceKey)(
+      "an account created without the privacy box has no consent; the server records it once; refusing deletes the account",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        // Comme une première connexion Google : le service d'authentification crée le compte, sans métadonnée de consentement.
+        const created = await admin.auth.admin.createUser({
+          email: "google-fictif@example.test",
+          email_confirm: true,
+          user_metadata: { full_name: "Compte fictif" },
+        });
+        expect(created.error).toBeNull();
+        const G = created.data.user!.id;
+        expect(
+          one(
+            `SELECT coalesce(privacy_accepted_at::text, 'null') FROM public.profiles WHERE id = '${G}'`,
+          ),
+        ).toBe("null");
+        expect(await hasPrivacyConsent(admin as never, G)).toBe(false);
+        // Le navigateur ne peut pas écrire son consentement lui-même (lecture seule sous RLS).
+        const own = asUser(
+          G,
+          `UPDATE public.profiles SET privacy_accepted_at = now() WHERE id = '${G}' RETURNING id`,
+        );
+        expect(own.out).not.toContain(G);
+        expect(
+          one(
+            `SELECT coalesce(privacy_accepted_at::text, 'null') FROM public.profiles WHERE id = '${G}'`,
+          ),
+        ).toBe("null");
+        // Le serveur l'enregistre, une seule fois, avec une ligne d'audit.
+        expect(await acceptPrivacy(admin as never, G)).toEqual({ status: "accepted" });
+        expect(await acceptPrivacy(admin as never, G)).toEqual({ status: "already" });
+        expect(await hasPrivacyConsent(admin as never, G)).toBe(true);
+        expect(
+          asUser(
+            G,
+            `SELECT (privacy_accepted_at IS NOT NULL)::text FROM public.profiles WHERE id = '${G}'`,
+          ).out,
+        ).toContain("true");
+        expect(
+          one(
+            `SELECT count(*) FROM public.audit_log WHERE actor_id = '${G}' AND action = 'privacy.accepted'`,
+          ),
+        ).toBe("1");
+        // Refus (ou suppression) : le compte et ses lignes partent.
+        expect(await deleteAccount(admin as never, G)).toMatchObject({
+          status: "deleted",
+          failed: 0,
+        });
+        expect(one(`SELECT count(*) FROM auth.users WHERE id = '${G}'`)).toBe("0");
+        expect(one(`SELECT count(*) FROM public.profiles WHERE id = '${G}'`)).toBe("0");
+      },
+      30_000,
+    );
   });
 });

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { legacyOnly } from "@/lib/legacy-freeze";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { pePilot } from "./pe10.server";
@@ -17,14 +18,14 @@ async function pilot(userId: string) {
 }
 
 export const getPeAdmission = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => (await pilot(context.userId)).admission());
 
 export const getPeSimulatedPlan = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => (await pilot(context.userId)).simulatedPlan());
 
 export const revokePeMonitoring = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ watchId: z.string().uuid() }).strict().parse(d))
   .handler(async ({ context, data }) => (await pilot(context.userId)).revoke(data));

@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+// Ces tests portent sur la page de l'ancien moteur : mode « legacy » (la page V1 a ses propres tests).
+vi.mock("@/hooks/use-app-mode", () => ({ useAppMode: () => ({ ready: true, dataModel: "legacy", simulation: false }) }));
 vi.mock("@/components/dealscan/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => <main>{children}</main>, EmptyState: () => null }));
 vi.mock("@tanstack/react-router", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-router")>()),

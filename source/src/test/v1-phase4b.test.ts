@@ -226,9 +226,9 @@ describe("wiring of the simpler path", () => {
     );
   });
   it("profile: membership section only in V1", () => {
-    expect(read("src/routes/profil.tsx")).toMatch(
-      /mode\.dataModel === "v1" \? <MemberStatusV1 \/> : null/,
-    );
+    // Phase 5 : le profil V1 (avec le statut membre) remplace l'ancien formulaire en mode V1.
+    expect(read("src/routes/profil.tsx")).toMatch(/if \(mode\.dataModel === "v1"\) return <V1ProfilePage \/>/);
+    expect(read("src/components/v1/profile-v1.tsx")).toContain("<MemberStatusV1 />");
   });
   it("never says DealScan refunds or that something is eligible", () => {
     const keys = Object.keys(fr).filter((k) =>

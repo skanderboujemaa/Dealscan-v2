@@ -2,7 +2,7 @@
 // Le navigateur n'envoie qu'un identifiant de ligne, un prix fictif et un décalage de jour ; le serveur décide du reste.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireV1Consent } from "./consent-middleware";
 import { dataModel } from "./app-mode";
 import { toV1Notification, V1_NOTIFICATION_SELECT, type V1Notification } from "./notifications-v1";
 import type { V1Db } from "./receipts-v1.server";
@@ -26,7 +26,7 @@ const simulateInput = z.object({
 
 /** Relevé de prix simulé pour une ligne surveillée du client (refusé hors base locale). */
 export const simulatePriceReadingV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => simulateInput.parse(d))
   .handler(async ({ data, context }) => {
     requireV1();
@@ -36,7 +36,7 @@ export const simulatePriceReadingV1 = createServerFn({ method: "POST" })
 
 /** Lecture sous RLS : le client ne voit que ses notifications. */
 export const listMyNotificationsV1 = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .handler(async ({ context }) => {
     requireV1();
     // Rappels dus (« Avez-vous obtenu votre remboursement ? »), créés quand le client ouvre l'app ;
@@ -62,7 +62,7 @@ export const listMyNotificationsV1 = createServerFn({ method: "GET" })
 
 /** Écriture par le serveur, limitée aux notifications du client. */
 export const markNotificationReadV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     requireV1();

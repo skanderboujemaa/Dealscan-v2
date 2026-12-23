@@ -2,7 +2,7 @@
 // Le navigateur n'envoie que l'empreinte, le type et la taille de la preuve, et un montant à vérifier par le serveur.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireV1Consent } from "./consent-middleware";
 import { dataModel } from "./app-mode";
 import { torontoDay } from "./price-provider";
 import type { V1Db } from "./receipts-v1.server";
@@ -22,7 +22,7 @@ const proofInput = z.object({
 
 /** Vérifie que l'opportunité est au client et donne le chemin où déposer la preuve. */
 export const prepareProofV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => proofInput.extend({ opportunityId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     requireV1();
@@ -43,7 +43,7 @@ export const prepareProofV1 = createServerFn({ method: "POST" })
   });
 
 export const declareRefundV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) =>
     z
       .object({
@@ -114,7 +114,7 @@ async function myOpportunities(db: V1Db, userId: string) {
 
 /** Wallet calculé par le serveur ; « reçu » = déclaré par le client ; rien n'est retirable. */
 export const getMyWalletV1 = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .handler(async ({ context }) => {
     requireV1();
     const { walletTotals } = await import("./wallet-v1.server");
@@ -126,7 +126,7 @@ export const getMyWalletV1 = createServerFn({ method: "GET" })
   });
 
 export const getMyHomeV1 = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .handler(async ({ context }) => {
     requireV1();
     const db = context.supabase as unknown as V1Db;
@@ -160,7 +160,7 @@ export const getMyHomeV1 = createServerFn({ method: "GET" })
   });
 
 export const answerReminderV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) =>
     z
       .object({ notificationId: z.string().uuid(), answer: z.enum(["yes", "refused", "not_yet"]) })

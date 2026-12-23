@@ -250,3 +250,15 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Migration 0008 (+ rollback) ; 0005 inchangée ; aucune donnée existante modifiée.
 - Effacement des preuves (ticket, compte, file d'effacement) vérifié par un test d'intégration.
 - Vérifié : tests unitaires (780), intégration (26/26, deux fois), vrai navigateur FR et EN.
+
+## V1 — Phase 5 : Politiques, gel de l'ancien moteur, consentement (fait)
+
+- Page Politiques V1 en lecture seule, FR/EN, depuis `DealScan_CA_V4.json` (non modifié). Phrases courtes traduites à
+  l'affichage ; non traduits : « Best Buy Affaires », « Decathlon Pro », et les 25 notes (montrées en français).
+- Ancien moteur gelé en V1 (25 fonctions serveur, 3 routes de travail, 2 pages) ; rien supprimé :
+  `docs/V1_LEGACY_FREEZE.md`.
+- Profil V1 : réglages, export et suppression par le serveur (schéma V1).
+- Consentement : bouton Google grisé sans la case ; toute fonction de données V1 exige un consentement enregistré
+  (18 fonctions) ; écran de consentement (accepter = heure du serveur + audit ; refuser = suppression du compte).
+- Pas de migration. Vérifié : tests unitaires (810), intégration (27/27), vrai navigateur FR et EN, build.
+

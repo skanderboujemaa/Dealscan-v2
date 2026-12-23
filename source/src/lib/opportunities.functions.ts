@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { legacyOnly } from "@/lib/legacy-freeze";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /** Notifications de l'utilisateur connecté, les plus récentes d'abord. */
 export const getMyNotifications = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.from("notifications").select("id,kind,title,body,opportunity_id,receipt_id,read_at,created_at")
@@ -15,7 +16,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
   });
 
 export const markNotificationRead = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -24,7 +25,7 @@ export const markNotificationRead = createServerFn({ method: "POST" })
   });
 
 export const getRefundOpportunity = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -34,7 +35,7 @@ export const getRefundOpportunity = createServerFn({ method: "GET" })
 
 /** Fiches ouvertes de l'utilisateur : liste seulement, aucun montant n'entre dans les compteurs du Wallet. */
 export const getMyOpportunities = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.from("refund_opportunities").select("id,receipt_id,potential_amount,currency,claim_deadline,evidence")
@@ -48,7 +49,7 @@ export const getMyOpportunities = createServerFn({ method: "GET" })
 
 /** L'utilisateur confirme lui-même avoir été remboursé, avec le montant réellement reçu. */
 export const declareRefundReceived = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ id: z.string().uuid(), amount: z.number().positive().max(100000) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -58,7 +59,7 @@ export const declareRefundReceived = createServerFn({ method: "POST" })
 
 /** Historique des remboursements obtenus (déclarés reçus), les plus récents d'abord. */
 export const getMyReceivedRefunds = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin.from("refund_opportunities").select("id,received_amount,received_at,currency,evidence")
@@ -72,7 +73,7 @@ export const getMyReceivedRefunds = createServerFn({ method: "GET" })
 
 /** L'utilisateur corrige le montant réellement reçu d'un remboursement déjà confirmé. */
 export const correctRefundReceived = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ id: z.string().uuid(), amount: z.number().positive().max(100000) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

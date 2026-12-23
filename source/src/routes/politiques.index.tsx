@@ -1,4 +1,7 @@
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
+import { V1PoliciesPage } from "@/components/v1/policies-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
+import { getAppMode } from "@/lib/v1/receipts-v1.functions";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { ChevronRight, Search } from "lucide-react";
@@ -17,7 +20,10 @@ const search = z.object({
 
 export const Route = createFileRoute("/politiques/")({
   validateSearch: search,
-  loader: ({ context }) => context.queryClient.ensureQueryData(policiesQuery),
+  // V1 : la bibliothèque CA V4 est lue telle quelle (aucune requête de l'ancien moteur).
+  loader: async ({ context }) => {
+    if ((await getAppMode()).dataModel !== "v1") await context.queryClient.ensureQueryData(policiesQuery);
+  },
   head: ({ match: { context: { locale } } }) => ({
     meta: [
       { title: pageTitle(locale, "policies.metaTitle") },
@@ -30,8 +36,14 @@ export const Route = createFileRoute("/politiques/")({
   }),
   errorComponent: PoliciesError,
   notFoundComponent: PoliciesNotFound,
-  component: PoliciesPage,
+  component: PoliciesRoute,
 });
+
+function PoliciesRoute() {
+  const mode = useAppMode();
+  if (!mode.ready) return null;
+  return mode.dataModel === "v1" ? <V1PoliciesPage /> : <PoliciesPage />;
+}
 
 function PoliciesError({ error }: ErrorComponentProps) {
   const { t } = useLocale();

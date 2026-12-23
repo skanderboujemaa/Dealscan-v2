@@ -1,10 +1,11 @@
 import { createServerFn } from '@tanstack/react-start';
+import { legacyOnly } from '@/lib/legacy-freeze';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { disabledPilot, type PilotState } from './monitoring-pilot';
 const enabledFor = (userId: string) => process.env["DEALSCAN_MONITORING_PREVIEW"] === "1" && process.env["DEALSCAN_MONITORING_PREVIEW_USER"] === userId;
 const stateSchema = z.object({remaining:z.number().int().nonnegative().nullable(),granted:z.number().int().nonnegative().nullable(),candidates:z.array(z.object({itemId:z.string().uuid(),watchId:z.string().uuid(),selectable:z.boolean(),reserved:z.boolean(),authorized:z.boolean()}))});
-export const getMonitoringPilot = createServerFn({method:'GET'}).middleware([requireSupabaseAuth])
+export const getMonitoringPilot = createServerFn({method:'GET'}).middleware([legacyOnly, requireSupabaseAuth])
  .validator((d)=>z.object({receiptId:z.string().uuid()}).parse(d))
  .handler(async ({data,context}):Promise<PilotState>=>{
    if(!enabledFor(context.userId)) return disabledPilot();
@@ -13,7 +14,7 @@ export const getMonitoringPilot = createServerFn({method:'GET'}).middleware([req
    if(error) throw new Error('Pilote indisponible.');
    return {enabled:true,...stateSchema.parse(state)};
  });
-export const selectMonitoringPilot = createServerFn({method:'POST'}).middleware([requireSupabaseAuth])
+export const selectMonitoringPilot = createServerFn({method:'POST'}).middleware([legacyOnly, requireSupabaseAuth])
  .validator((d)=>z.object({watchId:z.string().uuid()}).parse(d))
  .handler(async ({data,context})=>{
    if(!enabledFor(context.userId)) throw new Error('Pilote indisponible.');

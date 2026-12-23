@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { legacyFrozenResponse } from "@/lib/legacy-freeze";
 import { z } from "zod";
 import { processPriceAutomation } from "@/lib/automation.server";
 import { replayLearning } from "@/lib/learning.server";
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/api/public/jobs/process-receipts")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+    const frozen = legacyFrozenResponse(); if (frozen) return frozen; // V1 : ancien moteur gelé
         const isolated = process.env["DEALSCAN_MONITORING_PREVIEW"] === "1";
         const isolatedOcr = isolated && process.env["DEALSCAN_DEV_OCR_ONLY"] === "1";
         if (process.env["DEALSCAN_LAUNCH_PILOT_TICK"] === "1" && !isolated)

@@ -233,7 +233,7 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
-## V1 — base locale compacte (phases 1 à 4 : socle, tickets, relevé de prix simulé, Wallet)
+## V1 — base locale compacte (phases 1 à 5 : socle, tickets, relevé de prix simulé, Wallet, politiques)
 
 La V1 utilise **sa propre base** : ses tables portent les mêmes noms que l'ancien moteur. `db reset` **efface toute
 la base locale** (ancien moteur compris) ; pour revenir à l'ancien moteur : `db reset`, puis `load-local.ps1`.
@@ -326,7 +326,16 @@ reconnectez-vous) :
 - « Ajouter une preuve (facultatif) » affiche le champ photo ; une photo ajoutée est revérifiée par le serveur ;
 - « Supprimer le ticket » efface aussi les preuves éventuelles.
 
-Pas encore branchée sur la V1 : la page Politiques (phase 5).
+**Phase 5 — Politiques, gel de l'ancien moteur, consentement** (aucune nouvelle migration : pas de `db reset`
+nécessaire si la base 0001 à 0008 est déjà chargée) :
+- Politiques : 43 enseignes (CA V4), recherche, statut « Portée confirmée » ou « À confirmer en magasin » ; le détail
+  montre délai, canaux, conditions, exclusions, comment demander, sources. Inconnu = « Inconnu ». En anglais, les
+  notes restent en français (« Notes (in French) ») ;
+- connexion : « Continuer avec Google » reste grisé tant que la case de confidentialité n'est pas cochée
+  (NE CLIQUEZ PAS dessus en local : c'est un service externe) ;
+- compte sans consentement (comme une 1re connexion Google) : seul l'écran « Votre accord avant de continuer »
+  s'affiche ; « Je refuse » supprime le compte. Pour le simuler, voir les commandes de test de la phase 5 ;
+- `/remboursements/…` et `/admin/couts` : « page gelée ». Liste complète : `docs/V1_LEGACY_FREEZE.md`.
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.
 
 ## Arrêter

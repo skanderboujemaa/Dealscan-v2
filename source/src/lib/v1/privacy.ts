@@ -40,3 +40,7 @@ export function receiptDeleteAfter(
   d.setUTCDate(d.getUTCDate() + UNKNOWN_DEADLINE_RETENTION_DAYS);
   return d.toISOString().slice(0, 10);
 }
+
+/** Marque posée par la page de connexion quand le client a coché la politique avant de partir vers Google.
+ * Au retour, l'écran de consentement V1 l'utilise pour enregistrer cet accord (heure du serveur), puis l'efface. */
+export const GOOGLE_CONSENT_KEY = "dealscan_google_privacy_consent";

@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { V1FrozenPage } from "@/components/v1/frozen-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -25,8 +27,15 @@ export const Route = createFileRoute("/remboursements/$opportunityId")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: RefundPage,
+  component: RefundPageRoute,
 });
+
+// V1 : page de l'ancien moteur, gelée (rien n'est supprimé, aucune fonction ancienne n'est appelée).
+function RefundPageRoute() {
+  const mode = useAppMode();
+  if (!mode.ready) return null;
+  return mode.dataModel === "v1" ? <V1FrozenPage /> : <RefundPage />;
+}
 
 function RefundPage() {
   const { t } = useLocale();

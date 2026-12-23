@@ -1,4 +1,8 @@
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
+import { V1PolicyDetail } from "@/components/v1/policies-v1";
+import { useAppMode } from "@/hooks/use-app-mode";
+import { findPolicy } from "@/lib/v1/policies-v1";
+import { getAppMode } from "@/lib/v1/receipts-v1.functions";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,6 +15,12 @@ import { policyStartLabel } from "@/lib/policy-labels";
 
 export const Route = createFileRoute("/politiques/$policyId")({
   loader: async ({ context, params }) => {
+    // V1 : politique lue dans CA V4 (identifiant DPL-CA-…), sans requête de l'ancien moteur.
+    if ((await getAppMode()).dataModel === "v1") {
+      const v1 = findPolicy(params.policyId);
+      if (!v1) throw notFound();
+      return { merchant: v1.merchant };
+    }
     const all = await context.queryClient.ensureQueryData(policiesQuery);
     const p = all.find((x) => x.id === params.policyId);
     if (!p) throw notFound();
@@ -30,8 +40,15 @@ export const Route = createFileRoute("/politiques/$policyId")({
   }),
   errorComponent: PolicyError,
   notFoundComponent: PolicyNotFound,
-  component: PolicyDetail,
+  component: PolicyDetailRoute,
 });
+
+function PolicyDetailRoute() {
+  const mode = useAppMode();
+  const { policyId } = Route.useParams();
+  if (!mode.ready) return null;
+  return mode.dataModel === "v1" ? <V1PolicyDetail policyId={policyId} /> : <PolicyDetail />;
+}
 
 function PolicyError({ error }: ErrorComponentProps) {
   const { t } = useLocale();

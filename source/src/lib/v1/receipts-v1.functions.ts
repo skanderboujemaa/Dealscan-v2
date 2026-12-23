@@ -2,7 +2,7 @@
 // le serveur revérifie le fichier reçu et décide de tout (enseigne, lignes, surveillances, délais).
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireV1Consent } from "./consent-middleware";
 import { checkReceiptFile, receiptStoragePath, sha256Hex } from "../receipt-file";
 import { policySchema } from "../policy-schema";
 import { appMode, dataModel } from "./app-mode";
@@ -41,7 +41,7 @@ export const getAppMode = createServerFn({ method: "GET" }).handler(async () =>
 );
 
 export const prepareReceiptV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => fileInput.parse(d))
   .handler(async ({ data, context }) => {
     requireV1();
@@ -62,7 +62,7 @@ export const prepareReceiptV1 = createServerFn({ method: "POST" })
   });
 
 export const registerReceiptV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => fileInput.parse(d))
   .handler(async ({ data, context }) => {
     requireV1();
@@ -114,7 +114,7 @@ export const registerReceiptV1 = createServerFn({ method: "POST" })
 
 /** Relance la lecture d'un ticket resté en attente (propriétaire uniquement). */
 export const analyzeMyReceiptV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => idInput.parse(d))
   .handler(async ({ data, context }) => {
     requireV1();
@@ -208,7 +208,7 @@ const summary = (r: ReceiptRow): V1ReceiptSummary => ({
 
 /** Lecture sous RLS : le client ne voit que ses tickets. */
 export const listMyReceiptsV1 = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .handler(async ({ context }) => {
     requireV1();
     const db = context.supabase as unknown as V1Db;
@@ -222,7 +222,7 @@ export const listMyReceiptsV1 = createServerFn({ method: "GET" })
   });
 
 export const getMyReceiptV1 = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => idInput.parse(d))
   .handler(async ({ data, context }) => {
     requireV1();
@@ -353,7 +353,7 @@ async function latestOnlinePrices(merchantId: string | null, skus: string[]) {
 
 /** Suppression par le propriétaire : la base d'abord (file d'effacement), le fichier ensuite. */
 export const deleteMyReceiptV1 = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireV1Consent])
   .validator((d) => idInput.parse(d))
   .handler(async ({ data, context }) => {
     requireV1();

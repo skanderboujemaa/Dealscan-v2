@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { legacyFrozenResponse } from "@/lib/legacy-freeze";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { planDailyCollections } from "@/lib/price-collection.server";
 import { recordCollectionRun, runPriceCollection } from "@/lib/ident/online-collection.server";
@@ -8,6 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const Route = createFileRoute("/api/public/jobs/launch-pilot")({
   server: { handlers: { POST: async ({ request }) => {
+    const frozen = legacyFrozenResponse(); if (frozen) return frozen; // V1 : ancien moteur gelé
     if (process.env["DEALSCAN_MONITORING_PREVIEW"] !== "1") return new Response("Isolated DEV required", {status:503});
     const tick = process.env["DEALSCAN_LAUNCH_PILOT_TICK"] === "1";
     const preview = process.env["DEALSCAN_LAUNCH_PLAN_PREVIEW"] === "1";

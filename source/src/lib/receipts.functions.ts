@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { legacyOnly } from "@/lib/legacy-freeze";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checkReceiptFile, receiptStoragePath, sha256Hex } from "./receipt-file";
@@ -12,7 +13,7 @@ const fileInput = z.object({
 
 /** Step 1: server-side duplicate check before any upload. */
 export const prepareReceipt = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => fileInput.parse(d))
   .handler(async ({ data, context }) => {
     const check = checkReceiptFile(data.mime, data.size);
@@ -29,7 +30,7 @@ export const prepareReceipt = createServerFn({ method: "POST" })
 
 /** Step 2: after upload, the server re-checks the bytes and queues a durable analysis job. */
 export const registerReceipt = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => fileInput.parse(d))
   .handler(async ({ data, context }) => {
     const check = checkReceiptFile(data.mime, data.size);
@@ -74,7 +75,7 @@ export const registerReceipt = createServerFn({ method: "POST" })
 
 /** Explicit owner-controlled retry; never invoked by a page render. */
 export const retryReceiptAnalysis = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ receiptId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: receipt } = await context.supabase.from("receipts").select("id").eq("id", data.receiptId).eq("user_id", context.userId).maybeSingle();
@@ -118,7 +119,7 @@ const nullableText = z.string().trim().max(200).nullable();
 const nullableAmount = z.number().finite().min(-100000).max(100000).nullable();
 
 export const correctReceiptItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({
     itemId: z.string().uuid(),
     raw_description: z.string().trim().min(1).max(200),
@@ -157,7 +158,7 @@ export const correctReceiptItem = createServerFn({ method: "POST" })
   });
 
 export const correctReceiptPurchaseDate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ receiptId: z.string().uuid(), purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: receipt } = await context.supabase.from("receipts").select("id, purchase_date, original_purchase_date")
@@ -179,7 +180,7 @@ export const correctReceiptPurchaseDate = createServerFn({ method: "POST" })
 
 /** Real engine results for one receipt; server-side because price, eligibility and watch tables are not client-readable. */
 export const getReceiptEngineState = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ receiptId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -257,7 +258,7 @@ export const getReceiptEngineState = createServerFn({ method: "GET" })
 
 /** Mes tickets : pour chaque ticket, produits commerciaux, identifiés, réellement surveillés, en identification, suspendus et frais de caisse. */
 export const getMyWatchSummaries = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { watchSummariesFor } = await import("./watch-summaries.server");
@@ -265,7 +266,7 @@ export const getMyWatchSummaries = createServerFn({ method: "GET" })
   });
 
 export const deleteReceipt = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .validator((d) => z.object({ receiptId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

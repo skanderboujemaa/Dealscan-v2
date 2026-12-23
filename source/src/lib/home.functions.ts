@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
+import { legacyOnly } from "@/lib/legacy-freeze";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /** Home tab: the signed-in user's receipts, potential and monitoring, read server-side. Each section fails alone. */
 export const getMyHome = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([legacyOnly, requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { walletFor } = await import("./refund-engine.server");
