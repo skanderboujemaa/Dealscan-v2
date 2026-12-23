@@ -22,6 +22,7 @@ import { Route as IndexIndexRouteImport } from './routes/index/index'
 import { Route as AdminCoutsRouteImport } from './routes/admin.couts'
 import { Route as PolitiquesIndexRouteImport } from './routes/politiques.index'
 import { Route as PolitiquesPolicyIdRouteImport } from './routes/politiques.$policyId'
+import { Route as ProtectionEventIdRouteImport } from './routes/protection.$eventId'
 import { Route as RemboursementsOpportunityIdRouteImport } from './routes/remboursements.$opportunityId'
 import { Route as TicketsReceiptIdRouteImport } from './routes/tickets_.$receiptId'
 import { Route as ApiPublicJobsIdentifyPilotRouteImport } from './routes/api/public/jobs/identify-pilot'
@@ -93,6 +94,11 @@ const PolitiquesPolicyIdRoute = PolitiquesPolicyIdRouteImport.update({
   path: '/politiques/$policyId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProtectionEventIdRoute = ProtectionEventIdRouteImport.update({
+  id: '/protection/$eventId',
+  path: '/protection/$eventId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RemboursementsOpportunityIdRoute =
   RemboursementsOpportunityIdRouteImport.update({
     id: '/remboursements/$opportunityId',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/admin/couts': typeof AdminCoutsRoute
   '/politiques/$policyId': typeof PolitiquesPolicyIdRoute
+  '/protection/$eventId': typeof ProtectionEventIdRoute
   '/remboursements/$opportunityId': typeof RemboursementsOpportunityIdRoute
   '/tickets/$receiptId': typeof TicketsReceiptIdRoute
   '/index/': typeof IndexIndexRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/admin/couts': typeof AdminCoutsRoute
   '/politiques/$policyId': typeof PolitiquesPolicyIdRoute
+  '/protection/$eventId': typeof ProtectionEventIdRoute
   '/remboursements/$opportunityId': typeof RemboursementsOpportunityIdRoute
   '/tickets/$receiptId': typeof TicketsReceiptIdRoute
   '/index': typeof IndexIndexRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/admin/couts': typeof AdminCoutsRoute
   '/politiques/$policyId': typeof PolitiquesPolicyIdRoute
+  '/protection/$eventId': typeof ProtectionEventIdRoute
   '/remboursements/$opportunityId': typeof RemboursementsOpportunityIdRoute
   '/tickets_/$receiptId': typeof TicketsReceiptIdRoute
   '/index/': typeof IndexIndexRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/couts'
     | '/politiques/$policyId'
+    | '/protection/$eventId'
     | '/remboursements/$opportunityId'
     | '/tickets/$receiptId'
     | '/index/'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/couts'
     | '/politiques/$policyId'
+    | '/protection/$eventId'
     | '/remboursements/$opportunityId'
     | '/tickets/$receiptId'
     | '/index'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/couts'
     | '/politiques/$policyId'
+    | '/protection/$eventId'
     | '/remboursements/$opportunityId'
     | '/tickets_/$receiptId'
     | '/index/'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   AdminCoutsRoute: typeof AdminCoutsRoute
   PolitiquesPolicyIdRoute: typeof PolitiquesPolicyIdRoute
+  ProtectionEventIdRoute: typeof ProtectionEventIdRoute
   RemboursementsOpportunityIdRoute: typeof RemboursementsOpportunityIdRoute
   TicketsReceiptIdRoute: typeof TicketsReceiptIdRoute
   IndexIndexRoute: typeof IndexIndexRoute
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PolitiquesPolicyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/protection/$eventId': {
+      id: '/protection/$eventId'
+      path: '/protection/$eventId'
+      fullPath: '/protection/$eventId'
+      preLoaderRoute: typeof ProtectionEventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/remboursements/$opportunityId': {
       id: '/remboursements/$opportunityId'
       path: '/remboursements/$opportunityId'
@@ -411,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   AdminCoutsRoute: AdminCoutsRoute,
   PolitiquesPolicyIdRoute: PolitiquesPolicyIdRoute,
+  ProtectionEventIdRoute: ProtectionEventIdRoute,
   RemboursementsOpportunityIdRoute: RemboursementsOpportunityIdRoute,
   TicketsReceiptIdRoute: TicketsReceiptIdRoute,
   IndexIndexRoute: IndexIndexRoute,

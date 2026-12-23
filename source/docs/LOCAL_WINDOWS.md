@@ -233,7 +233,7 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
-## V1 — base locale compacte (phases 1 à 5 : socle, tickets, relevé de prix simulé, Wallet, politiques)
+## V1 — base locale compacte (phases 1 à 7 : socle, tickets, relevé de prix simulé, Wallet, politiques, Price Protect simulé)
 
 La V1 utilise **sa propre base** : ses tables portent les mêmes noms que l'ancien moteur. `db reset` **efface toute
 la base locale** (ancien moteur compris) ; pour revenir à l'ancien moteur : `db reset`, puis `load-local.ps1`.
@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0008, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0009, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -336,6 +336,16 @@ nécessaire si la base 0001 à 0008 est déjà chargée) :
 - compte sans consentement (comme une 1re connexion Google) : seul l'écran « Votre accord avant de continuer »
   s'affiche ; « Je refuse » supprime le compte. Pour le simuler, voir les commandes de test de la phase 5 ;
 - `/remboursements/…` et `/admin/couts` : « page gelée ». Liste complète : `docs/V1_LEGACY_FREEZE.md`.
+
+**Phase 7 — Price Protect simulé** (base rechargée avec 0009 : `db reset` puis le script ; ensuite ouvrez une fenêtre
+privée) :
+- Détail du ticket → « Outils de test » → choisir « CASQUE SANS FIL DEMO » → « Simuler une baisse Price Protect » ;
+- Notifications : « Marque Test a baissé de 10,00 $ : choisis ton avantage » → écran de choix (8 $ en carte cadeau,
+  ou 10 $ sur les produits de la marque) ; « Ce choix est définitif » ;
+- coupon : code-barres plein écran, fond blanc, lisible sans connexion ; carte cadeau : code texte ;
+- Wallet → sections « Économies » et « Coupons » ; « Marquer comme utilisé ».
+- Bannière locale (facultatif) : déposez une image dans `source\public\brands-local\` (PNG, JPG, JPEG, WEBP ou SVG) ;
+  le nom du fichier devient le nom affiché de la marque. Ce dossier n'est pas versionné.
 Supabase Studio (http://127.0.0.1:54323) montre `receipts`, `receipt_items`, `watches`, `audit_log`.
 
 ## Arrêter

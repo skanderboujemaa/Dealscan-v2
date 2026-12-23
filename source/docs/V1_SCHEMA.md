@@ -140,3 +140,19 @@ Voir `docs/PRICE_PROVIDER.md`.
   purge ; une déclaration sans preuve n'y ajoute rien.
 - Aucune ligne existante n'est modifiée. Rollback : `db/v1/rollback/0008_v1_optional_proof.sql` (remet la règle de
   0005, n'efface aucune ligne).
+
+## 0009 — Price Protect SIMULÉ (marque, coupon ou carte cadeau)
+
+- Tables : `brands` (nom, logo `/brands/…`, couleur, `is_demo`), `protection_offers` (marque, enseigne, fenêtre de
+  14 jours, baisse, carte cadeau, coupon, validité du coupon, budget plafonné et réservé, `simulated` obligatoire),
+  `protection_offer_products` (produits visés par SKU, jamais par nom), `protection_events` (baisse d'une ligne de
+  ticket, choix définitif), `protection_rewards` (code `FICTIF-C-…` ou `FICTIF-G-…`, état disponible / utilisé /
+  expiré, expiration ; NULL = inconnue). Notification `price_protect`.
+- Fonctions (service_role, une transaction chacune) : `v1_simulate_price_protect` (réserve la valeur maximale sous
+  verrou, refuse au-delà du budget), `v1_choose_protect` (idempotent et définitif ; carte cadeau = la différence est
+  rendue au budget), `v1_mark_reward_used` (déclaré par la cliente), `v1_expire_rewards` (à l'ouverture de l'app).
+- Aucun hasard : codes tirés d'une séquence ; offre choisie par ordre fixe.
+- Loi 25 : `v1_export_user` inclut baisses et coupons ; tout part avec le compte. Supprimer le ticket laisse le
+  coupon à la cliente (lien vers la ligne mis à NULL).
+- Rollback : `db/v1/rollback/0009_v1_price_protect.sql` (retire 0009, remet l'export de 0002).
+

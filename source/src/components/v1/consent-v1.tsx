@@ -8,6 +8,7 @@ import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { clearCachedRewards } from "@/lib/v1/protect-cache";
 import { useLocale } from "@/hooks/use-locale";
 import { GOOGLE_CONSENT_KEY } from "@/lib/v1/privacy";
 import { acceptPrivacyV1, deleteMyAccountV1 } from "@/lib/v1/privacy.functions";
@@ -41,6 +42,7 @@ export function V1ConsentGate() {
   const refuse = useMutation({
     mutationFn: () => deleteFn(),
     onSuccess: async () => {
+      clearCachedRewards();
       await supabase.auth.signOut();
       toast.info(t("v1.consent.deleted"));
       void navigate({ to: "/auth" });

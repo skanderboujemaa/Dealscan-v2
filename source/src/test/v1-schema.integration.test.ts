@@ -15,6 +15,12 @@ import { answerReminder, declareRefund, walletTotals } from "@/lib/v1/wallet-v1.
 import { applyMemberStatus } from "@/lib/v1/profile-v1.server";
 import { deleteAccount, exportUserData } from "@/lib/v1/privacy.server";
 import { acceptPrivacy, hasPrivacyConsent } from "@/lib/v1/consent-v1.server";
+import {
+  chooseProtect,
+  listMyProtect,
+  markRewardUsed,
+  simulatePriceProtect,
+} from "@/lib/v1/protect-v1.server";
 
 const enabled = process.env["DEALSCAN_V1_DB_TEST"] === "1";
 const url = process.env["DEALSCAN_V1_DB_URL"] ?? "";
@@ -107,6 +113,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0006_v1_refund_reminder.sql" });
     psql("", { file: "db/v1/migrations/0007_v1_store_only_reminder.sql" });
     psql("", { file: "db/v1/migrations/0008_v1_optional_proof.sql" });
+    psql("", { file: "db/v1/migrations/0009_v1_price_protect.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -114,6 +121,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0009_v1_price_protect.sql" });
     psql("", { file: "db/v1/rollback/0008_v1_optional_proof.sql" });
     psql("", { file: "db/v1/rollback/0007_v1_store_only_reminder.sql" });
     psql("", { file: "db/v1/rollback/0006_v1_refund_reminder.sql" });
@@ -1282,5 +1290,174 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
       },
       30_000,
     );
+  });
+
+  describe("phase 7: simulated Price Protect (0009): final choice, capped budget, codes, Loi 25", () => {
+    const P = "a7000000-0000-4000-8000-0000000000a7";
+    const Q = "a7000000-0000-4000-8000-0000000000b7";
+    const tokens = (id: string) =>
+      one(`UPDATE auth.users SET confirmation_token = '', recovery_token = '', email_change_token_new = '',
+           email_change = '', email_change_token_current = '', phone_change = '', phone_change_token = '',
+           reauthentication_token = '' WHERE id = '${id}'`);
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(P, "p@example.test");
+      seedUser(Q, "q@example.test");
+      tokens(P);
+      tokens(Q);
+      one(`INSERT INTO public.merchants (name, aliases) VALUES ('Best Buy', '{BEST BUY,BESTBUY}')
+           ON CONFLICT (name) DO UPDATE SET aliases = EXCLUDED.aliases`);
+      one(
+        `INSERT INTO public.brands (name, logo_path, accent_color, is_demo) VALUES ('Marque Test', '/brands/marque-test.svg', '#0F766E', true)`,
+      );
+      one(`INSERT INTO public.protection_offers (brand_id, merchant_id, window_days, drop_cents, gift_card_cents, coupon_cents, coupon_valid_days, budget_cents)
+           SELECT b.id, m.id, 14, 1000, 800, 1000, 30, 2000 FROM public.brands b, public.merchants m
+           WHERE b.name = 'Marque Test' AND m.name = 'Best Buy'`);
+      one(`INSERT INTO public.protection_offer_products (offer_id, sku, label)
+           SELECT id, s, l FROM public.protection_offers, (VALUES ('99000002', 'CASQUE SANS FIL DEMO'), ('99000003', 'CABLE HDMI 2M DEMO')) v(s, l)`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "simulate → notify → choose once → mark used → expire → export → delete",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date("2027-01-10T15:00:00Z");
+        const receiptFor = async (user: string, h: string) => {
+          const hash = h.repeat(64);
+          const r = one(
+            `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${user}', '${hash}', '${user}/${hash}.png', 'image/png', 10) RETURNING id`,
+          );
+          expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+          return {
+            r,
+            items: one(
+              `SELECT string_agg(id::text, ',' ORDER BY line_number) FROM public.receipt_items WHERE receipt_id = '${r}' AND sku IS NOT NULL`,
+            ).split(","),
+          };
+        };
+        const p = await receiptFor(P, "7");
+        const q = await receiptFor(Q, "8");
+        const offer = () =>
+          one(`SELECT reserved_cents || '/' || budget_cents FROM public.protection_offers`);
+        const sim = (u: string, item: string, dayOffset = 0) =>
+          simulatePriceProtect(admin, u, { itemId: item, dayOffset }, env, now);
+
+        // Ligne non visée (SKU absent de l'offre), hors fenêtre (achat il y a 3 jours + 12 > 14).
+        expect((await sim(P, p.items[0]!)).status).toBe("not_covered");
+        expect((await sim(P, p.items[2]!, 12)).status).toBe("outside_window");
+        // Baisse créée, réservée au maximum (10 $), une seule fois par ligne.
+        const a = await sim(P, p.items[1]!);
+        expect(a.status).toBe("created");
+        expect(await sim(P, p.items[1]!)).toEqual({ status: "already", eventId: a.eventId });
+        expect(offer()).toBe("1000/2000");
+        expect(
+          one(
+            `SELECT count(*) || ':' || min(params->>'dropCents') FROM public.notifications WHERE user_id = '${P}' AND kind = 'price_protect' AND protection_event_id = '${a.eventId}'`,
+          ),
+        ).toBe("1:1000");
+        // Une autre cliente utilise le reste du budget ; la suivante est refusée (plafond).
+        const b = await sim(Q, q.items[1]!);
+        expect(b.status).toBe("created");
+        expect(offer()).toBe("2000/2000");
+        expect((await sim(P, p.items[2]!)).status).toBe("budget_exhausted");
+
+        // Q choisit la carte cadeau : 8 $, code fictif, expiration inconnue ; 2 $ rendus au budget. Définitif.
+        const g = await chooseProtect(admin, Q, { eventId: b.eventId!, choice: "gift_card" }, env);
+        expect(g.status).toBe("saved");
+        expect(offer()).toBe("1800/2000");
+        expect(
+          one(
+            `SELECT kind || ':' || value_cents || ':' || coalesce(expires_on::text, 'null') || ':' || (code ~ '^FICTIF-G-[0-9]{8}$') FROM public.protection_rewards WHERE id = '${g.rewardId}'`,
+          ),
+        ).toBe("gift_card:800:null:true");
+        expect(
+          await chooseProtect(admin, Q, { eventId: b.eventId!, choice: "gift_card" }, env),
+        ).toEqual({ status: "unchanged", rewardId: g.rewardId });
+        expect(
+          await chooseProtect(admin, Q, { eventId: b.eventId!, choice: "coupon" }, env),
+        ).toEqual({ status: "already_chosen", rewardId: g.rewardId });
+        expect(offer()).toBe("1800/2000");
+        // P ne peut pas choisir pour Q.
+        expect(
+          (await chooseProtect(admin, P, { eventId: b.eventId!, choice: "coupon" }, env)).status,
+        ).toBe("unknown_event");
+
+        // P choisit le coupon : 10 $ (8 $ + 2 $), expire 30 jours plus tard ; notification lue.
+        const c = await chooseProtect(admin, P, { eventId: a.eventId!, choice: "coupon" }, env);
+        expect(c.status).toBe("saved");
+        expect(
+          one(
+            `SELECT value_cents || ':' || (expires_on - (now() AT TIME ZONE 'America/Toronto')::date) || ':' || (code ~ '^FICTIF-C-[0-9]{8}$') FROM public.protection_rewards WHERE id = '${c.rewardId}'`,
+          ),
+        ).toBe("1000:30:true");
+        expect(
+          one(
+            `SELECT (read_at IS NOT NULL)::text FROM public.notifications WHERE protection_event_id = '${a.eventId}'`,
+          ),
+        ).toBe("true");
+        // Lecture sous RLS : chacun voit les siens, et ne peut rien écrire.
+        expect(asUser(P, `SELECT count(*) FROM public.protection_rewards`).out).toContain("1");
+        expect(
+          asUser(P, `SELECT count(*) FROM public.protection_rewards WHERE user_id = '${Q}'`).out,
+        ).toContain("0");
+        expect(
+          asUser(
+            P,
+            `UPDATE public.protection_rewards SET status = 'available' WHERE id = '${c.rewardId}'`,
+          ).ok,
+        ).toBe(false);
+        expect(
+          asUser(P, `SELECT public.v1_choose_protect('${P}', '${a.eventId}', 'gift_card')`).ok,
+        ).toBe(false);
+
+        // « Marquer comme utilisé » : déclaré par la cliente.
+        expect(await markRewardUsed(admin, P, c.rewardId!, env)).toBe("saved");
+        expect(await markRewardUsed(admin, P, c.rewardId!, env)).toBe("unchanged");
+        // Expiration à l'ouverture de l'app (aucun worker) : un coupon dépassé passe à « expiré ».
+        one(
+          `UPDATE public.protection_rewards SET expires_on = (now() AT TIME ZONE 'America/Toronto')::date - 1 WHERE id = '${g.rewardId}'`,
+        );
+        const listed = await listMyProtect(admin, admin, Q);
+        expect(listed.map((e) => [e.choice, e.reward?.status, e.brand.name])).toEqual([
+          ["gift_card", "expired", "Marque Test"],
+        ]);
+        expect(await markRewardUsed(admin, Q, g.rewardId!, env)).toBe("expired");
+
+        // Loi 25 : export complet ; le ticket supprimé laisse le coupon à la cliente ; le compte supprimé efface tout.
+        const exp = (await exportUserData(admin, P)) as {
+          protection_events: unknown[];
+          protection_rewards: { code: string }[];
+        };
+        expect(exp.protection_events).toHaveLength(1);
+        expect(exp.protection_rewards.map((r) => r.code)).toHaveLength(1);
+        one(`DELETE FROM public.receipts WHERE id = '${p.r}'`);
+        expect(
+          one(
+            `SELECT count(*) || ':' || count(receipt_item_id) FROM public.protection_events WHERE user_id = '${P}'`,
+          ),
+        ).toBe("1:0");
+        expect(await deleteAccount(admin as never, P)).toMatchObject({
+          status: "deleted",
+          failed: 0,
+        });
+        for (const t of ["protection_events", "protection_rewards", "notifications"])
+          expect(one(`SELECT count(*) FROM public.${t} WHERE user_id = '${P}'`), t).toBe("0");
+        expect(one(`SELECT count(*) FROM public.file_deletions WHERE path LIKE '${P}/%'`)).toBe(
+          "0",
+        );
+        expect(await deleteAccount(admin as never, Q)).toMatchObject({
+          status: "deleted",
+          failed: 0,
+        });
+        expect(one(`SELECT count(*) FROM public.protection_rewards`)).toBe("0");
+      },
+      30_000,
+    );
+    afterAll(() => {
+      if (!enabled) return;
+      one(`DELETE FROM auth.users WHERE id IN ('${P}', '${Q}')`);
+      one(`DELETE FROM public.protection_offers`);
+      one(`DELETE FROM public.brands`);
+    });
   });
 });

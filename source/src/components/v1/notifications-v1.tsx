@@ -2,7 +2,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, HelpCircle, TrendingDown } from "lucide-react";
+import { Bell, HelpCircle, Tag, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/dealscan/app-shell";
@@ -12,6 +12,7 @@ import { useLocale } from "@/hooks/use-locale";
 import { notificationKeys } from "@/lib/v1/notifications-v1";
 import { listMyNotificationsV1, markNotificationReadV1 } from "@/lib/v1/prices-v1.functions";
 import { answerReminderV1 } from "@/lib/v1/wallet-v1.functions";
+import { useBrandDisplay } from "./protect-v1";
 
 export function V1NotificationList() {
   const { user } = useAuth();
@@ -41,6 +42,8 @@ export function V1NotificationList() {
     mutationFn: (id: string) => markRead({ data: { id } }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["v1-notifications"] }),
   });
+  // Marque de démonstration : nom local éventuel (public/brands-local), à l'affichage seulement.
+  const demo = useBrandDisplay(data?.items.find((n) => n.brand?.isDemo)?.brand ?? null);
   if (isPending)
     return (
       <div className="space-y-3">
@@ -57,15 +60,29 @@ export function V1NotificationList() {
       {data.items.map((n) => {
         const keys = notificationKeys(n);
         const reminder = n.kind === "refund_reminder";
+        const protect = n.kind === "price_protect";
+        const brand = n.brand ? (n.brand.isDemo ? demo.name : n.brand.name) : "";
         const body = (
           <>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning/15 text-warning-foreground dark:text-warning">
-              {reminder ? <HelpCircle className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
+              {reminder ? (
+                <HelpCircle className="h-5 w-5" />
+              ) : protect ? (
+                <Tag className="h-5 w-5" />
+              ) : (
+                <TrendingDown className="h-5 w-5" />
+              )}
             </span>
             <div className="min-w-0">
-              <p className="font-semibold">{t(keys.title)}</p>
+              <p className="font-semibold">
+                {t(keys.title, {
+                  brand,
+                  amount: n.potentialCents != null ? money(n.potentialCents, "CAD") : "",
+                })}
+              </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {t(keys.body, {
+                  brand,
                   item: n.item ?? "",
                   amount: n.potentialCents != null ? money(n.potentialCents, "CAD") : "",
                 })}
@@ -133,7 +150,19 @@ export function V1NotificationList() {
         const cls = `grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-3xl border bg-card p-4 ${n.read ? "border-border" : "border-primary/40"}`;
         return (
           <li key={n.id}>
-            {n.receiptId && !reminder ? (
+            {protect && n.protectEventId ? (
+              <Link
+                to="/protection/$eventId"
+                params={{ eventId: n.protectEventId }}
+                className={cls}
+                data-testid="v1-notif-protect"
+                onClick={() => {
+                  if (!n.read) read.mutate(n.id);
+                }}
+              >
+                {body}
+              </Link>
+            ) : n.receiptId && !reminder ? (
               <Link
                 to="/tickets/$receiptId"
                 params={{ receiptId: n.receiptId }}

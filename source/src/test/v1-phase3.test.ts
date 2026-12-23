@@ -195,6 +195,9 @@ describe("V1 notifications: codes translated, nothing raw", () => {
       receiptId: "r1",
       opportunityId: null,
       item: "TELEVISEUR 55PO",
+      // Phase 7 : champs Price Protect, vides pour une opportunité.
+      protectEventId: null,
+      brand: null,
       read: false,
       createdAt: "2027-01-10T15:00:00Z",
     });

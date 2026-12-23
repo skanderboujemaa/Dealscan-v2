@@ -9,6 +9,7 @@ export const V1_NOTIFICATION_KINDS = [
   "deadline_soon",
   "receipt_read",
   "refund_reminder",
+  "price_protect",
 ] as const;
 export type V1NotificationKind = (typeof V1_NOTIFICATION_KINDS)[number];
 const KNOWN_SOURCES = ["online_price_observed"] as const;
@@ -21,13 +22,17 @@ export type V1Notification = {
   receiptId: string | null;
   opportunityId: string | null;
   item: string | null;
+  /** Price Protect simulé : baisse à choisir et marque qui la finance. */
+  protectEventId: string | null;
+  brand: { name: string; isDemo: boolean } | null;
   read: boolean;
   createdAt: string;
 };
 
 /** Colonnes lues (sous RLS) : la ligne du ticket sert seulement au texte et au lien. */
 export const V1_NOTIFICATION_SELECT =
-  "id,kind,params,receipt_id,opportunity_id,read_at,created_at,watches(receipt_items(receipt_id,raw_description))";
+  "id,kind,params,receipt_id,opportunity_id,protection_event_id,read_at,created_at,watches(receipt_items(receipt_id,raw_description))," +
+  "protection_events(protection_offers(brands(name,is_demo)))";
 
 type Row = {
   id: string;
@@ -38,7 +43,21 @@ type Row = {
   read_at: string | null;
   created_at: string;
   watches?: { receipt_items?: { receipt_id?: string; raw_description?: string } | null } | null;
+  protection_event_id?: string | null;
+  protection_events?: unknown;
 };
+
+function protectBrand(v: unknown): { name: string; isDemo: boolean } | null {
+  const pick = (x: unknown): Record<string, unknown> | null => {
+    const y: unknown = Array.isArray(x) ? x[0] : x;
+    return y && typeof y === "object" ? (y as Record<string, unknown>) : null;
+  };
+  const b = pick(pick(pick(v)?.["protection_offers"])?.["brands"]);
+  const name = b?.["name"];
+  return typeof name === "string" && name.trim()
+    ? { name: name.trim().slice(0, 80), isDemo: b?.["is_demo"] === true }
+    : null;
+}
 
 export function toV1Notification(row: Row): V1Notification | null {
   if (!(V1_NOTIFICATION_KINDS as readonly string[]).includes(row.kind)) return null;
@@ -46,7 +65,7 @@ export function toV1Notification(row: Row): V1Notification | null {
     string,
     unknown
   >;
-  const cents = p["potentialCents"];
+  const cents = row.kind === "price_protect" ? p["dropCents"] : p["potentialCents"];
   const source = p["source"];
   const item = row.watches?.receipt_items ?? null;
   return {
@@ -60,6 +79,8 @@ export function toV1Notification(row: Row): V1Notification | null {
     receiptId: row.receipt_id ?? item?.receipt_id ?? null,
     opportunityId: row.opportunity_id ?? null,
     item: typeof item?.raw_description === "string" ? item.raw_description.slice(0, 120) : null,
+    protectEventId: row.kind === "price_protect" ? (row.protection_event_id ?? null) : null,
+    brand: row.kind === "price_protect" ? protectBrand(row.protection_events) : null,
     read: row.read_at != null,
     createdAt: row.created_at,
   };
@@ -75,6 +96,8 @@ export function notificationKeys(n: V1Notification): { title: MessageKey; body: 
           ? "v1.notif.opportunity.body"
           : "v1.notif.opportunity.bodyShort",
     };
+  if (n.kind === "price_protect")
+    return { title: "v1.notif.price_protect.title", body: "v1.notif.price_protect.body" };
   if (n.kind === "refund_reminder")
     return {
       title: "v1.notif.refund_reminder.title",

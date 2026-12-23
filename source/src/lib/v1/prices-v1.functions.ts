@@ -54,7 +54,7 @@ export const listMyNotificationsV1 = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw new Error("notifications_unreadable");
-    const items = ((data ?? []) as Parameters<typeof toV1Notification>[0][])
+    const items = ((data ?? []) as unknown as Parameters<typeof toV1Notification>[0][])
       .map(toV1Notification)
       .filter((n): n is V1Notification => n !== null);
     return { items, unread: items.filter((n) => !n.read).length };

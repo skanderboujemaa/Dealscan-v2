@@ -10,6 +10,23 @@ export const LOCAL_MERCHANT = {
   aliases: ["BEST BUY", "BESTBUY", "BEST BUY CANADA", "BEST BUY CANADA LTD", "BESTBUY.CA"],
 };
 export const LOCAL_POLICY_ID = "DPL-CA-BESTBUY";
+/** Marque FICTIVE du Price Protect simulé (0009). Aucun vrai nom de marque dans le dépôt. */
+export const DEMO_BRAND = {
+  name: "Marque Test",
+  logoPath: "/brands/marque-test.svg",
+  accentColor: "#0F766E",
+};
+/** Offre de démonstration : 10 $ de baisse → 8 $ en carte cadeau de l'enseigne, ou 10 $ de coupon (8 $ + 2 $ de bonus). */
+export const DEMO_PROTECT_OFFER = {
+  windowDays: 14,
+  dropCents: 1000,
+  giftCardCents: 800,
+  couponCents: 1000,
+  couponValidDays: 30,
+  budgetCents: 5000,
+  /** Ligne du ticket fictif visée (SKU inventé, préfixe 9900). */
+  product: { sku: "99000002", label: "CASQUE SANS FIL DEMO" },
+};
 /** Comptes fictifs, base locale seulement. Mot de passe de démonstration, jamais un vrai. */
 export const LOCAL_DEMO_PASSWORD = "demo-dealscan-local";
 export const LOCAL_ACCOUNTS = [
@@ -63,11 +80,12 @@ INSERT INTO auth.identities (id, user_id, provider_id, provider, identity_data, 
 VALUES (gen_random_uuid(), ${lit(a.id)}, ${lit(a.id)}, 'email', ${lit(identity)}, now(), now(), now());`;
   }).join("\n");
 
+  const o = DEMO_PROTECT_OFFER;
   return `-- DealScan V1 — données de départ LOCALES (généré par scripts/v1/build-local-seed.ts). Base jetable uniquement.
 BEGIN;
 DO $$
 BEGIN
-  IF to_regprocedure('public.v1_answer_reminder(uuid,uuid,text)') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'v1_declare_refund' AND prosrc LIKE '%0008 : preuve facultative%') THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0008.'; END IF;
+  IF to_regprocedure('public.v1_answer_reminder(uuid,uuid,text)') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'v1_declare_refund' AND prosrc LIKE '%0008 : preuve facultative%') OR to_regprocedure('public.v1_choose_protect(uuid,uuid,text)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0009.'; END IF;
   IF EXISTS (SELECT 1 FROM public.merchants) THEN RAISE EXCEPTION 'DealScan V1 : données de départ déjà chargées.'; END IF;
   IF EXISTS (SELECT 1 FROM auth.users WHERE email NOT LIKE '%@example.test') THEN
     RAISE EXCEPTION 'DealScan V1 : la base contient des comptes réels, refus.';
@@ -81,6 +99,15 @@ ${users}
 -- Le vrai fournisseur (apify_bestbuy_ca) reste fermé (enabled = false).
 INSERT INTO public.price_provider_budget (provider, enabled, cap_cents, max_products)
   VALUES (${lit(SIMULATED_PRICE_PROVIDER)}, true, ${PRICE_TEST_BUDGET_CENTS}, ${PRICE_TEST_MAX_PRODUCTS});
+-- Price Protect SIMULÉ (0009) : marque fictive « Marque Test », une offre sur une ligne du ticket fictif.
+INSERT INTO public.brands (name, logo_path, accent_color, is_demo)
+  VALUES (${lit(DEMO_BRAND.name)}, ${lit(DEMO_BRAND.logoPath)}, ${lit(DEMO_BRAND.accentColor)}, true);
+INSERT INTO public.protection_offers (brand_id, merchant_id, window_days, drop_cents, gift_card_cents, coupon_cents,
+    coupon_valid_days, budget_cents)
+  SELECT b.id, m.id, ${o.windowDays}, ${o.dropCents}, ${o.giftCardCents}, ${o.couponCents}, ${o.couponValidDays}, ${o.budgetCents}
+  FROM public.brands b, public.merchants m WHERE b.name = ${lit(DEMO_BRAND.name)} AND m.name = ${lit(LOCAL_MERCHANT.name)};
+INSERT INTO public.protection_offer_products (offer_id, sku, label)
+  SELECT id, ${lit(o.product.sku)}, ${lit(o.product.label)} FROM public.protection_offers;
 COMMIT;
 `;
 }

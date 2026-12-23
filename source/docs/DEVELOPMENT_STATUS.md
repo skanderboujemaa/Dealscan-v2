@@ -262,3 +262,11 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   (18 fonctions) ; écran de consentement (accepter = heure du serveur + audit ; refuser = suppression du compte).
 - Pas de migration. Vérifié : tests unitaires (810), intégration (27/27), vrai navigateur FR et EN, build.
 
+## V1 — Phase 7 : Price Protect simulé (fait)
+
+- Migration 0009 (+ rollback) : marques, offres (budget plafonné), baisses, coupons / cartes cadeaux fictifs.
+- Parcours : outil de test → notification FR/EN → écran de choix (définitif, montant net affiché) → coupon
+  plein écran (Code 128 maison, hors ligne, Wake Lock) ou carte cadeau → Wallet « Économies » / « Coupons ».
+- Marque fictive « Marque Test » ; bannière locale facultative dans `public/brands-local/` (non versionnée).
+- Vérifié : tests unitaires (840), intégration (28/28), vrai navigateur FR et EN, build.
+

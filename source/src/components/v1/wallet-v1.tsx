@@ -1,4 +1,5 @@
 // Wallet et Accueil V1. Montants calculés par le serveur ; « reçu » = déclaré par le client ; rien de retirable.
+import { MyCouponsV1 } from "./protect-v1";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -69,6 +70,9 @@ export function V1WalletPage() {
         <Skeleton className="h-48 rounded-3xl" />
       ) : (
         <div data-testid="v1-wallet">
+          <h2 className="mb-3 text-lg font-bold" data-testid="v1-wallet-section-savings">
+            {t("v1.wallet.sectionSavings")}
+          </h2>
           <div className="rounded-3xl bg-gradient-primary p-6 text-primary-foreground shadow-elegant">
             <p className="text-sm opacity-85">{t("v1.wallet.receivedTitle")}</p>
             <p
@@ -115,6 +119,10 @@ export function V1WalletPage() {
           )}
         </div>
       )}
+      {/* Deux sections : « Économies » (ci-dessus) et « Coupons » (Price Protect simulé). */}
+      <div className="mt-8">
+        <MyCouponsV1 />
+      </div>
     </AppShell>
   );
 }

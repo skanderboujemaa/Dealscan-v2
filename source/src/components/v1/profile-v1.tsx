@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
+import { clearCachedRewards } from "@/lib/v1/protect-cache";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import { isLocale, LOCALE_NAMES, LOCALES } from "@/lib/i18n";
@@ -69,6 +70,7 @@ export function V1ProfilePage() {
   const del = useMutation({
     mutationFn: () => deleteFn(),
     onSuccess: async () => {
+      clearCachedRewards();
       await supabase.auth.signOut();
       void navigate({ to: "/auth" });
     },
@@ -178,7 +180,10 @@ export function V1ProfilePage() {
           <Button
             variant="outline"
             className="w-full"
-            onClick={() => void supabase.auth.signOut().then(() => navigate({ to: "/auth" }))}
+            onClick={() => {
+              clearCachedRewards();
+              void supabase.auth.signOut().then(() => navigate({ to: "/auth" }));
+            }}
           >
             <LogOut className="h-4 w-4" />
             {t("profile.signOut")}

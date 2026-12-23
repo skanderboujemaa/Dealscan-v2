@@ -15,6 +15,8 @@ import { canDeclare, isPossible } from "@/lib/v1/wallet-v1";
 import { DeclareActions } from "./declare-v1";
 import { moneyToCents } from "@/lib/v1/price-provider";
 import { simulatePriceReadingV1 } from "@/lib/v1/prices-v1.functions";
+import { simulatePriceProtectV1 } from "@/lib/v1/protect-v1.functions";
+import type { SimulateProtectStatus } from "@/lib/v1/protect-v1";
 import { SIMULATED_MAX_DAY_OFFSET } from "@/lib/v1/simulated-price-provider";
 
 export type ItemPrice = {
@@ -114,6 +116,15 @@ const RESULT_KEY: Record<string, MessageKey> = {
 
 /** Outils de test : UN seul panneau replié en bas du détail, visible seulement quand le serveur confirme la
  * simulation locale. Les règles serveur sont celles du relevé simulé (un relevé par produit et par jour, etc.). */
+const PROTECT_RESULT_KEY: Partial<Record<SimulateProtectStatus, MessageKey>> = {
+  created: "v1.protect.result.created",
+  already: "v1.protect.result.already",
+  not_covered: "v1.protect.result.not_covered",
+  outside_window: "v1.protect.result.outside_window",
+  budget_exhausted: "v1.protect.result.budget_exhausted",
+  simulation_disabled: "v1.simulate.disabled",
+};
+
 export function SimulationTools({
   items,
   receiptId,
@@ -137,6 +148,18 @@ export function SimulationTools({
       else toast.success(t(r.opportunity ? "v1.simulate.doneOpportunity" : "v1.simulate.done"));
       void qc.invalidateQueries({ queryKey: ["v1-receipt", receiptId] });
       void qc.invalidateQueries({ queryKey: ["v1-notifications"] });
+    },
+    onError: () => toast.error(t("v1.simulate.failed")),
+  });
+  const simulateProtect = useServerFn(simulatePriceProtectV1);
+  const protect = useMutation({
+    mutationFn: (v: { itemId: string; dayOffset: number }) => simulateProtect({ data: v }),
+    onSuccess: (r) => {
+      toast[r.status === "created" ? "success" : r.status === "already" ? "warning" : "error"](
+        t(PROTECT_RESULT_KEY[r.status] ?? "v1.simulate.failed"),
+      );
+      void qc.invalidateQueries({ queryKey: ["v1-notifications"] });
+      void qc.invalidateQueries({ queryKey: ["v1-protect"] });
     },
     onError: () => toast.error(t("v1.simulate.failed")),
   });
@@ -218,6 +241,31 @@ export function SimulationTools({
         <Button type="submit" size="sm" variant="secondary" disabled={m.isPending}>
           {t("v1.simulate.submit")}
         </Button>
+        {/* Price Protect simulé (0009) : baisse financée par la marque, pour la ligne choisie. */}
+        <div className="border-t border-dashed border-border pt-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="v1-simulate-protect"
+            disabled={protect.isPending || !itemId}
+            onClick={() => {
+              const dayOffset = Number(offset);
+              if (
+                !Number.isInteger(dayOffset) ||
+                dayOffset < 0 ||
+                dayOffset > SIMULATED_MAX_DAY_OFFSET
+              ) {
+                toast.error(t("v1.simulate.invalid"));
+                return;
+              }
+              protect.mutate({ itemId, dayOffset });
+            }}
+          >
+            {t("v1.protect.simulate")}
+          </Button>
+          <p className="mt-1 text-xs text-muted-foreground">{t("v1.protect.simulateNote")}</p>
+        </div>
       </form>
     </details>
   );

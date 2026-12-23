@@ -39,3 +39,7 @@ dist-ssr
 # Local Supabase CLI state
 supabase/.temp/
 supabase/.branches/
+
+# Bannières de marque LOCALES (Price Protect simulé) : jamais versionnées. Seul le README reste dans le dépôt.
+public/brands-local/*
+!public/brands-local/README.md
