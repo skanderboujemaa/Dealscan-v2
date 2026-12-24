@@ -39,6 +39,11 @@ export function receiptStatusTone(
   return status === "completed" && !failureCode ? "success" : "warning";
 }
 
+/** Lecture refusée (réponse OCR invalide) : l'utilisateur reprend simplement la photo, sans rien corriger. */
+export function canRetakePhoto(status: string, failureCode: string | null): boolean {
+  return status === "failed" && failureCode === "ocr_invalid_response";
+}
+
 /** Texte d'échec côté utilisateur : neutre pendant le contrôle (aucune promesse, aucune question). */
 export function receiptFailureKey(status: string, failureCode: string): MessageKey {
   if (inAdminReview(status, failureCode)) return "v1.failure.in_review";

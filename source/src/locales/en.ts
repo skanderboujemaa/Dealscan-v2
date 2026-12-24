@@ -1134,4 +1134,5 @@ export const en: Record<MessageKey, string> = {
   "v1.item.watchClosed": "Watch stopped",
   "v1.detail.watchEnded": "Watch ended on {date}",
   "v1.proof.added": "Proof added",
+  "v1.retake.button": "Retake the photo",
 };

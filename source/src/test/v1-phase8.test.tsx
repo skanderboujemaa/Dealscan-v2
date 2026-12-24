@@ -581,3 +581,27 @@ describe("A. bug report: the owner sees « Receipt ready » in /notifications af
     });
   }
 });
+
+describe("phase 8 follow-up: a refused reading offers « Retake the photo » in one click", () => {
+  it("only for a refused OCR reading, never for receipts in admin review", async () => {
+    const { canRetakePhoto } = await import("@/components/v1/checks-v1");
+    expect(canRetakePhoto("failed", "ocr_invalid_response")).toBe(true);
+    expect(canRetakePhoto("needs_review", "checks_pending")).toBe(false);
+    expect(canRetakePhoto("needs_review", "merchant_unknown")).toBe(false);
+    expect(canRetakePhoto("completed", null)).toBe(false);
+    expect(fr["v1.retake.button"]).toBe("Reprendre la photo");
+    expect(en["v1.retake.button"]).toBe("Retake the photo");
+  });
+  it("the button opens the camera directly (no form), the scan sheet falls back to its choices", () => {
+    const ui = read("src/components/v1/receipts-v1.tsx");
+    expect(ui).toContain('<ScanSheet open={open} onOpenChange={setOpen} startWith="camera" />');
+    expect(ui).toContain("canRetakePhoto(r.status, r.failureCode) ? <RetakePhotoButton />");
+    const sheet = read("src/components/dealscan/scan-sheet.tsx");
+    expect(sheet).toMatch(/startWith !== "camera"[\s\S]*cameraRef\.current\?\.click\(\)/);
+  });
+  it("the pre-launch list keeps « reserve the manual task button to the admin »", () => {
+    expect(read("docs/DEVELOPMENT_STATUS.md")).toMatch(
+      /## Avant le lancement[\s\S]*« Lancer la tâche maintenant »[\s\S]*à l'admin/,
+    );
+  });
+});

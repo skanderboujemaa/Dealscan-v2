@@ -1149,6 +1149,7 @@ export const fr = {
   "v1.item.watchClosed": "Surveillance arrêtée",
   "v1.detail.watchEnded": "Surveillance terminée le {date}",
   "v1.proof.added": "Preuve ajoutée",
+  "v1.retake.button": "Reprendre la photo",
 } as const;
 
 export type MessageKey = keyof typeof fr;

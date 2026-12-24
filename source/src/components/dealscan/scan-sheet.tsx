@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { assessPhoto, measurePhoto, type PhotoQuality } from "@/lib/photo-quality";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,8 +18,15 @@ import type { MessageKey } from "@/lib/i18n";
 
 type Step = "choose" | "preview" | "sending";
 
-export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+/** startWith "camera" : ouvre directement l'appareil photo (« Reprendre la photo », un seul clic, aucun formulaire). */
+export function ScanSheet({ open, onOpenChange, startWith }: { open: boolean; onOpenChange: (o: boolean) => void; startWith?: "camera" }) {
   const cameraRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!open || startWith !== "camera") return;
+    // Si le navigateur refuse l'ouverture automatique, le choix « Prendre une photo » reste visible.
+    const id = setTimeout(() => cameraRef.current?.click(), 50);
+    return () => clearTimeout(id);
+  }, [open, startWith]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("choose");
   const [file, setFile] = useState<File | null>(null);

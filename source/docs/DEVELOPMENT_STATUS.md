@@ -295,3 +295,18 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   politique), chaque ligne dit seulement « Surveillé » / « Surveillance terminée » ; indicateur « Preuve ajoutée »
   (ticket et Wallet) ; banc d'essai : % de tickets dans la file admin et % de lignes surveillées.
 
+- Décision du propriétaire (24 déc. 2026) : les 8 choix par défaut de la phase 8 sont gardés, sauf le 3.
+  Une lecture refusée (réponse OCR invalide) affiche maintenant « Reprendre la photo » : un clic ouvre
+  l'appareil photo, aucun formulaire. Le nouveau scan crée un nouveau ticket ; l'ancien reste, l'utilisateur
+  peut le supprimer.
+
+## Avant le lancement (à faire)
+
+- Réserver le bouton « Lancer la tâche maintenant » (outils de test) à l'admin ; aujourd'hui tout compte local
+  peut l'utiliser en simulation.
+- Brancher un vrai planificateur (voir `docs/SCHEDULER.md`) et un vrai OCR : accord écrit du propriétaire requis.
+- Règles de ticket (format SKU, position de la date) à confirmer sur de vrais tickets ; les 42 autres enseignes
+  sont « inconnu = non contrôlé ».
+- Catalogue SKU réel et deuxième lecture : seulement des points d'extension aujourd'hui.
+- Texte de confidentialité « contrôle manuel » à faire valider par un avocat.
+- `bun run dev` qui sort en code 1 sous Windows ; lint global du dépôt encore rouge.

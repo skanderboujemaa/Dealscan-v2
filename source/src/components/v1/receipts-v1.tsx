@@ -1,8 +1,9 @@
 // Écrans Tickets et Détail du ticket sur le schéma V1. Tout vient du serveur ; rien n'est calculé ici.
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, FileText, FlaskConical, Receipt } from "lucide-react";
+import { ArrowLeft, Camera, FileText, FlaskConical, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/dealscan/app-shell";
 import { OriginalDocumentButton } from "@/components/dealscan/original-document";
@@ -20,7 +21,13 @@ import {
 } from "@/lib/v1/receipts-v1.functions";
 import { policyText } from "@/lib/v1/policy-text";
 import { ItemPriceV1, SimulationTools } from "./price-v1";
-import { receiptFailureKey, receiptStatusKey, receiptStatusTone } from "./checks-v1";
+import { ScanSheet } from "@/components/dealscan/scan-sheet";
+import {
+  canRetakePhoto,
+  receiptFailureKey,
+  receiptStatusKey,
+  receiptStatusTone,
+} from "./checks-v1";
 
 const STATUS_TONE = {
   success: "rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success",
@@ -255,6 +262,7 @@ export function V1ReceiptDetail({
             {t(receiptFailureKey(r.status, r.failureCode))}
           </p>
         ) : null}
+        {canRetakePhoto(r.status, r.failureCode) ? <RetakePhotoButton /> : null}
         {r.status === "pending_analysis" ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">{t("v1.pendingOcr")}</p>
@@ -415,5 +423,25 @@ export function V1ReceiptDetail({
         />
       ) : null}
     </div>
+  );
+}
+
+/** « Reprendre la photo » : un clic ouvre l'appareil photo ; le nouveau scan crée un nouveau ticket. */
+function RetakePhotoButton() {
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        data-testid="v1-retake-photo"
+        className="rounded-full"
+        onClick={() => setOpen(true)}
+      >
+        <Camera className="h-4 w-4" />
+        {t("v1.retake.button")}
+      </Button>
+      <ScanSheet open={open} onOpenChange={setOpen} startWith="camera" />
+    </>
   );
 }
