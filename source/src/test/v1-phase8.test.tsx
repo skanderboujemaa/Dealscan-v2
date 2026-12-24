@@ -291,3 +291,116 @@ describe("A. privacy (draft) and texts", () => {
     }
   });
 });
+
+describe("B. photo help in the scanner (no dependency): too small or too dark = « retake »", () => {
+  it("thresholds and luminance", async () => {
+    const { assessPhoto, meanLuma, PHOTO_MIN_SHORT_SIDE, PHOTO_MIN_MEAN_LUMA } =
+      await import("@/lib/photo-quality");
+    expect(assessPhoto({ width: 3000, height: 4000, meanLuma: 180 })).toBe("ok");
+    expect(assessPhoto({ width: PHOTO_MIN_SHORT_SIDE - 1, height: 4000, meanLuma: 180 })).toBe(
+      "too_small",
+    );
+    expect(assessPhoto({ width: 3000, height: 4000, meanLuma: PHOTO_MIN_MEAN_LUMA - 1 })).toBe(
+      "too_dark",
+    );
+    expect(assessPhoto({ width: 0, height: 0, meanLuma: 0 })).toBe("ok"); // mesure impossible : aucun faux conseil
+    expect(meanLuma([255, 255, 255, 255, 0, 0, 0, 255])).toBeCloseTo(127.5, 1);
+  });
+  it("measurement returns null where the browser cannot measure (then no advice)", async () => {
+    const { measurePhoto } = await import("@/lib/photo-quality");
+    expect(await measurePhoto(new Blob(["x"], { type: "image/png" }))).toBeNull();
+  });
+  it("the scanner shows the advice in V1 only, without blocking the send; no new dependency", () => {
+    const src = read("src/components/dealscan/scan-sheet.tsx");
+    expect(src).toContain('v1 && quality !== "ok"');
+    expect(src).toContain('data-testid="v1-photo-quality"');
+    expect(fr["v1.scan.retake"]).toBe("Reprenez la photo");
+    expect(en["v1.scan.retake"]).toBe("Retake the photo");
+    expect(read("src/lib/photo-quality.ts")).not.toMatch(/^import /m);
+  });
+});
+
+describe("B. second reading: extension point, disabled by default, nothing called", () => {
+  it("only « true » requests it; still locked in code; never runs without a reader", async () => {
+    const m = await import("@/lib/v1/ocr-second-pass");
+    const check = [
+      { field: "sku", lineNumber: 1, code: "sku_unreadable", readValue: "9O" },
+    ] as never;
+    expect(m.SECOND_PASS_UNLOCKED).toBe(false);
+    expect(m.decideSecondPass({}, [])).toEqual({ run: false, reason: "not_needed" });
+    expect(m.decideSecondPass({}, check)).toEqual({ run: false, reason: "disabled" });
+    expect(m.decideSecondPass({ DEALSCAN_OCR_SECOND_PASS: "false" }, check)).toEqual({
+      run: false,
+      reason: "disabled",
+    });
+    expect(m.decideSecondPass({ DEALSCAN_OCR_SECOND_PASS: "yes" }, check)).toEqual({
+      run: false,
+      reason: "disabled",
+    });
+    const reader = { model: m.SECOND_PASS_MODEL, read: vi.fn() };
+    expect(m.decideSecondPass({ DEALSCAN_OCR_SECOND_PASS: "true" }, check, reader)).toEqual({
+      run: false,
+      reason: "locked",
+    });
+    expect(reader.read).not.toHaveBeenCalled();
+    expect(read(".env.example")).toContain("DEALSCAN_OCR_SECOND_PASS=false");
+    expect(read("src/lib/v1/ocr-second-pass.ts")).not.toMatch(/fetch\(|api\.anthropic/);
+  });
+});
+
+describe("B. SKU catalog: interface + empty implementation", () => {
+  it("never checks, never rejects", async () => {
+    const { NO_SKU_CATALOG, verifySkus } = await import("@/lib/v1/sku-catalog");
+    expect(await NO_SKU_CATALOG.verify("Best Buy", "99000002")).toBe("not_checked");
+    expect(await verifySkus(NO_SKU_CATALOG, "Best Buy", ["1", "2"])).toEqual({
+      known: 0,
+      unknown_sku: 0,
+      not_checked: 2,
+    });
+  });
+});
+
+describe("B. store rules in a separate config file (CA V4 untouched)", () => {
+  it("43 stores; Best Buy filled (marked unconfirmed); others unknown = not checked", async () => {
+    const { STORE_RULES, skuFormatOf, datePositionOf } = await import("@/lib/v1/store-rules");
+    const { MERCHANT_ALIASES, SKU_FORMATS } = await import("@/lib/v1/merchant-aliases");
+    expect(Object.keys(STORE_RULES).sort()).toEqual(Object.keys(MERCHANT_ALIASES).sort());
+    expect(Object.keys(STORE_RULES)).toHaveLength(43);
+    const bb = STORE_RULES["Best Buy"]!;
+    expect(bb.skuPattern).toBe("^[0-9]{8}$");
+    expect(bb.skuPatternConfirmed).toBe(false);
+    expect(datePositionOf("Best Buy")).toBe("header");
+    expect(skuFormatOf("Best Buy")?.pattern.test("99000002")).toBe(true);
+    for (const [name, r] of Object.entries(STORE_RULES)) {
+      if (name === "Best Buy") continue;
+      expect(r.skuPattern, name).toBeNull();
+      expect(r.datePosition, name).toBeNull();
+      expect(skuFormatOf(name), name).toBeNull();
+    }
+    expect(Object.keys(SKU_FORMATS)).toEqual(["Best Buy"]);
+  });
+  it("an invalid rules file is refused (strict schema)", async () => {
+    const { storeRulesSchema } = await import("@/lib/v1/store-rules");
+    expect(
+      storeRulesSchema.safeParse({
+        _about: "",
+        datePositions: [],
+        stores: { X: { skuPattern: 1 } },
+      }).success,
+    ).toBe(false);
+    expect(
+      storeRulesSchema.safeParse({
+        _about: "",
+        datePositions: [],
+        stores: {
+          X: {
+            skuPattern: null,
+            skuPatternConfirmed: false,
+            datePosition: "middle",
+            datePositionConfirmed: false,
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+});

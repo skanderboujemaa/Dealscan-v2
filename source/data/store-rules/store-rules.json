@@ -1,0 +1,270 @@
+{
+  "_about": "Règles de lecture par enseigne (DealScan V1). Fichier à part : DealScan_CA_V4.json n’est jamais modifié. null = inconnu = non contrôlé. Aucune règle inventée : une valeur non confirmée reste marquée « Confirmed: false ».",
+  "datePositions": [
+    "header",
+    "footer",
+    "near_total",
+    "near_store_number"
+  ],
+  "stores": {
+    "Walmart": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "IKEA": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Decathlon": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Home Depot": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Best Buy": {
+      "skuPattern": "^[0-9]{8}$",
+      "skuPatternConfirmed": false,
+      "datePosition": "header",
+      "datePositionConfirmed": false,
+      "note": "Hypothèses de travail : SKU à 8 chiffres et date dans l’en-tête du ticket. À reconfirmer sur de vrais tickets au test réel."
+    },
+    "Apple": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Toys R Us": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Gap": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Old Navy": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Banana Republic": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Athleta": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Roots": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Structube": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Memory Express": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Sport Chek": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Leon’s": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "The Brick": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Visions Electronics": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Costco.ca": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Uniqlo": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "American Eagle": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Aerie": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "OFFLINE by Aerie": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Carter’s": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "OshKosh": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Reitmans": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "RW&CO": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Penningtons": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Shop Santé": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Staples / Bureau en Gros": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "SAIL": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Jack & Jones": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "United Sport & Cycle": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Le Grenier": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Buffalo Jeans": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Due West": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Little Canadian": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "London Drugs": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Linen Chest": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Anthropologie": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Gap Factory": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Lee": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    },
+    "Babies R Us": {
+      "skuPattern": null,
+      "skuPatternConfirmed": false,
+      "datePosition": null,
+      "datePositionConfirmed": false
+    }
+  }
+}

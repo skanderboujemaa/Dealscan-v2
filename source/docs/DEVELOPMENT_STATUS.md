@@ -282,4 +282,9 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - A (fait) : l'utilisateur voit seulement « Ticket reçu » ; file « À corriger » réservée aux admins (rôle en base,
   vérifié par le serveur), photo à côté des champs lus, correction d'un champ revalidée, journal d'audit,
   notification admin in-app, « Ticket prêt » neutre, texte provisoire de confidentialité (à faire valider par un avocat).
+- B (fait, sans appel réel) : conseil « Reprenez la photo » (image trop petite ou trop sombre, canvas du navigateur,
+  sans dépendance, envoi toujours possible) ; point d'extension « deuxième lecture » désactivé
+  (`DEALSCAN_OCR_SECOND_PASS=false`, verrouillé dans le code, rien de branché) ; point d'extension « catalogue de SKU »
+  (interface + implémentation vide) ; règles par enseigne dans `data/store-rules/store-rules.json` (Best Buy renseigné,
+  non confirmé ; les 42 autres « inconnu = non contrôlé »).
 

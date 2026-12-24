@@ -1135,6 +1135,9 @@ export const fr = {
   "v1.check.result.forbidden": "Action réservée aux administrateurs.",
   "privacy.manualReviewTitle": "Contrôle manuel (texte provisoire)",
   "privacy.manualReviewText": "Un contrôle manuel d'un ticket peut avoir lieu si la lecture automatique est incertaine. (Texte provisoire, à faire valider par un avocat.)",
+  "v1.scan.retake": "Reprenez la photo",
+  "v1.scan.quality.too_small": "L'image est trop petite pour bien lire le ticket. Approchez-vous ou utilisez la caméra. Vous pouvez quand même l'envoyer.",
+  "v1.scan.quality.too_dark": "L'image est trop sombre. Ajoutez de la lumière et évitez les ombres. Vous pouvez quand même l'envoyer.",
 } as const;
 
 export type MessageKey = keyof typeof fr;

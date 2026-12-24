@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { assessPhoto, measurePhoto, type PhotoQuality } from "@/lib/photo-quality";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +35,8 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const listFixtures = useServerFn(listOcrFixturesV1);
   const fixtures = useQuery({ queryKey: ["v1-ocr-fixtures"], queryFn: () => listFixtures(), enabled: v1 && mode.simulation });
   const [fixture, setFixture] = useState("");
+  // V1 : conseil photo (trop petite ou trop sombre), sans dépendance ; l'envoi reste possible.
+  const [quality, setQuality] = useState<PhotoQuality>("ok");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { t, locale } = useLocale();
@@ -43,6 +46,7 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setFile(null);
     setPreviewUrl(null);
+    setQuality("ok");
     setStep("choose");
   }
 
@@ -56,6 +60,9 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
     setFile(f);
     setSource(src);
     setPreviewUrl(f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
+    setQuality("ok");
+    if (v1 && f.type.startsWith("image/"))
+      void measurePhoto(f).then((m) => setQuality(m ? assessPhoto(m) : "ok"));
     setStep("preview");
   }
 
@@ -135,6 +142,12 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
                 <p className="py-10 text-sm text-muted-foreground">{t("scan.pdf", { name: file?.name ?? "" })}</p>
               )}
             </div>
+            {v1 && quality !== "ok" ? (
+              <div role="status" data-testid="v1-photo-quality" className="space-y-1 rounded-2xl border border-warning/50 bg-warning/10 p-3 text-sm">
+                <p className="font-semibold">{t("v1.scan.retake")}</p>
+                <p className="text-muted-foreground">{t(`v1.scan.quality.${quality}` as MessageKey)}</p>
+              </div>
+            ) : null}
             {v1 && mode.simulation && fixtures.data?.fixtures.length ? (
               <label className="block space-y-1 rounded-2xl border border-dashed border-border p-3 text-sm" data-testid="v1-ocr-fixture">
                 <span className="font-medium">{t("v1.scan.fixture")}</span>

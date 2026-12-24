@@ -1120,4 +1120,7 @@ export const en: Record<MessageKey, string> = {
   "v1.check.result.forbidden": "Administrators only.",
   "privacy.manualReviewTitle": "Manual check (draft text)",
   "privacy.manualReviewText": "A receipt may be checked manually if the automatic reading is uncertain. (Draft text, to be reviewed by a lawyer.)",
+  "v1.scan.retake": "Retake the photo",
+  "v1.scan.quality.too_small": "The image is too small to read the receipt well. Move closer or use the camera. You can still send it.",
+  "v1.scan.quality.too_dark": "The image is too dark. Add light and avoid shadows. You can still send it.",
 };

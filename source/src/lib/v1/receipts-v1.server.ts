@@ -7,6 +7,7 @@ import { normalizeReceipt } from "../receipt-engine";
 import { findOcrFixture } from "./ocr-fixtures";
 import { ocrReadiness } from "./ocr-v1-provider.server";
 import { replayFixture, type TokenUsage } from "./ocr-replay";
+import { decideSecondPass } from "./ocr-second-pass";
 import {
   planReceipt,
   simulatedReading,
@@ -80,6 +81,10 @@ export async function analyzeReceiptV1(
     const extracted = replay?.ok ? replay.extraction : simulatedReading(today).extracted;
     const normalized = normalizeReceipt(extracted);
     const plan = planReceipt(normalized, merchants, byMerchant, member, { today });
+    // Point d'extension « deuxième lecture » (avant la file admin) : désactivé par défaut, verrouillé dans le code.
+    // Aucun lecteur n'est branché : la décision est toujours « non » et rien n'est appelé.
+    const second = decideSecondPass(env, plan.checks);
+    if (second.run) throw new Error("second_pass_not_wired");
     payload = {
       provider: SIMULATED_OCR_PROVIDER,
       model,

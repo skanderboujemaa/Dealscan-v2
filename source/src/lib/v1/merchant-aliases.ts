@@ -4,6 +4,8 @@
 //   puis comparé à l'égalité stricte avec les alias normalisés. Aucune approximation (pas de distance d'édition).
 // - Aucune enseigne ou plusieurs enseignes possibles = « à confirmer ».
 
+import { STORE_RULES } from "./store-rules";
+
 /** Alias par enseigne (clé = nom exact de CA V4). Écrits tels qu'on peut les lire ; ils sont normalisés à l'usage. */
 export const MERCHANT_ALIASES: Readonly<Record<string, readonly string[]>> = {
   Walmart: [
@@ -149,8 +151,10 @@ export function recognizeMerchant<M extends MerchantCandidate>(
   return { status: "ambiguous", merchant: null, candidates: hits };
 }
 
-/** Format de SKU connu par enseigne (sinon : chiffres seulement, aucune autre supposition). */
-export const SKU_FORMATS: Readonly<Record<string, { pattern: RegExp; label: string }>> = {
-  // Best Buy Canada : numéro d'article à 8 chiffres sur le ticket. À reconfirmer sur de vrais tickets au test réel.
-  "Best Buy": { pattern: /^[0-9]{8}$/, label: "8 chiffres" },
-};
+/** Format de SKU connu par enseigne : lu dans le fichier de règles à part (data/store-rules/store-rules.json). */
+export const SKU_FORMATS: Readonly<Record<string, { pattern: RegExp; label: string }>> =
+  Object.fromEntries(
+    Object.entries(STORE_RULES)
+      .filter(([, r]) => r.skuPattern)
+      .map(([name, r]) => [name, { pattern: new RegExp(r.skuPattern!), label: r.skuPattern! }]),
+  );

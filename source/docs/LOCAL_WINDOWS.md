@@ -456,3 +456,8 @@ Pour le retirer : ajouter `-Revoke`. Ensuite : Profil → « File À corriger (a
 - Compte admin : cloche → « Un ticket est à corriger » → photo à côté des champs lus → corriger le champ → « Valider ».
 - L'utilisateur reçoit « Ticket prêt » seulement si au moins un article est surveillé.
 
+### Phase 8 B — Aide à la photo
+
+Scanner → choisir une image très petite ou très sombre : « Reprenez la photo » s'affiche (simple conseil, l'envoi
+reste possible). Règles par enseigne : `source\data\store-rules\store-rules.json` (fichier à part, CA V4 intact).
+
