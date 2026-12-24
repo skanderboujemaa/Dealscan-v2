@@ -198,6 +198,8 @@ describe("V1 notifications: codes translated, nothing raw", () => {
       // Phase 7 : champs Price Protect, vides pour une opportunité.
       protectEventId: null,
       brand: null,
+      // Phase 8 : nombre d'articles surveillés d'un « ticket prêt », vide ici.
+      watched: null,
       read: false,
       createdAt: "2027-01-10T15:00:00Z",
     });

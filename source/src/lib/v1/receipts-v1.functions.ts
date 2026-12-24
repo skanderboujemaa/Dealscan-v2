@@ -23,10 +23,6 @@ const fileInput = z.object({
     .regex(/^[a-z0-9-]{1,60}$/)
     .optional(),
 });
-const correctInput = z.object({
-  checkId: z.string().uuid(),
-  value: z.string().trim().min(1).max(40),
-});
 const idInput = z.object({ receiptId: z.string().uuid() });
 
 function requireV1() {
@@ -284,35 +280,14 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
     const policy = parsed?.success ? parsed.data : null;
     const member = (profile.data as { is_member: boolean | null } | null)?.is_member ?? null;
     const analysis = r.receipt_analyses[0] ?? null;
-    const lineOf = new Map(r.receipt_items.map((i) => [i.id, i.line_number]));
-    const openChecks = r.receipt_checks
-      .filter((c) => !c.resolved_at)
-      .map((c) => ({
-        id: c.id,
-        field: c.field,
-        code: c.code,
-        readValue: c.read_value,
-        line: c.item_id ? (lineOf.get(c.item_id) ?? null) : null,
-      }))
-      .sort(
-        (a, b) =>
-          FIELD_ORDER.indexOf(a.field) - FIELD_ORDER.indexOf(b.field) ||
-          (a.line ?? 0) - (b.line ?? 0),
-      );
-    // Enseigne à confirmer : les enseignes possibles (ambiguë) ou toute la liste (inconnue). Jamais choisie pour l'utilisateur.
-    let merchantChoices: { id: string; name: string }[] = [];
-    if (openChecks.some((c) => c.field === "merchant")) {
-      const { data: ms } = await db.from("merchants").select("id,name,aliases").order("name");
-      const all = (ms ?? []) as { id: string; name: string; aliases: string[] }[];
-      const rec = recognizeMerchant(r.merchant_name_raw, all);
-      merchantChoices = (rec.status === "ambiguous" ? rec.candidates : all).map(({ id, name }) => ({
-        id,
-        name,
-      }));
-    }
+    // Phase 8 : l'utilisateur ne voit ni les champs douteux ni leur valeur lue ; seulement « en cours de contrôle ».
+    const openChecks = r.receipt_checks.filter((c) => !c.resolved_at);
+    const reviewItems = new Set(openChecks.filter((c) => c.field === "sku").map((c) => c.item_id));
+    const blockedByReview = openChecks.some(
+      (c) => c.field === "merchant" || c.field === "purchase_date",
+    );
     return {
-      checks: openChecks,
-      merchantChoices,
+      inReview: openChecks.length > 0,
       ...summary(r),
       storeRef: r.store_ref,
       mimeType: r.mime_type,
@@ -334,11 +309,10 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
         .sort((a, b) => a.line_number - b.line_number)
         .map((i) => {
           const w = watchOf(i);
-          const skuToCheck = openChecks.some((c) => c.field === "sku" && c.line === i.line_number);
           const notWatched = w
             ? null
-            : skuToCheck
-              ? "sku_to_check"
+            : reviewItems.has(i.id) || blockedByReview
+              ? "in_review"
               : !r.merchants
                 ? "merchant_unknown"
                 : !r.purchase_date
@@ -380,20 +354,6 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
               : null,
           };
         }),
-    };
-  });
-
-const FIELD_ORDER: CheckField[] = ["merchant", "purchase_date", "sku", "total"];
-
-/** Corrige UN champ signalé « à vérifier » (propriétaire uniquement ; valeur revalidée par le serveur). */
-export const correctReceiptCheckV1 = createServerFn({ method: "POST" })
-  .middleware([requireV1Consent])
-  .validator((d) => correctInput.parse(d))
-  .handler(async ({ data, context }) => {
-    requireV1();
-    const { correctReceiptCheck } = await import("./receipts-v1.server");
-    return {
-      status: await correctReceiptCheck(await adminDb(), context.userId, data.checkId, data.value),
     };
   });
 

@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0010, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0011, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -440,4 +440,19 @@ Base rechargée avec 0010 (`db reset` puis le script), puis fenêtre privée.
 - Banc d'essai (aucun réseau) : `bun scripts/v1/ocr-bench.ts` depuis `source`.
 - Garde-fous du futur test réel : `bun scripts/v1/ocr-check.ts` (n'affiche jamais la clé). La lecture réelle reste
   verrouillée dans le code (`REAL_OCR_UNLOCKED = false`).
+
+## Phase 8 — File de correction admin
+
+Base rechargée avec 0011 (`db reset` puis le script), puis fenêtre privée.
+Le rôle admin n'est jamais donné par défaut. Pour le donner à un compte local (depuis Dealscan-v2) :
+
+```powershell
+.\source\scripts\v1\grant-admin-local.ps1 -Email demo.fr@example.test
+```
+
+Pour le retirer : ajouter `-Revoke`. Ensuite : Profil → « File À corriger (admin) ».
+- Compte non admin : scanner un ticket avec une réponse douteuse (par exemple « SKU mal lu ») → seulement « Ticket reçu ».
+  L'adresse `/admin/corrections` affiche « Accès réservé » (le serveur refuse, la page n'est pas seulement masquée).
+- Compte admin : cloche → « Un ticket est à corriger » → photo à côté des champs lus → corriger le champ → « Valider ».
+- L'utilisateur reçoit « Ticket prêt » seulement si au moins un article est surveillé.
 

@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 const fns = vi.hoisted(() => ({ correct: vi.fn() }));
-vi.mock("@/lib/v1/receipts-v1.functions", () => ({ correctReceiptCheckV1: fns.correct }));
+// Phase 8 : la correction passe par la file ADMIN (l'utilisateur ne corrige plus sa lecture).
+vi.mock("@/lib/v1/admin-v1.functions", () => ({ adminCorrectCheckV1: fns.correct }));
 vi.mock("@tanstack/react-start", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-start")>()),
   useServerFn: (f: unknown) => f,
@@ -41,7 +42,7 @@ import {
   REAL_OCR_UNLOCKED,
 } from "@/lib/v1/ocr-v1-provider.server";
 import { analyzeReceiptV1, correctReceiptCheck } from "@/lib/v1/receipts-v1.server";
-import { ReceiptChecksV1, receiptStatusKey } from "@/components/v1/checks-v1";
+import { AdminChecksV1, receiptStatusKey } from "@/components/v1/checks-v1";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const CA_V4 = "data/policies/DealScan_CA_V4.json";
@@ -450,7 +451,7 @@ function wrap(node: ReactNode, locale: Locale = "fr") {
   );
 }
 
-describe("'To check' screen: one field at a time, never a full form", () => {
+describe("correction card (admin queue since phase 8): one field at a time, never a full form", () => {
   const checks = [
     {
       id: "11111111-1111-4111-8111-111111111111",
@@ -470,7 +471,7 @@ describe("'To check' screen: one field at a time, never a full form", () => {
   it("each check shows what was read and a single input (FR)", async () => {
     fns.correct.mockResolvedValue({ status: "saved" });
     wrap(
-      <ReceiptChecksV1
+      <AdminChecksV1
         receiptId="r"
         checks={checks}
         currency="CAD"
@@ -493,7 +494,7 @@ describe("'To check' screen: one field at a time, never a full form", () => {
   });
   it("store to confirm: a choice among the possible stores (EN)", () => {
     wrap(
-      <ReceiptChecksV1
+      <AdminChecksV1
         receiptId="r"
         checks={[
           {
@@ -516,14 +517,9 @@ describe("'To check' screen: one field at a time, never a full form", () => {
     expect(screen.getByText("Store to confirm")).toBeTruthy();
     expect(screen.getByTestId("v1-check-input").querySelectorAll("option")).toHaveLength(3);
   });
-  it("status labels: unknown store = to confirm; failed check = to check", () => {
-    expect(receiptStatusKey("needs_review", "merchant_unknown")).toBe(
-      "v1.receiptStatus.to_confirm",
-    );
-    expect(receiptStatusKey("needs_review", "merchant_ambiguous")).toBe(
-      "v1.receiptStatus.to_confirm",
-    );
-    expect(receiptStatusKey("needs_review", "checks_pending")).toBe("v1.receiptStatus.to_check");
+  it("status labels for the user (phase 8): any doubt = simply « receipt received »", () => {
+    for (const f of ["merchant_unknown", "merchant_ambiguous", "checks_pending"])
+      expect(receiptStatusKey("needs_review", f)).toBe("v1.receiptStatus.received");
     expect(receiptStatusKey("completed", null)).toBe("receiptStatus.completed");
   });
 });

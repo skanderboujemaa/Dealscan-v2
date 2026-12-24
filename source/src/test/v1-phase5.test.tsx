@@ -288,7 +288,7 @@ describe("consent guard", () => {
     expect(b.audit).toHaveLength(0);
   });
   it("every V1 data function requires a recorded consent; only consent, export and delete are exempt", () => {
-    const files = ["receipts-v1", "prices-v1", "wallet-v1", "profile-v1", "privacy"];
+    const files = ["receipts-v1", "prices-v1", "wallet-v1", "profile-v1", "privacy", "admin-v1"];
     const exempt: string[] = [];
     let guarded = 0;
     for (const f of files) {
@@ -300,8 +300,9 @@ describe("consent guard", () => {
         else exempt.push(m[1]!);
       }
     }
-    // 18 en phase 5 ; +2 en phase 6a (correction d'un champ, réponses OCR enregistrées de l'outil de test).
-    expect(guarded).toBe(20);
+    // 18 en phase 5 ; +2 en phase 6a (correction d'un champ, réponses OCR enregistrées de l'outil de test) ;
+    // phase 8 : la correction utilisateur est retirée (-1) ; file admin (+4 : rôle, file, ticket, valider).
+    expect(guarded).toBe(23);
     expect(exempt.sort()).toEqual(
       [
         "acceptPrivacyV1",

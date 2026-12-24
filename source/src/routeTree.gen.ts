@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as IndexIndexRouteImport } from './routes/index/index'
+import { Route as AdminCorrectionsRouteImport } from './routes/admin.corrections'
 import { Route as AdminCoutsRouteImport } from './routes/admin.couts'
 import { Route as PolitiquesIndexRouteImport } from './routes/politiques.index'
 import { Route as PolitiquesPolicyIdRouteImport } from './routes/politiques.$policyId'
@@ -77,6 +78,11 @@ const WalletRoute = WalletRouteImport.update({
 const IndexIndexRoute = IndexIndexRouteImport.update({
   id: '/index/',
   path: '/index/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCorrectionsRoute = AdminCorrectionsRouteImport.update({
+  id: '/admin/corrections',
+  path: '/admin/corrections',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminCoutsRoute = AdminCoutsRouteImport.update({
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/tickets': typeof TicketsRoute
   '/wallet': typeof WalletRoute
+  '/admin/corrections': typeof AdminCorrectionsRoute
   '/admin/couts': typeof AdminCoutsRoute
   '/politiques/$policyId': typeof PolitiquesPolicyIdRoute
   '/protection/$eventId': typeof ProtectionEventIdRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/tickets': typeof TicketsRoute
   '/wallet': typeof WalletRoute
+  '/admin/corrections': typeof AdminCorrectionsRoute
   '/admin/couts': typeof AdminCoutsRoute
   '/politiques/$policyId': typeof PolitiquesPolicyIdRoute
   '/protection/$eventId': typeof ProtectionEventIdRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/tickets': typeof TicketsRoute
   '/wallet': typeof WalletRoute
+  '/admin/corrections': typeof AdminCorrectionsRoute
   '/admin/couts': typeof AdminCoutsRoute
   '/politiques/$policyId': typeof PolitiquesPolicyIdRoute
   '/protection/$eventId': typeof ProtectionEventIdRoute
@@ -205,6 +214,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tickets'
     | '/wallet'
+    | '/admin/corrections'
     | '/admin/couts'
     | '/politiques/$policyId'
     | '/protection/$eventId'
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tickets'
     | '/wallet'
+    | '/admin/corrections'
     | '/admin/couts'
     | '/politiques/$policyId'
     | '/protection/$eventId'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tickets'
     | '/wallet'
+    | '/admin/corrections'
     | '/admin/couts'
     | '/politiques/$policyId'
     | '/protection/$eventId'
@@ -269,6 +281,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TicketsRoute: typeof TicketsRoute
   WalletRoute: typeof WalletRoute
+  AdminCorrectionsRoute: typeof AdminCorrectionsRoute
   AdminCoutsRoute: typeof AdminCoutsRoute
   PolitiquesPolicyIdRoute: typeof PolitiquesPolicyIdRoute
   ProtectionEventIdRoute: typeof ProtectionEventIdRoute
@@ -353,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/corrections': {
+      id: '/admin/corrections'
+      path: '/admin/corrections'
+      fullPath: '/admin/corrections'
+      preLoaderRoute: typeof AdminCorrectionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/couts': {
       id: '/admin/couts'
       path: '/admin/couts'
@@ -429,6 +449,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TicketsRoute: TicketsRoute,
   WalletRoute: WalletRoute,
+  AdminCorrectionsRoute: AdminCorrectionsRoute,
   AdminCoutsRoute: AdminCoutsRoute,
   PolitiquesPolicyIdRoute: PolitiquesPolicyIdRoute,
   ProtectionEventIdRoute: ProtectionEventIdRoute,

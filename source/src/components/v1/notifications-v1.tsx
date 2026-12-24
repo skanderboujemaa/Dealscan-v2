@@ -84,6 +84,7 @@ export function V1NotificationList() {
                 {t(keys.body, {
                   brand,
                   item: n.item ?? "",
+                  count: n.watched ?? 0,
                   amount: n.potentialCents != null ? money(n.potentialCents, "CAD") : "",
                 })}
               </p>
@@ -156,6 +157,18 @@ export function V1NotificationList() {
                 params={{ eventId: n.protectEventId }}
                 className={cls}
                 data-testid="v1-notif-protect"
+                onClick={() => {
+                  if (!n.read) read.mutate(n.id);
+                }}
+              >
+                {body}
+              </Link>
+            ) : n.kind === "admin_review" ? (
+              <Link
+                to="/admin/corrections"
+                search={n.receiptId ? { receipt: n.receiptId } : {}}
+                className={cls}
+                data-testid="v1-notif-admin-review"
                 onClick={() => {
                   if (!n.read) read.mutate(n.id);
                 }}

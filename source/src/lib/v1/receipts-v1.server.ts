@@ -169,13 +169,80 @@ export async function correctReceiptCheck(
 ): Promise<CorrectOutcome> {
   const { data: check, error } = await admin
     .from("receipt_checks")
-    .select("id,receipt_id,field,item_id,resolved_at")
+    .select("id,receipt_id,user_id,field,item_id,resolved_at")
     .eq("id", checkId)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error("check_unreadable");
   if (!check) return "unknown_check";
   if (check.resolved_at) return "already_resolved";
+  return applyCorrection(admin, check as OpenCheck, rawValue, now, (payload) =>
+    admin.rpc("v1_correct_receipt_check", {
+      p_user: userId,
+      p_check: check.id,
+      p_payload: payload,
+    }),
+  );
+}
+
+/** Rôle admin : lu en base par le serveur (drapeau profiles.is_admin, faux par défaut). Jamais une valeur du navigateur. */
+export async function isAdmin(admin: V1Db, userId: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("profiles")
+    .select("is_admin")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw new Error("profile_unreadable");
+  return (data as { is_admin?: boolean } | null)?.is_admin === true;
+}
+
+export type AdminCorrectOutcome = CorrectOutcome | "forbidden";
+
+/**
+ * File « À corriger » : un ADMIN corrige UN champ douteux (l'utilisateur ne corrige jamais sa lecture).
+ * Mêmes contrôles qu'avant ; la base revérifie le rôle et journalise l'ancienne et la nouvelle valeur.
+ */
+export async function adminCorrectCheck(
+  admin: V1Db,
+  adminId: string,
+  checkId: string,
+  rawValue: string,
+  now = new Date(),
+): Promise<AdminCorrectOutcome> {
+  if (!(await isAdmin(admin, adminId))) return "forbidden";
+  const { data: check, error } = await admin
+    .from("receipt_checks")
+    .select("id,receipt_id,user_id,field,item_id,resolved_at")
+    .eq("id", checkId)
+    .maybeSingle();
+  if (error) throw new Error("check_unreadable");
+  if (!check) return "unknown_check";
+  if (check.resolved_at) return "already_resolved";
+  return applyCorrection(admin, check as OpenCheck, rawValue, now, (payload) =>
+    admin.rpc("v1_admin_correct_check", {
+      p_admin: adminId,
+      p_check: check.id,
+      p_payload: payload,
+    }),
+  ) as Promise<AdminCorrectOutcome>;
+}
+
+type OpenCheck = {
+  id: string;
+  receipt_id: string;
+  user_id: string;
+  field: CheckField;
+  item_id: string | null;
+};
+
+async function applyCorrection(
+  admin: V1Db,
+  check: OpenCheck,
+  rawValue: string,
+  now: Date,
+  save: (payload: unknown) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<CorrectOutcome> {
+  const userId = check.user_id;
   const [receipt, items, checks] = await Promise.all([
     admin
       .from("receipts")
@@ -241,13 +308,9 @@ export async function correctReceiptCheck(
         : watches.length === 0
           ? "nothing_to_watch"
           : null;
-  const { data, error: rpcError } = await admin.rpc("v1_correct_receipt_check", {
-    p_user: userId,
-    p_check: check.id,
-    p_payload: {
-      value: stored,
-      plan: { status: failure ? "needs_review" : "completed", failure_code: failure, watches },
-    },
+  const { data, error: rpcError } = await save({
+    value: stored,
+    plan: { status: failure ? "needs_review" : "completed", failure_code: failure, watches },
   });
   if (rpcError || typeof data !== "string") throw new Error("correction_not_saved");
   return data as CorrectOutcome;

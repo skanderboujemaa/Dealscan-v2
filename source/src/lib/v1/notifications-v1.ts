@@ -10,6 +10,9 @@ export const V1_NOTIFICATION_KINDS = [
   "receipt_read",
   "refund_reminder",
   "price_protect",
+  // Phase 8 : « un ticket est à corriger » (admin) ; « ticket prêt » (utilisateur, neutre).
+  "admin_review",
+  "receipt_ready",
 ] as const;
 export type V1NotificationKind = (typeof V1_NOTIFICATION_KINDS)[number];
 const KNOWN_SOURCES = ["online_price_observed"] as const;
@@ -25,6 +28,8 @@ export type V1Notification = {
   /** Price Protect simulé : baisse à choisir et marque qui la finance. */
   protectEventId: string | null;
   brand: { name: string; isDemo: boolean } | null;
+  /** « Ticket prêt » : nombre d'articles surveillés (jamais un montant). */
+  watched: number | null;
   read: boolean;
   createdAt: string;
 };
@@ -65,7 +70,13 @@ export function toV1Notification(row: Row): V1Notification | null {
     string,
     unknown
   >;
-  const cents = row.kind === "price_protect" ? p["dropCents"] : p["potentialCents"];
+  const cents =
+    row.kind === "price_protect"
+      ? p["dropCents"]
+      : row.kind === "receipt_ready"
+        ? null
+        : p["potentialCents"];
+  const watched = p["watched"];
   const source = p["source"];
   const item = row.watches?.receipt_items ?? null;
   return {
@@ -81,6 +92,13 @@ export function toV1Notification(row: Row): V1Notification | null {
     item: typeof item?.raw_description === "string" ? item.raw_description.slice(0, 120) : null,
     protectEventId: row.kind === "price_protect" ? (row.protection_event_id ?? null) : null,
     brand: row.kind === "price_protect" ? protectBrand(row.protection_events) : null,
+    watched:
+      row.kind === "receipt_ready" &&
+      typeof watched === "number" &&
+      Number.isInteger(watched) &&
+      watched > 0
+        ? watched
+        : null,
     read: row.read_at != null,
     createdAt: row.created_at,
   };

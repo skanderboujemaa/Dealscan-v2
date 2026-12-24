@@ -169,3 +169,21 @@ Voir `docs/PRICE_PROVIDER.md`.
 - Loi 25 : les contrôles sont dans l'export et partent avec le compte.
 - Rollback : `db/v1/rollback/0010_v1_ocr_checks.sql` (remet 0004 et l'export de 0009, plafond à 0).
 
+## 0011 — File de correction admin, planificateur simulé, expiration
+
+- `profiles.is_admin` : drapeau en base, **faux par défaut** ; aucune fonction ne permet à un utilisateur de se
+  l'attribuer. En local : `scripts/v1/grant-admin-local.ps1 -Email <compte>` (voir LOCAL_WINDOWS.md).
+- L'utilisateur ne corrige plus sa lecture : un ticket douteux (enseigne inconnue ou ambiguë, date ou SKU douteux)
+  affiche seulement « Ticket reçu » et entre dans la file « À corriger » (`receipt_checks` ouverts, table de 0010).
+- Déclencheur `v1_receipt_check_queued` : une notification in-app `admin_review` par admin et par ticket (aucun courriel).
+- `v1_admin_log_open(admin, ticket)` : journalise chaque ouverture (`admin.receipt_opened`).
+- `v1_admin_correct_check(admin, contrôle, payload)` : refuse un non-admin, applique la correction de 0010 (valeur
+  revalidée par le serveur, surveillances recalculées), journalise `admin.check_corrected` (valeur lue, ancienne,
+  nouvelle) et envoie à l'utilisateur une notification neutre `receipt_ready` seulement si le ticket est terminé
+  avec au moins un article surveillé.
+- `scheduler_runs` : journal des exécutions de la tâche quotidienne (début, fin, compteurs, erreurs ; aucune donnée
+  personnelle).
+- `v1_expire_after_deadline(jour)` : à la fin de la fenêtre de politique, la surveillance expire et une baisse possible
+  jamais déclarée expire ; les rappels s'arrêtent. Idempotente.
+- Rollback : `db/v1/rollback/0011_v1_admin_queue_scheduler.sql`.
+

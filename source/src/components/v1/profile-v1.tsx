@@ -28,6 +28,7 @@ import { isLocale, LOCALE_NAMES, LOCALES } from "@/lib/i18n";
 import { applyTheme, getThemePref, type ThemePref } from "@/lib/theme";
 import { deleteMyAccountV1, exportMyDataV1 } from "@/lib/v1/privacy.functions";
 import { getMyProfileV1, PROVINCES, updateMyProfileV1 } from "@/lib/v1/profile-v1.functions";
+import { getAdminRoleV1 } from "@/lib/v1/admin-v1.functions";
 import { MemberStatusV1 } from "./member-status-v1";
 
 const card = "space-y-4 rounded-3xl border border-border bg-card p-5";
@@ -159,6 +160,7 @@ export function V1ProfilePage() {
             </select>
           </div>
         </section>
+        <AdminLinkV1 />
         <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
           <h2 className="font-bold">{t("profile.privacy")}</h2>
           <p className="text-sm text-muted-foreground">{t("profile.privacyText")}</p>
@@ -214,5 +216,22 @@ export function V1ProfilePage() {
         </section>
       </div>
     </AppShell>
+  );
+}
+
+/** Lien vers la file « À corriger » : affiché seulement si le SERVEUR confirme le rôle admin (le serveur refuse de toute façon). */
+function AdminLinkV1() {
+  const { t } = useLocale();
+  const getRole = useServerFn(getAdminRoleV1);
+  const role = useQuery({ queryKey: ["v1-admin-role"], queryFn: () => getRole(), retry: false });
+  if (!role.data?.admin) return null;
+  return (
+    <Link
+      to="/admin/corrections"
+      data-testid="v1-admin-link"
+      className="block rounded-3xl border border-warning/40 bg-card p-5 text-sm font-semibold text-primary underline"
+    >
+      {t("v1.admin.link")}
+    </Link>
   );
 }

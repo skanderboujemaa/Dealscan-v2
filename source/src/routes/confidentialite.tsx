@@ -26,6 +26,7 @@ const SECTIONS: readonly (readonly [MessageKey, MessageKey])[] = [
   ["privacy.collectTitle", "privacy.collectText"],
   ["privacy.useTitle", "privacy.useText"],
   ["privacy.ocrTitle", "privacy.ocrText"],
+  ["privacy.manualReviewTitle", "privacy.manualReviewText"],
   ["privacy.keepTitle", "privacy.keepText"],
   ["privacy.rightsTitle", "privacy.rightsText"],
   ["privacy.securityTitle", "privacy.securityText"],

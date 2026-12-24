@@ -1,0 +1,293 @@
+// Phase 8 : automatisation + correction côté ADMIN. Simulation locale seulement, aucun appel externe.
+import { readFileSync } from "node:fs";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+
+const fns = vi.hoisted(() => ({
+  queue: vi.fn(),
+  ticket: vi.fn(),
+  correct: vi.fn(),
+}));
+vi.mock("@/lib/v1/admin-v1.functions", () => ({
+  listCorrectionQueueV1: fns.queue,
+  getCorrectionTicketV1: fns.ticket,
+  adminCorrectCheckV1: fns.correct,
+}));
+vi.mock("@tanstack/react-start", async (orig) => ({
+  ...(await orig<typeof import("@tanstack/react-start")>()),
+  useServerFn: (f: unknown) => f,
+}));
+vi.mock("@tanstack/react-router", async (orig) => ({
+  ...(await orig<typeof import("@tanstack/react-router")>()),
+  Link: ({
+    children,
+    ...p
+  }: {
+    children: ReactNode;
+    "data-testid"?: string;
+    className?: string;
+  }) => (
+    <a data-testid={p["data-testid"]} className={p.className}>
+      {children}
+    </a>
+  ),
+}));
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LocaleContext } from "@/hooks/use-locale";
+import type { Locale } from "@/lib/i18n";
+import { fr } from "@/locales/fr";
+import { en } from "@/locales/en";
+import { AdminCorrectionsV1 } from "@/components/v1/admin-corrections-v1";
+import { inAdminReview, receiptFailureKey, receiptStatusKey } from "@/components/v1/checks-v1";
+import { adminCorrectCheck } from "@/lib/v1/receipts-v1.server";
+import { notificationKeys, toV1Notification } from "@/lib/v1/notifications-v1";
+
+const read = (f: string) => readFileSync(f, "utf8");
+const T = (l: Record<string, string>, k: string) => l[k] ?? "";
+function wrap(node: ReactNode, locale: Locale = "fr") {
+  return render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <LocaleContext.Provider value={locale}>{node}</LocaleContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("A. the user never corrects: a doubtful receipt is simply « received »", () => {
+  it("statuses and texts shown to the user are neutral (no question, no promise)", () => {
+    for (const f of ["merchant_unknown", "merchant_ambiguous", "checks_pending"]) {
+      expect(inAdminReview("needs_review", f)).toBe(true);
+      expect(receiptStatusKey("needs_review", f)).toBe("v1.receiptStatus.received");
+      expect(receiptFailureKey("needs_review", f)).toBe("v1.failure.in_review");
+    }
+    expect(receiptFailureKey("failed", "ocr_invalid_response")).toBe(
+      "v1.failure.ocr_invalid_response",
+    );
+    expect(fr["v1.receiptStatus.received"]).toBe("Ticket reçu");
+    expect(en["v1.receiptStatus.received"]).toBe("Receipt received");
+    expect(fr["v1.failure.in_review"]).toContain("pas encore surveillés");
+  });
+  it("the receipt screen has no correction form and the user endpoint is gone", () => {
+    const ui = read("src/components/v1/receipts-v1.tsx");
+    expect(ui).not.toMatch(/ReceiptChecksV1|AdminChecksV1|v1-check-input/);
+    const fnsSrc = read("src/lib/v1/receipts-v1.functions.ts");
+    expect(fnsSrc).not.toContain("correctReceiptCheckV1");
+    expect(fnsSrc).not.toMatch(/readValue|merchantChoices/);
+    expect(fnsSrc).toContain('"in_review"');
+  });
+});
+
+describe("A. admin role: a DB flag, never by default, checked by the server", () => {
+  const sql = read("db/v1/migrations/0011_v1_admin_queue_scheduler.sql");
+  it("0011: is_admin false by default; admin functions for the server only; guard and rollback", () => {
+    expect(sql).toContain("ADD COLUMN is_admin boolean NOT NULL DEFAULT false");
+    expect(sql).toContain("v1_correct_receipt_check(uuid,uuid,jsonb)') IS NULL");
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.%s FROM PUBLIC, anon, authenticated/);
+    for (const f of ["v1_admin_log_open", "v1_admin_correct_check"])
+      expect(sql).toMatch(
+        new RegExp(
+          `${f}\\(p_admin uuid[\\s\\S]*?is_admin FROM public\\.profiles WHERE id = p_admin\\), false\\) THEN RETURN 'forbidden'`,
+        ),
+      );
+    expect(sql).toContain("'old_value', old_value, 'new_value', p_payload->>'value'");
+    expect(sql).toContain("'admin.receipt_opened'");
+    const rb = read("db/v1/rollback/0011_v1_admin_queue_scheduler.sql");
+    expect(rb).toContain("DROP COLUMN IF EXISTS is_admin");
+    expect(rb).toContain("DROP TRIGGER IF EXISTS v1_receipt_check_queued");
+  });
+  it("every admin server function re-checks the role in the DB (not only a hidden page)", () => {
+    const src = read("src/lib/v1/admin-v1.functions.ts");
+    for (const f of ["listCorrectionQueueV1", "getCorrectionTicketV1", "adminCorrectCheckV1"])
+      expect(src).toMatch(
+        new RegExp(`export const ${f} =[\\s\\S]*?requireAdmin\\(context\\.userId\\)`),
+      );
+    expect(src).not.toMatch(/email|display_name/);
+  });
+  it("local grant script needs a named account (never by default) and is parameterized", () => {
+    const ps = read("scripts/v1/grant-admin-local.ps1");
+    expect(ps).toContain("[Parameter(Mandatory = $true)][string]$Email");
+    expect(ps).toContain(":'email'");
+    expect(read("src/lib/v1/local-seed.ts")).not.toMatch(/is_admin/);
+  });
+  function fakeDb(isAdmin: boolean) {
+    const rpc = vi.fn(async () => ({ data: "saved", error: null }));
+    const rows: Record<string, unknown> = {
+      profiles: { is_admin: isAdmin, is_member: null },
+      receipt_checks: [
+        {
+          id: "c1",
+          receipt_id: "r1",
+          user_id: "owner",
+          field: "sku",
+          item_id: "i1",
+          resolved_at: null,
+        },
+      ],
+      receipts: { id: "r1", merchant_id: "bb", purchase_date: "2026-12-17" },
+      receipt_items: [{ id: "i1", sku: null, unit_price_cents: 19999 }],
+      merchants: [{ id: "bb", name: "Best Buy", aliases: [] }],
+      policies: [],
+    };
+    const from = (t: string) => {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        maybeSingle: async () => ({
+          data: Array.isArray(rows[t]) ? (rows[t] as unknown[])[0] : rows[t],
+          error: null,
+        }),
+        single: async () => ({ data: rows[t], error: null }),
+        then: (res: (v: unknown) => unknown) => res({ data: rows[t], error: null }),
+      };
+      return q;
+    };
+    return { db: { from, rpc } as never, rpc };
+  }
+  const now = new Date("2026-12-20T15:00:00Z");
+  it("a non-admin is refused before anything is read or written", async () => {
+    const { db, rpc } = fakeDb(false);
+    expect(await adminCorrectCheck(db, "someone", "c1", "99000002", now)).toBe("forbidden");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("an admin: same checks as before, then the admin function with the owner's watches", async () => {
+    const { db, rpc } = fakeDb(true);
+    expect(await adminCorrectCheck(db, "adm", "c1", "99OOOOO2", now)).toBe("sku_unreadable");
+    expect(await adminCorrectCheck(db, "adm", "c1", "9900002", now)).toBe("sku_format");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(await adminCorrectCheck(db, "adm", "c1", "99000002", now)).toBe("saved");
+    expect(rpc).toHaveBeenCalledWith("v1_admin_correct_check", {
+      p_admin: "adm",
+      p_check: "c1",
+      p_payload: {
+        value: "99000002",
+        plan: {
+          status: "completed",
+          failure_code: null,
+          watches: [{ item_id: "i1", policy_id: null, deadline: null }],
+        },
+      },
+    });
+  });
+});
+
+describe("A. admin queue screen", () => {
+  it("a refused account sees « restricted access » (server answer), nothing else", async () => {
+    fns.queue.mockRejectedValue(new Error("admin_only"));
+    wrap(<AdminCorrectionsV1 receiptId={null} />);
+    await waitFor(() => expect(screen.getByTestId("v1-admin-forbidden")).toBeTruthy());
+    expect(screen.getByText("Accès réservé")).toBeTruthy();
+  });
+  it("lists the waiting receipts with the doubtful fields (EN)", async () => {
+    fns.queue.mockResolvedValue({
+      items: [
+        {
+          receiptId: "r1",
+          receivedAt: "2026-12-20T15:00:00Z",
+          merchantRead: "TOYS R US BABIES R US",
+          fields: ["merchant", "sku"],
+        },
+      ],
+    });
+    wrap(<AdminCorrectionsV1 receiptId={null} />, "en");
+    await waitFor(() => expect(screen.getAllByTestId("v1-admin-queue-item")).toHaveLength(1));
+    expect(screen.getByText("Retailer · SKU")).toBeTruthy();
+  });
+  it("a ticket: photo next to the fields read, one input per doubtful field, « Validate »", async () => {
+    fns.ticket.mockResolvedValue({
+      id: "r1",
+      receivedAt: "2026-12-20T15:00:00Z",
+      merchantRead: "BEST BUY #960",
+      merchantName: "Best Buy",
+      purchaseDate: "2026-12-17",
+      storeRef: "960",
+      totalCents: 22998,
+      photo: {
+        url: "http://127.0.0.1:54321/storage/v1/object/sign/receipts/x.png?token=t",
+        mimeType: "image/png",
+      },
+      checks: [{ id: "c1", field: "sku", code: "sku_unreadable", readValue: "99OOOOO2", line: 1 }],
+      merchantChoices: [],
+      items: [
+        { line: 1, description: "CASQUE SANS FIL DEMO", sku: null, quantity: 1, unitCents: 19999 },
+      ],
+    });
+    wrap(<AdminCorrectionsV1 receiptId="r1" />);
+    await waitFor(() => expect(screen.getByTestId("v1-admin-ticket")).toBeTruthy());
+    expect(
+      screen.getByTestId("v1-admin-photo").querySelector("img")?.getAttribute("src"),
+    ).toContain("127.0.0.1");
+    expect(screen.getAllByTestId("v1-check-input")).toHaveLength(1);
+    expect(screen.getByText("Valider")).toBeTruthy();
+    expect(screen.getByTestId("v1-admin-fields").textContent).toContain("Enseigne : Best Buy");
+  });
+});
+
+describe("A. notifications: admin in the app (no email), neutral « ready » for the user", () => {
+  it("0011 adds the two kinds; admin notification on queue entry; user only if something is watched", () => {
+    const sql = read("db/v1/migrations/0011_v1_admin_queue_scheduler.sql");
+    expect(sql).toContain("'admin_review', 'receipt_ready'");
+    expect(sql).toContain("AFTER INSERT ON public.receipt_checks");
+    expect(sql).toMatch(/r\.status = 'completed' AND watched > 0/);
+    expect(sql).not.toMatch(/mail|smtp/i);
+  });
+  it("maps to translated texts, never a raw value", () => {
+    const base = {
+      id: "n",
+      params: {},
+      opportunity_id: null,
+      read_at: null,
+      created_at: "2026-12-20T00:00:00Z",
+    };
+    const a = toV1Notification({ ...base, kind: "admin_review", receipt_id: "r1" })!;
+    expect(notificationKeys(a).title).toBe("v1.notif.admin_review.title");
+    const r = toV1Notification({
+      ...base,
+      kind: "receipt_ready",
+      receipt_id: "r1",
+      params: { watched: 2 },
+    })!;
+    expect(r.watched).toBe(2);
+    expect(r.potentialCents).toBeNull();
+    expect(
+      toV1Notification({
+        ...base,
+        kind: "receipt_ready",
+        receipt_id: "r1",
+        params: { watched: "2" },
+      })!.watched,
+    ).toBeNull();
+    expect(fr["v1.notif.receipt_ready.body"]).toContain("à confirmer en magasin");
+  });
+});
+
+describe("A. privacy (draft) and texts", () => {
+  it("the provisional manual-check sentence is in the privacy page, FR and EN, marked as a draft", () => {
+    expect(fr["privacy.manualReviewText"]).toContain(
+      "Un contrôle manuel d'un ticket peut avoir lieu si la lecture automatique est incertaine.",
+    );
+    expect(en["privacy.manualReviewText"]).toContain("lawyer");
+    expect(read("src/routes/confidentialite.tsx")).toContain(
+      '["privacy.manualReviewTitle", "privacy.manualReviewText"]',
+    );
+  });
+  it("phase 8 texts exist in FR and EN and never say eligible or that money is recovered", () => {
+    const keys = Object.keys(fr).filter((k) =>
+      /^(v1\.admin\.|v1\.notif\.(admin_review|receipt_ready)|v1\.receiptStatus\.received|v1\.failure\.in_review|v1\.notWatched\.in_review|privacy\.manualReview)/.test(
+        k,
+      ),
+    );
+    expect(keys.length).toBeGreaterThan(35);
+    for (const k of keys) {
+      const both = `${T(fr, k)} ${T(en, k)}`;
+      expect(T(en, k), k).toBeTruthy();
+      expect(both, k).not.toMatch(/admissible|eligible|récupère votre argent|on récupère/i);
+    }
+  });
+});

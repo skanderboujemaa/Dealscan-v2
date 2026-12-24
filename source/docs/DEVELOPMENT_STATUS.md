@@ -277,3 +277,9 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Sortie OCR à schéma strict, refus propre. Banc d'essai sur 17 réponses enregistrées fictives, compteur de jetons.
 - Garde-fous : fournisseur simulé par défaut, Sonnet, clé dans `.env.local` seulement, plafond global 1 par jour, lecture réelle verrouillée.
 
+## V1 — Phase 8 : automatisation + correction côté admin (simulation locale)
+
+- A (fait) : l'utilisateur voit seulement « Ticket reçu » ; file « À corriger » réservée aux admins (rôle en base,
+  vérifié par le serveur), photo à côté des champs lus, correction d'un champ revalidée, journal d'audit,
+  notification admin in-app, « Ticket prêt » neutre, texte provisoire de confidentialité (à faire valider par un avocat).
+

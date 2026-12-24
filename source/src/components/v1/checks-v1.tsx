@@ -1,5 +1,6 @@
-// Contrôles « à vérifier » d'un ticket V1 : l'utilisateur corrige UN champ à la fois, jamais un formulaire complet.
-// La valeur saisie est revalidée par le serveur, qui recalcule les surveillances.
+// Phase 8 : l'utilisateur ne corrige JAMAIS sa lecture. Un ticket douteux affiche seulement « Ticket reçu » ;
+// la correction se fait dans la file ADMIN (/admin/corrections), UN champ à la fois. La valeur saisie est revalidée
+// par le serveur (même contrôles), qui recalcule les surveillances.
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
-import { correctReceiptCheckV1 } from "@/lib/v1/receipts-v1.functions";
+import { adminCorrectCheckV1 } from "@/lib/v1/admin-v1.functions";
 import type { CheckCode, CheckField } from "@/lib/v1/receipt-checks";
 
 export type OpenCheck = {
@@ -19,19 +20,24 @@ export type OpenCheck = {
   line: number | null;
 };
 
-/** Libellé du statut d'un ticket V1 : enseigne inconnue = « à confirmer » ; contrôle échoué = « à vérifier ». */
+/** Échecs qui mettent le ticket dans la file admin : l'utilisateur voit seulement « Ticket reçu ». */
+const IN_REVIEW = new Set(["merchant_unknown", "merchant_ambiguous", "checks_pending"]);
+export const inAdminReview = (status: string, failureCode: string | null) =>
+  status === "needs_review" && !!failureCode && IN_REVIEW.has(failureCode);
+
+/** Libellé du statut d'un ticket V1 côté utilisateur (aucune question, aucune correction demandée). */
 export function receiptStatusKey(status: string, failureCode: string | null): MessageKey {
-  if (
-    status === "needs_review" &&
-    (failureCode === "merchant_unknown" || failureCode === "merchant_ambiguous")
-  )
-    return "v1.receiptStatus.to_confirm";
-  if (status === "needs_review" && failureCode === "checks_pending")
-    return "v1.receiptStatus.to_check";
+  if (inAdminReview(status, failureCode)) return "v1.receiptStatus.received";
   return `receiptStatus.${status}` as MessageKey;
 }
 
-function CheckCard({
+/** Texte d'échec côté utilisateur : neutre pendant le contrôle (aucune promesse, aucune question). */
+export function receiptFailureKey(status: string, failureCode: string): MessageKey {
+  if (inAdminReview(status, failureCode)) return "v1.failure.in_review";
+  return `v1.failure.${failureCode}` as MessageKey;
+}
+
+export function AdminCheckCard({
   check,
   receiptId,
   currency,
@@ -46,15 +52,15 @@ function CheckCard({
 }) {
   const { t, money } = useLocale();
   const qc = useQueryClient();
-  const correct = useServerFn(correctReceiptCheckV1);
+  const correct = useServerFn(adminCorrectCheckV1);
   const [value, setValue] = useState("");
   const m = useMutation({
     mutationFn: () => correct({ data: { checkId: check.id, value } }),
     onSuccess: (r) => {
       if (r.status === "saved") toast.success(t("v1.check.saved"));
       else toast.error(t(`v1.check.result.${r.status}` as MessageKey));
-      void qc.invalidateQueries({ queryKey: ["v1-receipt", receiptId] });
-      void qc.invalidateQueries({ queryKey: ["v1-receipts"] });
+      void qc.invalidateQueries({ queryKey: ["v1-admin-ticket", receiptId] });
+      void qc.invalidateQueries({ queryKey: ["v1-admin-queue"] });
     },
     onError: () => toast.error(t("common.error")),
   });
@@ -124,13 +130,13 @@ function CheckCard({
         disabled={!value.trim() || m.isPending}
         onClick={() => m.mutate()}
       >
-        {t("v1.check.save")}
+        {t("v1.admin.validate")}
       </Button>
     </li>
   );
 }
 
-export function ReceiptChecksV1({
+export function AdminChecksV1({
   receiptId,
   checks,
   currency,
@@ -144,20 +150,21 @@ export function ReceiptChecksV1({
   items: { line: number; description: string }[];
 }) {
   const { t } = useLocale();
-  if (!checks.length) return null;
+  if (!checks.length)
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="v1-admin-done">
+        {t("v1.admin.ticketDone")}
+      </p>
+    );
   return (
-    <section
-      className="space-y-3 rounded-3xl border border-warning/50 bg-card p-5"
-      data-testid="v1-checks"
-    >
+    <section className="space-y-3" data-testid="v1-checks">
       <h2 className="flex items-center gap-2 font-semibold">
         <AlertTriangle className="h-4 w-4 text-warning" />
-        {t("v1.check.sectionTitle")}
+        {t("v1.admin.toFix")}
       </h2>
-      <p className="text-sm text-muted-foreground">{t("v1.check.sectionIntro")}</p>
       <ul className="space-y-3">
         {checks.map((c) => (
-          <CheckCard
+          <AdminCheckCard
             key={c.id}
             check={c}
             receiptId={receiptId}

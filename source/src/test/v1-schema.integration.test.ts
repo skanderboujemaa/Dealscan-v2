@@ -7,7 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PriceProvider } from "@/lib/v1/price-provider";
 import { runDailyPriceReading } from "@/lib/v1/price-reading.server";
 import { supabasePriceReadingStore } from "@/lib/v1/price-reading-store.server";
-import { analyzeReceiptV1, correctReceiptCheck } from "@/lib/v1/receipts-v1.server";
+import {
+  adminCorrectCheck,
+  analyzeReceiptV1,
+  correctReceiptCheck,
+} from "@/lib/v1/receipts-v1.server";
 import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications-v1";
 import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
 import { sha256Hex } from "@/lib/receipt-file";
@@ -115,6 +119,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0008_v1_optional_proof.sql" });
     psql("", { file: "db/v1/migrations/0009_v1_price_protect.sql" });
     psql("", { file: "db/v1/migrations/0010_v1_ocr_checks.sql" });
+    psql("", { file: "db/v1/migrations/0011_v1_admin_queue_scheduler.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -122,6 +127,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0011_v1_admin_queue_scheduler.sql" });
     psql("", { file: "db/v1/rollback/0010_v1_ocr_checks.sql" });
     psql("", { file: "db/v1/rollback/0009_v1_price_protect.sql" });
     psql("", { file: "db/v1/rollback/0008_v1_optional_proof.sql" });
@@ -1627,6 +1633,116 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     afterAll(() => {
       if (!enabled) return;
       one(`DELETE FROM auth.users WHERE id = '${K}'`);
+    });
+  });
+
+  describe("phase 8 A: admin correction queue (0011): role in DB, server-side check, audit, neutral notification", () => {
+    const U = "a8000000-0000-4000-8000-0000000000a8";
+    const ADM = "a8000000-0000-4000-8000-0000000000ad";
+    beforeAll(() => {
+      if (!enabled) return;
+      for (const [id, email] of [
+        [U, "u8@example.test"],
+        [ADM, "admin8@example.test"],
+      ] as const) {
+        seedUser(id, email);
+        one(`UPDATE auth.users SET confirmation_token = '', recovery_token = '', email_change_token_new = '',
+             email_change = '', email_change_token_current = '', phone_change = '', phone_change_token = '',
+             reauthentication_token = '' WHERE id = '${id}'`);
+      }
+      one(`INSERT INTO public.merchants (name, aliases) VALUES ('Best Buy', '{BEST BUY,BESTBUY}')
+           ON CONFLICT (name) DO UPDATE SET aliases = EXCLUDED.aliases`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "nobody is admin by default; the queue notifies admins; only an admin corrects; audit old/new; user notified",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date();
+        // Jamais admin par défaut ; le navigateur ne peut pas se l'attribuer.
+        expect(one(`SELECT count(*) FROM public.profiles WHERE is_admin`)).toBe("0");
+        expect(asUser(U, `UPDATE public.profiles SET is_admin = true WHERE id = '${U}'`).ok).toBe(
+          false,
+        );
+        expect(asUser(U, `SELECT public.v1_admin_log_open('${U}', gen_random_uuid())`).ok).toBe(
+          false,
+        );
+        one(`UPDATE public.profiles SET is_admin = true WHERE id = '${ADM}'`);
+
+        const hash = "8".repeat(64);
+        const r = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${U}', '${hash}', '${U}/${hash}.png', 'image/png', 10) RETURNING id`,
+        );
+        expect(await analyzeReceiptV1(admin, r, env, now, { fixture: "sku-ocr-confusion" })).toBe(
+          "saved",
+        );
+        // Entrée dans la file : une notification in-app pour l'admin (aucune pour l'utilisateur).
+        expect(
+          one(
+            `SELECT count(*) FROM public.notifications WHERE kind = 'admin_review' AND user_id = '${ADM}' AND receipt_id = '${r}'`,
+          ),
+        ).toBe("1");
+        expect(one(`SELECT count(*) FROM public.notifications WHERE user_id = '${U}'`)).toBe("0");
+        const cid = one(
+          `SELECT id FROM public.receipt_checks WHERE receipt_id = '${r}' AND resolved_at IS NULL`,
+        );
+
+        // L'utilisateur lui-même ne passe pas par la correction admin ; le serveur et la base revérifient le rôle.
+        expect(await adminCorrectCheck(admin, U, cid, "99000002", now)).toBe("forbidden");
+        expect(
+          one(
+            `SELECT public.v1_admin_correct_check('${U}', '${cid}', '{"value":"99000002","plan":{"status":"completed","watches":[]}}')`,
+          ),
+        ).toBe("forbidden");
+        // Mêmes contrôles qu'avant : un SKU au mauvais format est refusé.
+        expect(await adminCorrectCheck(admin, ADM, cid, "9900002", now)).toBe("sku_format");
+        expect(one(`SELECT public.v1_admin_log_open('${ADM}', '${r}')`)).toBe("logged");
+        expect(await adminCorrectCheck(admin, ADM, cid, "99000002", now)).toBe("saved");
+        expect(await adminCorrectCheck(admin, ADM, cid, "99000002", now)).toBe("already_resolved");
+
+        // Surveillance créée ; journal : ouverture et correction (ancienne/nouvelle valeur) attribuées à l'admin.
+        expect(
+          one(
+            `SELECT count(*) FROM public.watches w JOIN public.receipt_items i ON i.id = w.receipt_item_id WHERE i.receipt_id = '${r}'`,
+          ),
+        ).toBe("1");
+        expect(
+          one(
+            `SELECT count(*) FROM public.audit_log WHERE actor_id = '${ADM}' AND action = 'admin.receipt_opened' AND entity_id = '${r}'`,
+          ),
+        ).toBe("1");
+        expect(
+          one(
+            `SELECT (details->>'field') || ':' || (details->>'read_value') || ':' || coalesce(details->>'old_value', 'null') || ':' || (details->>'new_value') FROM public.audit_log WHERE actor_id = '${ADM}' AND action = 'admin.check_corrected'`,
+          ),
+        ).toBe("sku:99OOOOO2:null:99000002");
+        expect(
+          one(
+            `SELECT actor_id FROM public.audit_log WHERE action = 'receipt.check_resolved' AND entity_id = '${r}'`,
+          ),
+        ).toBe(ADM);
+        // Notification neutre à l'utilisateur (au moins un article surveillé) ; celle de l'admin est lue.
+        expect(
+          one(
+            `SELECT kind || ':' || (params->>'watched') FROM public.notifications WHERE user_id = '${U}'`,
+          ),
+        ).toBe("receipt_ready:1");
+        expect(
+          one(
+            `SELECT count(*) FROM public.notifications WHERE kind = 'admin_review' AND read_at IS NULL`,
+          ),
+        ).toBe("0");
+        // L'utilisateur supprime son ticket : la notification admin part avec.
+        one(`DELETE FROM public.receipts WHERE id = '${r}'`);
+        expect(one(`SELECT count(*) FROM public.notifications WHERE kind = 'admin_review'`)).toBe(
+          "0",
+        );
+      },
+      30_000,
+    );
+    afterAll(() => {
+      if (!enabled) return;
+      one(`DELETE FROM auth.users WHERE id IN ('${U}', '${ADM}')`);
     });
   });
 });

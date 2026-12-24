@@ -99,7 +99,7 @@ VALUES (gen_random_uuid(), ${lit(a.id)}, ${lit(a.id)}, 'email', ${lit(identity)}
 BEGIN;
 DO $$
 BEGIN
-  IF to_regprocedure('public.v1_answer_reminder(uuid,uuid,text)') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'v1_declare_refund' AND prosrc LIKE '%0008 : preuve facultative%') OR to_regprocedure('public.v1_choose_protect(uuid,uuid,text)') IS NULL OR to_regprocedure('public.v1_correct_receipt_check(uuid,uuid,jsonb)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0010.'; END IF;
+  IF to_regprocedure('public.v1_answer_reminder(uuid,uuid,text)') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'v1_declare_refund' AND prosrc LIKE '%0008 : preuve facultative%') OR to_regprocedure('public.v1_choose_protect(uuid,uuid,text)') IS NULL OR to_regprocedure('public.v1_admin_correct_check(uuid,uuid,jsonb)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0011.'; END IF;
   IF EXISTS (SELECT 1 FROM public.merchants) THEN RAISE EXCEPTION 'DealScan V1 : données de départ déjà chargées.'; END IF;
   IF EXISTS (SELECT 1 FROM auth.users WHERE email NOT LIKE '%@example.test') THEN
     RAISE EXCEPTION 'DealScan V1 : la base contient des comptes réels, refus.';
