@@ -1733,6 +1733,43 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
             `SELECT count(*) FROM public.notifications WHERE kind = 'admin_review' AND read_at IS NULL`,
           ),
         ).toBe("0");
+        // Bogue signalé (phase 8 A) : le propriétaire doit LIRE « Ticket prêt » comme le fait /notifications,
+        // sous RLS, avec le filtre d'échéance ; l'admin ne la voit jamais.
+        expect(
+          asUser(
+            U,
+            `SELECT count(*) FROM public.notifications WHERE kind = 'receipt_ready' AND receipt_id = '${r}' AND due_at <= now()`,
+          ).out,
+        ).toBe("1");
+        expect(
+          asUser(ADM, `SELECT count(*) FROM public.notifications WHERE kind = 'receipt_ready'`).out,
+        ).toBe("0");
+        expect(
+          one(
+            `SELECT count(*) FROM public.notifications WHERE kind = 'receipt_ready' AND user_id = '${ADM}'`,
+          ),
+        ).toBe("0");
+        const readAs = async (uid: string) => {
+          const { data, error } = await admin
+            .from("notifications")
+            .select(V1_NOTIFICATION_SELECT)
+            .eq("user_id", uid)
+            .lte("due_at", new Date().toISOString())
+            .order("created_at", { ascending: false });
+          expect(error).toBeNull();
+          return (data ?? []).map((x) => toV1Notification(x as never));
+        };
+        const ownerItems = await readAs(U);
+        expect(ownerItems).toHaveLength(1);
+        expect(ownerItems[0]).toMatchObject({
+          kind: "receipt_ready",
+          receiptId: r,
+          watched: 1,
+          potentialCents: null,
+          read: false,
+        });
+        expect((await readAs(ADM)).map((n) => n?.kind)).toEqual(["admin_review"]);
+
         // L'utilisateur supprime son ticket : la notification admin part avec.
         one(`DELETE FROM public.receipts WHERE id = '${r}'`);
         expect(one(`SELECT count(*) FROM public.notifications WHERE kind = 'admin_review'`)).toBe(

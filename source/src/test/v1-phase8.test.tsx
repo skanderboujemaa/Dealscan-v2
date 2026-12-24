@@ -8,7 +8,13 @@ const fns = vi.hoisted(() => ({
   queue: vi.fn(),
   ticket: vi.fn(),
   correct: vi.fn(),
+  notifs: vi.fn(),
 }));
+vi.mock("@/lib/v1/prices-v1.functions", () => ({
+  listMyNotificationsV1: fns.notifs,
+  markNotificationReadV1: vi.fn(),
+}));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false }) }));
 vi.mock("@/lib/v1/admin-v1.functions", () => ({
   listCorrectionQueueV1: fns.queue,
   getCorrectionTicketV1: fns.ticket,
@@ -40,6 +46,7 @@ import type { Locale } from "@/lib/i18n";
 import { fr } from "@/locales/fr";
 import { en } from "@/locales/en";
 import { AdminCorrectionsV1 } from "@/components/v1/admin-corrections-v1";
+import { V1NotificationList } from "@/components/v1/notifications-v1";
 import { inAdminReview, receiptFailureKey, receiptStatusKey } from "@/components/v1/checks-v1";
 import { adminCorrectCheck } from "@/lib/v1/receipts-v1.server";
 import { notificationKeys, toV1Notification } from "@/lib/v1/notifications-v1";
@@ -546,4 +553,31 @@ describe("D. finishing touches", () => {
     });
     spy.mockRestore();
   });
+});
+
+describe("A. bug report: the owner sees « Receipt ready » in /notifications after the admin correction", () => {
+  const item = toV1Notification({
+    id: "00000000-0000-4000-8000-000000000001",
+    kind: "receipt_ready",
+    params: { watched: 1 },
+    receipt_id: "00000000-0000-4000-8000-000000000101",
+    opportunity_id: null,
+    protection_event_id: null,
+    read_at: null,
+    created_at: "2026-12-24T12:00:00Z",
+    watches: null,
+    protection_events: null,
+  } as never)!;
+  for (const [locale, title, body] of [
+    ["fr", "Ticket prêt", /articles surveillés : 1.*à confirmer en magasin/],
+    ["en", "Receipt ready", /items watched: 1.*confirmed in store/],
+  ] as const) {
+    it(`renders in ${locale}`, async () => {
+      fns.notifs.mockResolvedValue({ items: [item], unread: 1 });
+      wrap(<V1NotificationList />, locale);
+      await waitFor(() => expect(screen.getByText(title)).toBeTruthy());
+      expect(document.body.textContent).toMatch(body);
+      expect(document.body.textContent).not.toMatch(/admissible|rembours[ée]|refunded|récupère/i);
+    });
+  }
 });
