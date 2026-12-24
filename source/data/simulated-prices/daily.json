@@ -1,0 +1,9 @@
+{
+  "_about": "Prix EN LIGNE FICTIFS lus par la tâche quotidienne simulée (V1, base locale jetable). Aucun vrai prix, aucun appel. Un SKU absent = aucun prix relevé.",
+  "fictitious": true,
+  "prices": {
+    "99000001": 44999,
+    "99000002": 17999,
+    "99000003": 2499
+  }
+}

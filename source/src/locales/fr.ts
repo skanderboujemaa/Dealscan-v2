@@ -1138,6 +1138,12 @@ export const fr = {
   "v1.scan.retake": "Reprenez la photo",
   "v1.scan.quality.too_small": "L'image est trop petite pour bien lire le ticket. Approchez-vous ou utilisez la caméra. Vous pouvez quand même l'envoyer.",
   "v1.scan.quality.too_dark": "L'image est trop sombre. Ajoutez de la lumière et évitez les ombres. Vous pouvez quand même l'envoyer.",
+  "v1.task.note": "Tâche quotidienne simulée : expiration, relevé de prix fictif (un par produit et par jour), baisses possibles, notifications et rappels. Aucun appel externe. Le jour décalé permet de simuler une date future.",
+  "v1.task.run": "Lancer la tâche maintenant",
+  "v1.task.done": "Tâche terminée : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
+  "v1.task.doneWithErrors": "Tâche terminée avec des erreurs (voir le journal) : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
+  "v1.task.alreadyRunning": "Une exécution est déjà en cours.",
+  "v1.task.simulationOnly": "Disponible seulement en simulation locale.",
 } as const;
 
 export type MessageKey = keyof typeof fr;

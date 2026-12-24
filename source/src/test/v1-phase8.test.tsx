@@ -404,3 +404,76 @@ describe("B. store rules in a separate config file (CA V4 untouched)", () => {
     ).toBe(false);
   });
 });
+
+describe("C. daily task: protected by a secret, disabled by default, simulation only", () => {
+  const secret = "s".repeat(32);
+  it("disabled unless exactly « true »; secret from the environment (≥ 32 chars); constant-time compare", async () => {
+    const { checkSchedulerRequest, schedulerEnabled } =
+      await import("@/lib/v1/scheduler-v1.server");
+    expect(schedulerEnabled({})).toBe(false);
+    expect(schedulerEnabled({ DEALSCAN_SCHEDULER_ENABLED: "false" })).toBe(false);
+    expect(schedulerEnabled({ DEALSCAN_SCHEDULER_ENABLED: "1" })).toBe(false);
+    expect(checkSchedulerRequest({ DEALSCAN_SCHEDULER_SECRET: secret }, `Bearer ${secret}`)).toBe(
+      "disabled",
+    );
+    const on = { DEALSCAN_SCHEDULER_ENABLED: "true" };
+    expect(checkSchedulerRequest(on, `Bearer ${secret}`)).toBe("secret_missing");
+    expect(
+      checkSchedulerRequest({ ...on, DEALSCAN_SCHEDULER_SECRET: "short" }, "Bearer short"),
+    ).toBe("secret_missing");
+    const env = { ...on, DEALSCAN_SCHEDULER_SECRET: secret };
+    expect(checkSchedulerRequest(env, null)).toBe("unauthorized");
+    expect(checkSchedulerRequest(env, secret)).toBe("unauthorized");
+    expect(checkSchedulerRequest(env, `Bearer ${secret}x`)).toBe("unauthorized");
+    expect(checkSchedulerRequest(env, `Bearer ${secret}`)).toBe("ok");
+  });
+  it("route: V1 only, refuses when disabled, no secret in the code; .env.example keeps it empty", () => {
+    const route = read("src/routes/api/v1/scheduler/daily.ts");
+    expect(route).toContain("checkSchedulerRequest(process.env");
+    expect(route).toContain('"Scheduler disabled", { status: 503 }');
+    expect(route).toContain('"Simulation only", { status: 503 }');
+    const ex = read(".env.example");
+    expect(ex).toMatch(/^DEALSCAN_SCHEDULER_ENABLED=false$/m);
+    expect(ex).toMatch(/^DEALSCAN_SCHEDULER_SECRET=$/m);
+    const server = read("src/lib/v1/scheduler-v1.server.ts");
+    expect(server).toContain("v1SimulationRefusal(env)");
+    expect(server).not.toMatch(/fetch\(|https?:\/\//);
+  });
+  it("fictitious daily prices; expiry function; run log without personal data; doc for a future scheduler", async () => {
+    const { SIMULATED_DAILY_PRICES } = await import("@/lib/v1/simulated-daily-prices");
+    expect(Object.keys(SIMULATED_DAILY_PRICES).sort()).toEqual([
+      "99000001",
+      "99000002",
+      "99000003",
+    ]);
+    expect(JSON.parse(read("data/simulated-prices/daily.json")).fictitious).toBe(true);
+    const sql = read("db/v1/migrations/0011_v1_admin_queue_scheduler.sql");
+    expect(sql).toMatch(
+      /CREATE TABLE public\.scheduler_runs \([\s\S]*?counters jsonb[\s\S]*?errors jsonb/,
+    );
+    expect(
+      sql.slice(
+        sql.indexOf("CREATE TABLE public.scheduler_runs"),
+        sql.indexOf("CREATE INDEX scheduler_runs_recent"),
+      ),
+    ).not.toMatch(/user_id/);
+    expect(sql).toContain("o.status IN ('to_confirm', 'eligible', 'claim_in_progress')");
+    expect(sql).toContain(
+      "NOT EXISTS (SELECT 1 FROM public.refund_declarations d WHERE d.opportunity_id = o.id)",
+    );
+    const doc = read("docs/SCHEDULER.md");
+    expect(doc).toContain("pg_cron");
+    expect(doc).toContain("NON fait");
+  });
+  it("the « Run the task now » button lives in the test tools (simulation only)", () => {
+    const ui = read("src/components/v1/price-v1.tsx");
+    expect(ui).toContain('data-testid="v1-daily-task-run"');
+    expect(read("src/components/v1/receipts-v1.tsx")).toMatch(
+      /mode\.simulation \? \(\s*<SimulationTools/,
+    );
+    expect(fr["v1.task.run"]).toBe("Lancer la tâche maintenant");
+    expect(en["v1.task.run"]).toBe("Run the task now");
+    for (const k of Object.keys(fr).filter((x) => x.startsWith("v1.task.")))
+      expect(`${T(fr, k)} ${T(en, k)}`, k).not.toMatch(/admissible|eligible|récupère/i);
+  });
+});

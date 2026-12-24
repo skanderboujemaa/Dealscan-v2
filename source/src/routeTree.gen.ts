@@ -29,6 +29,7 @@ import { Route as TicketsReceiptIdRouteImport } from './routes/tickets_.$receipt
 import { Route as ApiPublicJobsIdentifyPilotRouteImport } from './routes/api/public/jobs/identify-pilot'
 import { Route as ApiPublicJobsLaunchPilotRouteImport } from './routes/api/public/jobs/launch-pilot'
 import { Route as ApiPublicJobsProcessReceiptsRouteImport } from './routes/api/public/jobs/process-receipts'
+import { Route as ApiV1SchedulerDailyRouteImport } from './routes/api/v1/scheduler/daily'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -134,6 +135,11 @@ const ApiPublicJobsProcessReceiptsRoute =
     path: '/api/public/jobs/process-receipts',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1SchedulerDailyRoute = ApiV1SchedulerDailyRouteImport.update({
+  id: '/api/v1/scheduler/daily',
+  path: '/api/v1/scheduler/daily',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/identify-pilot': typeof ApiPublicJobsIdentifyPilotRoute
   '/api/public/jobs/launch-pilot': typeof ApiPublicJobsLaunchPilotRoute
   '/api/public/jobs/process-receipts': typeof ApiPublicJobsProcessReceiptsRoute
+  '/api/v1/scheduler/daily': typeof ApiV1SchedulerDailyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/identify-pilot': typeof ApiPublicJobsIdentifyPilotRoute
   '/api/public/jobs/launch-pilot': typeof ApiPublicJobsLaunchPilotRoute
   '/api/public/jobs/process-receipts': typeof ApiPublicJobsProcessReceiptsRoute
+  '/api/v1/scheduler/daily': typeof ApiV1SchedulerDailyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/api/public/jobs/identify-pilot': typeof ApiPublicJobsIdentifyPilotRoute
   '/api/public/jobs/launch-pilot': typeof ApiPublicJobsLaunchPilotRoute
   '/api/public/jobs/process-receipts': typeof ApiPublicJobsProcessReceiptsRoute
+  '/api/v1/scheduler/daily': typeof ApiV1SchedulerDailyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/identify-pilot'
     | '/api/public/jobs/launch-pilot'
     | '/api/public/jobs/process-receipts'
+    | '/api/v1/scheduler/daily'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/identify-pilot'
     | '/api/public/jobs/launch-pilot'
     | '/api/public/jobs/process-receipts'
+    | '/api/v1/scheduler/daily'
   id:
     | '__root__'
     | '/'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/identify-pilot'
     | '/api/public/jobs/launch-pilot'
     | '/api/public/jobs/process-receipts'
+    | '/api/v1/scheduler/daily'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -292,6 +304,7 @@ export interface RootRouteChildren {
   ApiPublicJobsIdentifyPilotRoute: typeof ApiPublicJobsIdentifyPilotRoute
   ApiPublicJobsLaunchPilotRoute: typeof ApiPublicJobsLaunchPilotRoute
   ApiPublicJobsProcessReceiptsRoute: typeof ApiPublicJobsProcessReceiptsRoute
+  ApiV1SchedulerDailyRoute: typeof ApiV1SchedulerDailyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -436,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsProcessReceiptsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/scheduler/daily': {
+      id: '/api/v1/scheduler/daily'
+      path: '/api/v1/scheduler/daily'
+      fullPath: '/api/v1/scheduler/daily'
+      preLoaderRoute: typeof ApiV1SchedulerDailyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -460,6 +480,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsIdentifyPilotRoute: ApiPublicJobsIdentifyPilotRoute,
   ApiPublicJobsLaunchPilotRoute: ApiPublicJobsLaunchPilotRoute,
   ApiPublicJobsProcessReceiptsRoute: ApiPublicJobsProcessReceiptsRoute,
+  ApiV1SchedulerDailyRoute: ApiV1SchedulerDailyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

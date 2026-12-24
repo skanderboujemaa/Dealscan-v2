@@ -287,4 +287,8 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   (`DEALSCAN_OCR_SECOND_PASS=false`, verrouillé dans le code, rien de branché) ; point d'extension « catalogue de SKU »
   (interface + implémentation vide) ; règles par enseigne dans `data/store-rules/store-rules.json` (Best Buy renseigné,
   non confirmé ; les 42 autres « inconnu = non contrôlé »).
+- C (fait, simulé) : tâche quotidienne unique (expiration, relevé de prix fictif un par produit et par jour, baisses
+  possibles, notifications, rappels, coupons expirés), idempotente, journalisée dans `scheduler_runs` ; route
+  `POST /api/v1/scheduler/daily` désactivée par défaut et protégée par un secret de `.env.local` ; bouton
+  « Lancer la tâche maintenant » dans les outils de test. Brancher un vrai planificateur : `docs/SCHEDULER.md` (non fait).
 

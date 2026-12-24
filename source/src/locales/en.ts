@@ -1123,4 +1123,10 @@ export const en: Record<MessageKey, string> = {
   "v1.scan.retake": "Retake the photo",
   "v1.scan.quality.too_small": "The image is too small to read the receipt well. Move closer or use the camera. You can still send it.",
   "v1.scan.quality.too_dark": "The image is too dark. Add light and avoid shadows. You can still send it.",
+  "v1.task.note": "Simulated daily task: expiry, fictitious price reading (one per product per day), possible drops, notifications and reminders. No external call. The day offset simulates a future date.",
+  "v1.task.run": "Run the task now",
+  "v1.task.done": "Task done: {read} prices read, {drops} possible drops, {reminders} reminders, {expired} expiries.",
+  "v1.task.doneWithErrors": "Task done with errors (see the log): {read} prices read, {drops} possible drops, {reminders} reminders, {expired} expiries.",
+  "v1.task.alreadyRunning": "A run is already in progress.",
+  "v1.task.simulationOnly": "Only available in local simulation.",
 };

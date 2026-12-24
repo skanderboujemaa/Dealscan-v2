@@ -24,6 +24,34 @@ const simulateInput = z.object({
   dayOffset: z.number().int().min(0).max(SIMULATED_MAX_DAY_OFFSET),
 });
 
+/**
+ * Outil de test : « Lancer la tâche maintenant » (tâche quotidienne SIMULÉE). Simulation locale seulement ;
+ * le décalage de jour permet de rejouer un autre jour (expiration). Aucun appel externe.
+ */
+export const runDailyTaskNowV1 = createServerFn({ method: "POST" })
+  .middleware([requireV1Consent])
+  .validator((d) =>
+    z.object({ dayOffset: z.number().int().min(0).max(SIMULATED_MAX_DAY_OFFSET) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    requireV1();
+    const { runDailyTask } = await import("./scheduler-v1.server");
+    const result = await runDailyTask(
+      await adminDb(),
+      process.env,
+      "manual",
+      new Date(Date.now() + data.dayOffset * 86_400_000),
+    );
+    await (await adminDb()).from("audit_log").insert({
+      actor_id: context.userId,
+      action: "scheduler.manual_run",
+      entity: "scheduler",
+      entity_id: "runId" in result ? result.runId : null,
+      details: { status: result.status, day_offset: data.dayOffset },
+    });
+    return result;
+  });
+
 /** Relevé de prix simulé pour une ligne surveillée du client (refusé hors base locale). */
 export const simulatePriceReadingV1 = createServerFn({ method: "POST" })
   .middleware([requireV1Consent])

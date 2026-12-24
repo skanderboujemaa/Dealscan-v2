@@ -301,8 +301,9 @@ describe("consent guard", () => {
       }
     }
     // 18 en phase 5 ; +2 en phase 6a (correction d'un champ, réponses OCR enregistrées de l'outil de test) ;
-    // phase 8 : la correction utilisateur est retirée (-1) ; file admin (+4 : rôle, file, ticket, valider).
-    expect(guarded).toBe(23);
+    // phase 8 : la correction utilisateur est retirée (-1) ; file admin (+4 : rôle, file, ticket, valider) ;
+    // outil de test « Lancer la tâche maintenant » (+1).
+    expect(guarded).toBe(24);
     expect(exempt.sort()).toEqual(
       [
         "acceptPrivacyV1",

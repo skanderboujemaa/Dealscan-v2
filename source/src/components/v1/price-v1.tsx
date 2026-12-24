@@ -14,7 +14,7 @@ import { visibleReasons } from "@/lib/v1/notifications-v1";
 import { canDeclare, isPossible } from "@/lib/v1/wallet-v1";
 import { DeclareActions } from "./declare-v1";
 import { moneyToCents } from "@/lib/v1/price-provider";
-import { simulatePriceReadingV1 } from "@/lib/v1/prices-v1.functions";
+import { simulatePriceReadingV1, runDailyTaskNowV1 } from "@/lib/v1/prices-v1.functions";
 import { simulatePriceProtectV1 } from "@/lib/v1/protect-v1.functions";
 import type { SimulateProtectStatus } from "@/lib/v1/protect-v1";
 import { SIMULATED_MAX_DAY_OFFSET } from "@/lib/v1/simulated-price-provider";
@@ -163,7 +163,6 @@ export function SimulationTools({
     },
     onError: () => toast.error(t("v1.simulate.failed")),
   });
-  if (!items.length) return null;
   const id = `sim-${receiptId}`;
   return (
     <details
@@ -174,99 +173,173 @@ export function SimulationTools({
         <FlaskConical className="h-4 w-4" />
         {t("v1.tools.title")}
       </summary>
-      <form
-        data-testid="v1-simulate"
-        className="mt-3 space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const priceCents = moneyToCents(price);
-          const dayOffset = Number(offset);
-          if (
-            !itemId ||
-            priceCents == null ||
-            !Number.isInteger(dayOffset) ||
-            dayOffset < 0 ||
-            dayOffset > SIMULATED_MAX_DAY_OFFSET
-          ) {
-            toast.error(t("v1.simulate.invalid"));
-            return;
-          }
-          m.mutate({ itemId, priceCents, dayOffset });
-        }}
-      >
-        <p className="text-xs text-muted-foreground">{t("v1.simulate.note")}</p>
-        <div className="space-y-1">
-          <Label htmlFor={`${id}-item`} className="text-xs">
-            {t("v1.tools.item")}
-          </Label>
-          <select
-            id={`${id}-item`}
-            value={itemId}
-            onChange={(e) => setItemId(e.target.value)}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
-            {items.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.description}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
+      <DailyTaskTool receiptId={receiptId} />
+      {items.length ? (
+        <form
+          data-testid="v1-simulate"
+          className="mt-3 space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const priceCents = moneyToCents(price);
+            const dayOffset = Number(offset);
+            if (
+              !itemId ||
+              priceCents == null ||
+              !Number.isInteger(dayOffset) ||
+              dayOffset < 0 ||
+              dayOffset > SIMULATED_MAX_DAY_OFFSET
+            ) {
+              toast.error(t("v1.simulate.invalid"));
+              return;
+            }
+            m.mutate({ itemId, priceCents, dayOffset });
+          }}
+        >
+          <p className="text-xs text-muted-foreground">{t("v1.simulate.note")}</p>
           <div className="space-y-1">
-            <Label htmlFor={`${id}-price`} className="text-xs">
-              {t("v1.simulate.price")}
+            <Label htmlFor={`${id}-item`} className="text-xs">
+              {t("v1.tools.item")}
             </Label>
-            <Input
-              id={`${id}-price`}
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
+            <select
+              id={`${id}-item`}
+              value={itemId}
+              onChange={(e) => setItemId(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {items.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.description}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-day`} className="text-xs">
-              {t("v1.simulate.day")}
-            </Label>
-            <Input
-              id={`${id}-day`}
-              type="number"
-              min={0}
-              max={SIMULATED_MAX_DAY_OFFSET}
-              value={offset}
-              onChange={(e) => setOffset(e.target.value)}
-            />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-price`} className="text-xs">
+                {t("v1.simulate.price")}
+              </Label>
+              <Input
+                id={`${id}-price`}
+                inputMode="decimal"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-day`} className="text-xs">
+                {t("v1.simulate.day")}
+              </Label>
+              <Input
+                id={`${id}-day`}
+                type="number"
+                min={0}
+                max={SIMULATED_MAX_DAY_OFFSET}
+                value={offset}
+                onChange={(e) => setOffset(e.target.value)}
+              />
+            </div>
           </div>
-        </div>
-        <Button type="submit" size="sm" variant="secondary" disabled={m.isPending}>
-          {t("v1.simulate.submit")}
-        </Button>
-        {/* Price Protect simulé (0009) : baisse financée par la marque, pour la ligne choisie. */}
-        <div className="border-t border-dashed border-border pt-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            data-testid="v1-simulate-protect"
-            disabled={protect.isPending || !itemId}
-            onClick={() => {
-              const dayOffset = Number(offset);
-              if (
-                !Number.isInteger(dayOffset) ||
-                dayOffset < 0 ||
-                dayOffset > SIMULATED_MAX_DAY_OFFSET
-              ) {
-                toast.error(t("v1.simulate.invalid"));
-                return;
-              }
-              protect.mutate({ itemId, dayOffset });
-            }}
-          >
-            {t("v1.protect.simulate")}
+          <Button type="submit" size="sm" variant="secondary" disabled={m.isPending}>
+            {t("v1.simulate.submit")}
           </Button>
-          <p className="mt-1 text-xs text-muted-foreground">{t("v1.protect.simulateNote")}</p>
-        </div>
-      </form>
+          {/* Price Protect simulé (0009) : baisse financée par la marque, pour la ligne choisie. */}
+          <div className="border-t border-dashed border-border pt-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid="v1-simulate-protect"
+              disabled={protect.isPending || !itemId}
+              onClick={() => {
+                const dayOffset = Number(offset);
+                if (
+                  !Number.isInteger(dayOffset) ||
+                  dayOffset < 0 ||
+                  dayOffset > SIMULATED_MAX_DAY_OFFSET
+                ) {
+                  toast.error(t("v1.simulate.invalid"));
+                  return;
+                }
+                protect.mutate({ itemId, dayOffset });
+              }}
+            >
+              {t("v1.protect.simulate")}
+            </Button>
+            <p className="mt-1 text-xs text-muted-foreground">{t("v1.protect.simulateNote")}</p>
+          </div>
+        </form>
+      ) : null}
     </details>
+  );
+}
+
+/** « Lancer la tâche maintenant » : tâche quotidienne SIMULÉE (expiration, prix, baisses, rappels), journalisée. */
+function DailyTaskTool({ receiptId }: { receiptId: string }) {
+  const { t } = useLocale();
+  const qc = useQueryClient();
+  const run = useServerFn(runDailyTaskNowV1);
+  const [offset, setOffset] = useState("0");
+  const m = useMutation({
+    mutationFn: (dayOffset: number) => run({ data: { dayOffset } }),
+    onSuccess: (r) => {
+      if (r.status === "succeeded" || r.status === "failed")
+        toast[r.status === "succeeded" ? "success" : "warning"](
+          t(r.status === "succeeded" ? "v1.task.done" : "v1.task.doneWithErrors", {
+            read: r.counters.pricesRead,
+            drops: r.counters.opportunities,
+            reminders: r.counters.reminders,
+            expired: r.counters.watchesExpired + r.counters.opportunitiesExpired,
+          }),
+        );
+      else
+        toast.error(
+          t(r.status === "already_running" ? "v1.task.alreadyRunning" : "v1.task.simulationOnly"),
+        );
+      void qc.invalidateQueries({ queryKey: ["v1-receipt", receiptId] });
+      void qc.invalidateQueries({ queryKey: ["v1-receipts"] });
+      void qc.invalidateQueries({ queryKey: ["v1-notifications"] });
+    },
+    onError: () => toast.error(t("v1.simulate.failed")),
+  });
+  const inputId = `task-${receiptId}`;
+  return (
+    <div
+      className="mt-3 space-y-2 border-b border-dashed border-border pb-3"
+      data-testid="v1-daily-task"
+    >
+      <p className="text-xs text-muted-foreground">{t("v1.task.note")}</p>
+      <div className="flex items-end gap-2">
+        <div className="w-28 space-y-1">
+          <Label htmlFor={inputId} className="text-xs">
+            {t("v1.simulate.day")}
+          </Label>
+          <Input
+            id={inputId}
+            type="number"
+            min={0}
+            max={SIMULATED_MAX_DAY_OFFSET}
+            value={offset}
+            onChange={(e) => setOffset(e.target.value)}
+          />
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          data-testid="v1-daily-task-run"
+          disabled={m.isPending}
+          onClick={() => {
+            const d = Number(offset);
+            if (!Number.isInteger(d) || d < 0 || d > SIMULATED_MAX_DAY_OFFSET) {
+              toast.error(t("v1.simulate.invalid"));
+              return;
+            }
+            m.mutate(d);
+          }}
+        >
+          {t("v1.task.run")}
+        </Button>
+      </div>
+    </div>
   );
 }

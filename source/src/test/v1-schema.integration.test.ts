@@ -14,6 +14,7 @@ import {
 } from "@/lib/v1/receipts-v1.server";
 import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications-v1";
 import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
+import { runDailyTask } from "@/lib/v1/scheduler-v1.server";
 import { sha256Hex } from "@/lib/receipt-file";
 import { answerReminder, declareRefund, walletTotals } from "@/lib/v1/wallet-v1.server";
 import { applyMemberStatus } from "@/lib/v1/profile-v1.server";
@@ -1743,6 +1744,125 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     afterAll(() => {
       if (!enabled) return;
       one(`DELETE FROM auth.users WHERE id IN ('${U}', '${ADM}')`);
+    });
+  });
+
+  describe("phase 8 C: simulated daily task: prices, drops, notifications, reminders, expiry; idempotent; logged", () => {
+    const S = "a8000000-0000-4000-8000-0000000000c8";
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(S, "s8@example.test");
+      one(`UPDATE auth.users SET confirmation_token = '', recovery_token = '', email_change_token_new = '',
+           email_change = '', email_change_token_current = '', phone_change = '', phone_change_token = '',
+           reauthentication_token = '' WHERE id = '${S}'`);
+      one(`INSERT INTO public.price_provider_budget (provider, enabled) VALUES ('simulated_local', true)
+           ON CONFLICT (provider) DO UPDATE SET enabled = true, spent_cents = 0, stopped_reason = NULL`);
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "one run creates drops + notifications; a rerun creates nothing; reminders once; expiry stops everything",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date("2027-03-10T15:00:00Z");
+        expect(
+          await runDailyTask(
+            admin,
+            { ...env, SUPABASE_URL: "https://x.supabase.co" },
+            "manual",
+            now,
+          ),
+        ).toEqual({
+          status: "simulation_disabled",
+        });
+        const hash = "c".repeat(64);
+        const r = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${S}', '${hash}', '${S}/${hash}.png', 'image/png', 10) RETURNING id`,
+        );
+        expect(await analyzeReceiptV1(admin, r, env, now)).toBe("saved");
+        one(`UPDATE public.watches SET deadline = DATE '2027-03-30' WHERE user_id = '${S}'`);
+        const count = (sql: string) => one(`SELECT count(*) FROM ${sql}`);
+        const opps = () =>
+          count(`public.opportunities WHERE user_id = '${S}' AND status = 'to_confirm'`);
+        const notes = (kind: string) =>
+          count(`public.notifications WHERE user_id = '${S}' AND kind = '${kind}'`);
+
+        // 1re exécution : prix fictifs 449,99 $ (au lieu de 499,99) et 179,99 $ (au lieu de 199,99) → 2 baisses possibles.
+        const first = await runDailyTask(admin, env, "manual", now);
+        expect(first.status).toBe("succeeded");
+        expect(opps()).toBe("2");
+        expect(notes("opportunity")).toBe("2");
+        expect(
+          one(
+            `SELECT string_agg(potential_cents::text, ',' ORDER BY potential_cents) FROM public.opportunities WHERE user_id = '${S}'`,
+          ),
+        ).toBe("2000,5000");
+        const run1 = first as { runId: string; counters: { pricesRead: number } };
+        expect(run1.counters.pricesRead).toBeGreaterThanOrEqual(2);
+        expect(
+          one(
+            `SELECT status || ':' || trigger || ':' || day || ':' || (finished_at IS NOT NULL) || ':' || jsonb_array_length(errors) FROM public.scheduler_runs WHERE id = '${run1.runId}'`,
+          ),
+        ).toBe("succeeded:manual:2027-03-10:true:0");
+
+        // Relance le même jour : aucun doublon (un relevé par produit et par jour ; clés de déduplication).
+        const second = (await runDailyTask(admin, env, "manual", now)) as {
+          status: string;
+          counters: { pricesRead: number; alreadyToday: number };
+        };
+        expect(second.status).toBe("succeeded");
+        expect(second.counters.pricesRead).toBe(0);
+        expect(second.counters.alreadyToday).toBeGreaterThanOrEqual(2);
+        expect(opps()).toBe("2");
+        expect(notes("opportunity")).toBe("2");
+
+        // Rappel J+1 : une seule fois par baisse possible, même si la tâche est relancée.
+        one(
+          `UPDATE public.notifications SET created_at = now() - interval '2 days' WHERE user_id = '${S}' AND kind = 'opportunity'`,
+        );
+        await runDailyTask(admin, env, "manual", now);
+        await runDailyTask(admin, env, "manual", now);
+        expect(notes("refund_reminder")).toBe("2");
+
+        // Une exécution en cours bloque un second lancement (pas de course).
+        const lock = one(
+          `INSERT INTO public.scheduler_runs (task, trigger, day) VALUES ('daily', 'scheduler', DATE '2027-03-10') RETURNING id`,
+        );
+        expect(await runDailyTask(admin, env, "manual", now)).toEqual({
+          status: "already_running",
+        });
+        one(`DELETE FROM public.scheduler_runs WHERE id = '${lock}'`);
+
+        // Fin de la fenêtre (30/60 jours) : surveillances et baisses jamais déclarées expirent ; plus de rappel ni de relevé.
+        one(
+          `UPDATE public.notifications SET params = params || '{"answer":"not_yet","answered_at":"2027-01-01T00:00:00Z"}' WHERE user_id = '${S}' AND kind = 'refund_reminder'`,
+        );
+        const later = new Date("2027-04-02T15:00:00Z");
+        const expired = (await runDailyTask(admin, env, "manual", later)) as {
+          counters: { watchesExpired: number; opportunitiesExpired: number };
+        };
+        expect(expired.counters.watchesExpired).toBeGreaterThanOrEqual(3);
+        expect(expired.counters.opportunitiesExpired).toBeGreaterThanOrEqual(2);
+        expect(count(`public.watches WHERE user_id = '${S}' AND status = 'expired'`)).toBe("3");
+        expect(count(`public.opportunities WHERE user_id = '${S}' AND status = 'expired'`)).toBe(
+          "2",
+        );
+        expect(notes("refund_reminder")).toBe("2"); // le rappel J+3 ne part pas après l'expiration
+        expect(count(`public.online_price_readings WHERE observed_on = DATE '2027-04-02'`)).toBe(
+          "0",
+        );
+        // Journal : pas lisible par un utilisateur ; rien de personnel (des compteurs et des codes).
+        expect(asUser(S, `SELECT count(*) FROM public.scheduler_runs`).ok).toBe(false);
+        expect(
+          one(
+            `SELECT count(*) FROM information_schema.columns WHERE table_name = 'scheduler_runs' AND column_name LIKE '%user%'`,
+          ),
+        ).toBe("0");
+      },
+      60_000,
+    );
+    afterAll(() => {
+      if (!enabled) return;
+      one(`DELETE FROM auth.users WHERE id = '${S}'`);
     });
   });
 });

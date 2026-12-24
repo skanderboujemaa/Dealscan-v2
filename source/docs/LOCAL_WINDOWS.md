@@ -461,3 +461,8 @@ Pour le retirer : ajouter `-Revoke`. Ensuite : Profil → « File À corriger (a
 Scanner → choisir une image très petite ou très sombre : « Reprenez la photo » s'affiche (simple conseil, l'envoi
 reste possible). Règles par enseigne : `source\data\store-rules\store-rules.json` (fichier à part, CA V4 intact).
 
+### Phase 8 C — Tâche quotidienne simulée
+
+Détail d'un ticket → « Outils de test (simulation) » → « Lancer la tâche maintenant » (jour décalé : 0, puis par
+exemple 61 pour voir l'expiration). Relancer le même jour ne crée aucun doublon. Détails : `docs/SCHEDULER.md`.
+
