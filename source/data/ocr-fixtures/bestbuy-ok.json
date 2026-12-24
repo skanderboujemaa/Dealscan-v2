@@ -1,0 +1,39 @@
+{
+  "id": "bestbuy-ok",
+  "fictitious": true,
+  "label": {
+    "fr": "Best Buy, ticket lisible",
+    "en": "Best Buy, readable receipt"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "ok",
+    "merchant": "Best Buy",
+    "purchaseDate": "2026-12-17",
+    "totalCents": 86341,
+    "skus": [
+      "99000001",
+      "99000002",
+      "99000003"
+    ],
+    "checks": []
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"merchant\": {\"name\": \"BEST BUY\", \"storeNumber\": \"960\"}, \"purchaseDate\": \"2026-12-17\", \"totals\": {\"subtotalCents\": 75095, \"discountCents\": null, \"taxCents\": 11246, \"totalCents\": 86341}, \"items\": [{\"description\": \"TELEVISEUR 4K 55PO DEMO\", \"sku\": \"99000001\", \"quantity\": 1, \"unitPriceCents\": 49999, \"totalPriceCents\": 49999}, {\"description\": \"CASQUE SANS FIL DEMO\", \"sku\": \"99000002\", \"quantity\": 1, \"unitPriceCents\": 19999, \"totalPriceCents\": 19999}, {\"description\": \"CABLE HDMI 2M DEMO\", \"sku\": \"99000003\", \"quantity\": 2, \"unitPriceCents\": 2499, \"totalPriceCents\": 4998}, {\"description\": \"SAC REUTILISABLE\", \"sku\": null, \"quantity\": 1, \"unitPriceCents\": 99, \"totalPriceCents\": 99}]}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

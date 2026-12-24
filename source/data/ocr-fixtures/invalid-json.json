@@ -1,0 +1,30 @@
+{
+  "id": "invalid-json",
+  "fictitious": true,
+  "label": {
+    "fr": "Réponse non JSON (refusée)",
+    "en": "Non-JSON response (refused)"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "invalid_json"
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "Voici le ticket : BEST BUY, total 863,41 $"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

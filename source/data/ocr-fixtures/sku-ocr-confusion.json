@@ -1,0 +1,37 @@
+{
+  "id": "sku-ocr-confusion",
+  "fictitious": true,
+  "label": {
+    "fr": "Best Buy, SKU mal lu (lettre O au lieu de 0)",
+    "en": "Best Buy, misread SKU (letter O instead of 0)"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "ok",
+    "merchant": "Best Buy",
+    "purchaseDate": "2026-12-17",
+    "totalCents": 22998,
+    "skus": [],
+    "checks": [
+      "sku_unreadable"
+    ]
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"merchant\": {\"name\": \"BEST BUY\", \"storeNumber\": \"960\"}, \"purchaseDate\": \"2026-12-17\", \"totals\": {\"subtotalCents\": 19999, \"discountCents\": null, \"taxCents\": 2999, \"totalCents\": 22998}, \"items\": [{\"description\": \"CASQUE SANS FIL DEMO\", \"sku\": \"99OOOOO2\", \"quantity\": 1, \"unitPriceCents\": 19999, \"totalPriceCents\": 19999}]}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

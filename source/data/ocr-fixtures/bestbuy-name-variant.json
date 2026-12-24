@@ -1,0 +1,38 @@
+{
+  "id": "bestbuy-name-variant",
+  "fictitious": true,
+  "label": {
+    "fr": "Best Buy, nom avec « CANADA LTÉE » et numéro",
+    "en": "Best Buy, name with “CANADA LTÉE” and store number"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "ok",
+    "merchant": "Best Buy",
+    "purchaseDate": "2026-12-18",
+    "totalCents": 80496,
+    "skus": [
+      "99000001",
+      "99000002"
+    ],
+    "checks": []
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"merchant\": {\"name\": \"Best Buy Canada Ltée #960\", \"storeNumber\": \"960\"}, \"purchaseDate\": \"2026-12-18\", \"totals\": {\"subtotalCents\": 69998, \"discountCents\": null, \"taxCents\": 10498, \"totalCents\": 80496}, \"items\": [{\"description\": \"TELEVISEUR 4K 55PO DEMO\", \"sku\": \"99000001\", \"quantity\": 1, \"unitPriceCents\": 49999, \"totalPriceCents\": 49999}, {\"description\": \"CASQUE SANS FIL DEMO\", \"sku\": \"99000002\", \"quantity\": 1, \"unitPriceCents\": 19999, \"totalPriceCents\": 19999}]}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

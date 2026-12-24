@@ -20,6 +20,7 @@ import {
 } from "@/lib/v1/receipts-v1.functions";
 import { policyText } from "@/lib/v1/policy-text";
 import { ItemPriceV1, SimulationTools } from "./price-v1";
+import { ReceiptChecksV1, receiptStatusKey } from "./checks-v1";
 
 function SimulatedBadge() {
   const { t } = useLocale();
@@ -122,7 +123,7 @@ export function V1TicketList() {
             ) : null}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">
-                {code("receiptStatus", r.status)}
+                {t(receiptStatusKey(r.status, r.failureCode))}
               </span>
               {r.simulated ? <SimulatedBadge /> : null}
             </div>
@@ -219,7 +220,7 @@ export function V1ReceiptDetail({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">
-            {code("receiptStatus", r.status)}
+            {t(receiptStatusKey(r.status, r.failureCode))}
           </span>
           {r.simulated ? <SimulatedBadge /> : null}
           {r.analysis ? (
@@ -229,7 +230,13 @@ export function V1ReceiptDetail({
           ) : null}
         </div>
         {r.simulated ? (
-          <p className="text-xs text-muted-foreground">{t("v1.simulatedNote")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              r.analysis?.model?.startsWith("replay:")
+                ? "v1.simulatedReplayNote"
+                : "v1.simulatedNote",
+            )}
+          </p>
         ) : null}
         {r.failureCode ? (
           <p className="text-sm text-warning-foreground dark:text-warning">
@@ -244,6 +251,14 @@ export function V1ReceiptDetail({
         ) : null}
         <OriginalDocumentButton path={r.storagePath} mimeType={r.mimeType} />
       </section>
+
+      <ReceiptChecksV1
+        receiptId={r.id}
+        checks={r.checks}
+        currency={r.currency}
+        merchantChoices={r.merchantChoices}
+        items={r.items.map((i) => ({ line: i.line, description: i.description }))}
+      />
 
       {r.items.length ? (
         <section className="space-y-2 rounded-3xl border border-border bg-card p-5">

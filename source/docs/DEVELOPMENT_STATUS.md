@@ -270,3 +270,10 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
 - Marque fictive « Marque Test » ; bannière locale facultative dans `public/brands-local/` (non versionnée).
 - Vérifié : tests unitaires (840), intégration (28/28), vrai navigateur FR et EN, build.
 
+## V1 — Phase 6a : OCR prêt pour un vrai test (fait, aucun appel réel)
+
+- Reconnaissance tolérante des 43 enseignes CA V4 (alias à part dans `src/lib/v1/merchant-aliases.ts`).
+- Contrôles : date plausible, total cohérent (tolérance 5 ¢), SKU (chiffres ; 8 chiffres chez Best Buy) ; correction d'un seul champ.
+- Sortie OCR à schéma strict, refus propre. Banc d'essai sur 17 réponses enregistrées fictives, compteur de jetons.
+- Garde-fous : fournisseur simulé par défaut, Sonnet, clé dans `.env.local` seulement, plafond global 1 par jour, lecture réelle verrouillée.
+

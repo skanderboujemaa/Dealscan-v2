@@ -1,0 +1,37 @@
+{
+  "id": "staples-fr",
+  "fictitious": true,
+  "label": {
+    "fr": "Bureau en Gros (nom français)",
+    "en": "Bureau en Gros (French name)"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "ok",
+    "merchant": "Staples / Bureau en Gros",
+    "purchaseDate": "2026-12-19",
+    "totalCents": 14948,
+    "skus": [
+      "99002200"
+    ],
+    "checks": []
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"merchant\": {\"name\": \"BUREAU EN GROS\", \"storeNumber\": \"118\"}, \"purchaseDate\": \"2026-12-19\", \"totals\": {\"subtotalCents\": 12999, \"discountCents\": null, \"taxCents\": 1949, \"totalCents\": 14948}, \"items\": [{\"description\": \"CHAISE DEMO\", \"sku\": \"99002200\", \"quantity\": 1, \"unitPriceCents\": 12999, \"totalPriceCents\": 12999}]}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

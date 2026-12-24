@@ -7,6 +7,8 @@ import { checkReceiptFile, receiptStoragePath, sha256Hex } from "../receipt-file
 import { policySchema } from "../policy-schema";
 import { appMode, dataModel } from "./app-mode";
 import { isV1ReceiptType, watchWindow } from "./receipt-v1";
+import { recognizeMerchant } from "./merchant-aliases";
+import type { CheckCode, CheckField } from "./receipt-checks";
 import { SIMULATED_PRICE_PROVIDER } from "./simulated-price-provider";
 import type { V1Db } from "./receipts-v1.server";
 
@@ -15,6 +17,15 @@ const fileInput = z.object({
   mime: z.string().min(1).max(100),
   size: z.number().int().positive(),
   source: z.enum(["camera", "upload"]),
+  /** Outil de test : réponse OCR ENREGISTRÉE à rejouer (simulation locale seulement ; ignorée sinon). */
+  fixture: z
+    .string()
+    .regex(/^[a-z0-9-]{1,60}$/)
+    .optional(),
+});
+const correctInput = z.object({
+  checkId: z.string().uuid(),
+  value: z.string().trim().min(1).max(40),
 });
 const idInput = z.object({ receiptId: z.string().uuid() });
 
@@ -39,6 +50,16 @@ const fileCheck = (mime: string, size: number) => {
 export const getAppMode = createServerFn({ method: "GET" }).handler(async () =>
   appMode(process.env),
 );
+
+/** Outil de test : réponses OCR enregistrées (fictives) proposées au scanner. Vide hors simulation locale. */
+export const listOcrFixturesV1 = createServerFn({ method: "GET" })
+  .middleware([requireV1Consent])
+  .handler(async () => {
+    if (!appMode(process.env).simulation)
+      return { fixtures: [] as { id: string; fr: string; en: string }[] };
+    const { OCR_FIXTURES } = await import("./ocr-fixtures");
+    return { fixtures: OCR_FIXTURES.map((f) => ({ id: f.id, fr: f.label.fr, en: f.label.en })) };
+  });
 
 export const prepareReceiptV1 = createServerFn({ method: "POST" })
   .middleware([requireV1Consent])
@@ -108,7 +129,9 @@ export const registerReceiptV1 = createServerFn({ method: "POST" })
       details: { source: data.source, size: data.size },
     });
     const { analyzeReceiptV1 } = await import("./receipts-v1.server");
-    const analysis = await analyzeReceiptV1(admin, row.id as string, process.env);
+    const analysis = await analyzeReceiptV1(admin, row.id as string, process.env, new Date(), {
+      fixture: data.fixture ?? null,
+    });
     return { status: "created" as const, receiptId: row.id as string, analysis };
   });
 
@@ -160,6 +183,14 @@ type ReceiptRow = {
   merchant_id: string | null;
   merchants: { name: string } | null;
   receipt_analyses: { provider: string; model: string | null; created_at: string }[];
+  receipt_checks: {
+    id: string;
+    field: CheckField;
+    code: CheckCode;
+    read_value: string | null;
+    item_id: string | null;
+    resolved_at: string | null;
+  }[];
   receipt_items: {
     id: string;
     line_number: number;
@@ -189,7 +220,7 @@ const one = <T>(v: T[] | T | null | undefined): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
 const watchOf = (i: ReceiptRow["receipt_items"][number]) => one(i.watches);
 const RECEIPT_SELECT =
-  "id,status,failure_code,merchant_name_raw,purchase_date,created_at,total_cents,currency,store_ref,mime_type,storage_path,merchant_id,merchants(name),receipt_analyses(provider,model,created_at),receipt_items(id,line_number,raw_description,sku,quantity,unit_price_cents,total_price_cents,watches(deadline,status,policy_id,opportunities(id,status,potential_cents,reasons,assessed_at,refund_declarations(amount_cents,declared_at))))";
+  "id,status,failure_code,merchant_name_raw,purchase_date,created_at,total_cents,currency,store_ref,mime_type,storage_path,merchant_id,merchants(name),receipt_analyses(provider,model,created_at),receipt_checks(id,field,code,read_value,item_id,resolved_at),receipt_items(id,line_number,raw_description,sku,quantity,unit_price_cents,total_price_cents,watches(deadline,status,policy_id,opportunities(id,status,potential_cents,reasons,assessed_at,refund_declarations(amount_cents,declared_at))))";
 
 const summary = (r: ReceiptRow): V1ReceiptSummary => ({
   id: r.id,
@@ -253,7 +284,35 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
     const policy = parsed?.success ? parsed.data : null;
     const member = (profile.data as { is_member: boolean | null } | null)?.is_member ?? null;
     const analysis = r.receipt_analyses[0] ?? null;
+    const lineOf = new Map(r.receipt_items.map((i) => [i.id, i.line_number]));
+    const openChecks = r.receipt_checks
+      .filter((c) => !c.resolved_at)
+      .map((c) => ({
+        id: c.id,
+        field: c.field,
+        code: c.code,
+        readValue: c.read_value,
+        line: c.item_id ? (lineOf.get(c.item_id) ?? null) : null,
+      }))
+      .sort(
+        (a, b) =>
+          FIELD_ORDER.indexOf(a.field) - FIELD_ORDER.indexOf(b.field) ||
+          (a.line ?? 0) - (b.line ?? 0),
+      );
+    // Enseigne à confirmer : les enseignes possibles (ambiguë) ou toute la liste (inconnue). Jamais choisie pour l'utilisateur.
+    let merchantChoices: { id: string; name: string }[] = [];
+    if (openChecks.some((c) => c.field === "merchant")) {
+      const { data: ms } = await db.from("merchants").select("id,name,aliases").order("name");
+      const all = (ms ?? []) as { id: string; name: string; aliases: string[] }[];
+      const rec = recognizeMerchant(r.merchant_name_raw, all);
+      merchantChoices = (rec.status === "ambiguous" ? rec.candidates : all).map(({ id, name }) => ({
+        id,
+        name,
+      }));
+    }
     return {
+      checks: openChecks,
+      merchantChoices,
       ...summary(r),
       storeRef: r.store_ref,
       mimeType: r.mime_type,
@@ -275,17 +334,20 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
         .sort((a, b) => a.line_number - b.line_number)
         .map((i) => {
           const w = watchOf(i);
+          const skuToCheck = openChecks.some((c) => c.field === "sku" && c.line === i.line_number);
           const notWatched = w
             ? null
-            : !r.merchants
-              ? "merchant_unknown"
-              : !r.purchase_date
-                ? "date_unknown"
-                : !i.sku
-                  ? "sku_missing"
-                  : !(i.unit_price_cents && i.unit_price_cents > 0)
-                    ? "price_unknown"
-                    : "not_watched";
+            : skuToCheck
+              ? "sku_to_check"
+              : !r.merchants
+                ? "merchant_unknown"
+                : !r.purchase_date
+                  ? "date_unknown"
+                  : !i.sku
+                    ? "sku_missing"
+                    : !(i.unit_price_cents && i.unit_price_cents > 0)
+                      ? "price_unknown"
+                      : "not_watched";
           const opp = w ? one(w.opportunities) : null;
           const reading = i.sku ? (readings.get(i.sku) ?? null) : null;
           return {
@@ -318,6 +380,20 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
               : null,
           };
         }),
+    };
+  });
+
+const FIELD_ORDER: CheckField[] = ["merchant", "purchase_date", "sku", "total"];
+
+/** Corrige UN champ signalé « à vérifier » (propriétaire uniquement ; valeur revalidée par le serveur). */
+export const correctReceiptCheckV1 = createServerFn({ method: "POST" })
+  .middleware([requireV1Consent])
+  .validator((d) => correctInput.parse(d))
+  .handler(async ({ data, context }) => {
+    requireV1();
+    const { correctReceiptCheck } = await import("./receipts-v1.server");
+    return {
+      status: await correctReceiptCheck(await adminDb(), context.userId, data.checkId, data.value),
     };
   });
 

@@ -8,6 +8,8 @@ import {
   type NormalizedReceipt,
   type ReceiptExtraction,
 } from "../receipt-engine";
+import { recognizeMerchant } from "./merchant-aliases";
+import { checkReading, dateProblem, type ReceiptCheck } from "./receipt-checks";
 
 /** Types acceptés par le schéma V1 (HEIC refusé : la base V1 ne l'accepte pas). */
 export const V1_RECEIPT_TYPES = [
@@ -185,6 +187,8 @@ export type ReceiptPlan = {
   currency: string;
   items: PlannedItem[];
   window: WatchWindow;
+  /** Contrôles échoués (vide = tout est plausible). Calculés seulement quand le jour de référence est donné. */
+  checks: ReceiptCheck[];
 };
 
 const validSku = (s: string | null) => (s && /^[0-9]{1,20}$/.test(s) ? s : null);
@@ -195,14 +199,27 @@ export function planReceipt(
   merchants: readonly MerchantRow[],
   policies: ReadonlyMap<string, { id: string; data: PolicyData }>,
   member: boolean | null,
+  opts?: { today: string },
 ): ReceiptPlan {
-  const merchant = matchMerchant(normalized.merchant.name, merchants);
+  // Reconnaissance tolérante (nom normalisé + alias à part), égalité stricte : jamais de devinette.
+  const recognition = recognizeMerchant(normalized.merchant.name, merchants);
+  const merchant = recognition.status === "recognized" ? recognition.merchant : null;
   const policy = merchant ? (policies.get(merchant.id) ?? null) : null;
-  const date = normalized.purchase.date;
+  const checks = opts
+    ? checkReading(normalized, {
+        today: opts.today,
+        merchant: { status: recognition.status, name: merchant?.name ?? null },
+      })
+    : [];
+  // Date à vérifier = traitée comme inconnue (jamais une date implausible dans une surveillance).
+  const date =
+    opts && dateProblem(normalized.purchase.date, opts.today) ? null : normalized.purchase.date;
+  const skuFlagged = new Set(checks.filter((c) => c.field === "sku").map((c) => c.lineNumber));
   const window = watchWindow(policy?.data ?? null, date, member);
   const products = normalized.lines.filter((l) => l.kind === "product");
-  const items: PlannedItem[] = products.map((l) => {
-    const sku = validSku(l.sku);
+  const items: PlannedItem[] = products.map((l, index) => {
+    // SKU à vérifier = non enregistré tant que l'utilisateur ne l'a pas confirmé (produits reconnus par SKU seulement).
+    const sku = skuFlagged.has(index + 1) ? null : validSku(l.sku);
     const unit = l.unitPriceCents != null && l.unitPriceCents > 0 ? l.unitPriceCents : null;
     const notWatched: PlannedItem["not_watched"] = !merchant
       ? "merchant_unknown"
@@ -227,12 +244,16 @@ export function planReceipt(
   // Renumérote les lignes produit à partir de 1 (les lignes taxes/totaux restent dans la lecture brute).
   items.forEach((it, i) => (it.line_number = i + 1));
   const failure = !merchant
-    ? "merchant_unknown"
-    : !date
-      ? "purchase_date_unknown"
-      : !items.some((i) => i.watch)
-        ? "nothing_to_watch"
-        : null;
+    ? recognition.status === "ambiguous"
+      ? "merchant_ambiguous"
+      : "merchant_unknown"
+    : checks.length > 0
+      ? "checks_pending"
+      : !date
+        ? "purchase_date_unknown"
+        : !items.some((i) => i.watch)
+          ? "nothing_to_watch"
+          : null;
   const currency = normalized.purchase.currency ?? "CAD";
   return {
     status: failure ? "needs_review" : "completed",
@@ -248,6 +269,7 @@ export function planReceipt(
     currency: currency === "CAD" ? "CAD" : currency,
     items,
     window,
+    checks,
   };
 }
 

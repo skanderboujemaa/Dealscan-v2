@@ -1,0 +1,37 @@
+{
+  "id": "sportchek-ok",
+  "fictitious": true,
+  "label": {
+    "fr": "Sport Chek, nom collé",
+    "en": "Sport Chek, name without space"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "ok",
+    "merchant": "Sport Chek",
+    "purchaseDate": "2026-12-12",
+    "totalCents": 2874,
+    "skus": [
+      "99003300"
+    ],
+    "checks": []
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"merchant\": {\"name\": \"SPORTCHEK #345\", \"storeNumber\": \"345\"}, \"purchaseDate\": \"2026-12-12\", \"totals\": {\"subtotalCents\": 2499, \"discountCents\": null, \"taxCents\": 375, \"totalCents\": 2874}, \"items\": [{\"description\": \"TUQUE DEMO\", \"sku\": \"99003300\", \"quantity\": 1, \"unitPriceCents\": 2499, \"totalPriceCents\": 2499}]}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

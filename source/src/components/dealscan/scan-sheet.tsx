@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkReceiptFile, sha256Hex } from "@/lib/receipt-file";
 import { prepareReceipt, registerReceipt } from "@/lib/receipts.functions";
-import { prepareReceiptV1, registerReceiptV1 } from "@/lib/v1/receipts-v1.functions";
+import { listOcrFixturesV1, prepareReceiptV1, registerReceiptV1 } from "@/lib/v1/receipts-v1.functions";
+import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/hooks/use-app-mode";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
@@ -29,9 +30,13 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const prepareV1 = useServerFn(prepareReceiptV1);
   const registerV1 = useServerFn(registerReceiptV1);
   const v1 = mode.dataModel === "v1";
+  // Outil de test (simulation locale) : rejouer une réponse OCR enregistrée, fictive.
+  const listFixtures = useServerFn(listOcrFixturesV1);
+  const fixtures = useQuery({ queryKey: ["v1-ocr-fixtures"], queryFn: () => listFixtures(), enabled: v1 && mode.simulation });
+  const [fixture, setFixture] = useState("");
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const fileError = (code: string | undefined) => t((code ? `file.${code}` : "file.invalid") as MessageKey);
 
   function reset() {
@@ -75,7 +80,7 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       const up = await supabase.storage.from("receipts").upload(prep.path, file, { contentType: file.type, upsert: !v1 });
       if (up.error && !(v1 && /exists|duplicate/i.test(up.error.message))) throw new Error(t("scan.uploadFailed"));
       if (v1) {
-        const res = await registerV1({ data: input });
+        const res = await registerV1({ data: fixture ? { ...input, fixture } : input });
         if (res.status === "invalid") throw new Error(fileError(res.code));
         if (res.status === "duplicate") toast.warning(t("scan.duplicate"));
         else toast.success(res.analysis === "saved" ? t("v1.received") : t("v1.receivedPending"));
@@ -130,6 +135,18 @@ export function ScanSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
                 <p className="py-10 text-sm text-muted-foreground">{t("scan.pdf", { name: file?.name ?? "" })}</p>
               )}
             </div>
+            {v1 && mode.simulation && fixtures.data?.fixtures.length ? (
+              <label className="block space-y-1 rounded-2xl border border-dashed border-border p-3 text-sm" data-testid="v1-ocr-fixture">
+                <span className="font-medium">{t("v1.scan.fixture")}</span>
+                <select className="h-10 w-full rounded-xl border border-input bg-background px-2" value={fixture} onChange={(e) => setFixture(e.target.value)}>
+                  <option value="">{t("v1.scan.fixtureDefault")}</option>
+                  {fixtures.data.fixtures.map((f) => (
+                    <option key={f.id} value={f.id}>{locale === "en" ? f.en : f.fr}</option>
+                  ))}
+                </select>
+                <span className="block text-xs text-muted-foreground">{t("v1.scan.fixtureNote")}</span>
+              </label>
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
               <Button variant="outline" size="lg" onClick={reset} disabled={step === "sending"}>{t("scan.restart")}</Button>
               <Button size="lg" onClick={() => void confirm()} disabled={step === "sending"}>

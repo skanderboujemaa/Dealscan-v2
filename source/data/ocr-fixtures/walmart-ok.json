@@ -1,0 +1,38 @@
+{
+  "id": "walmart-ok",
+  "fictitious": true,
+  "label": {
+    "fr": "Walmart Supercentre",
+    "en": "Walmart Supercentre"
+  },
+  "recordedOn": "2026-12-20",
+  "note": "Réponse OCR FICTIVE enregistrée à la main (aucun vrai ticket, aucun appel réel). Jetons fictifs.",
+  "expected": {
+    "parse": "ok",
+    "merchant": "Walmart",
+    "purchaseDate": "2026-12-15",
+    "totalCents": 5396,
+    "skus": [
+      "990011223344",
+      "990011223345"
+    ],
+    "checks": []
+  },
+  "response": {
+    "id": "msg_fictif",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"merchant\": {\"name\": \"WALMART SUPERCENTRE #3012\", \"storeNumber\": \"3012\"}, \"purchaseDate\": \"2026-12-15\", \"totals\": {\"subtotalCents\": 4693, \"discountCents\": null, \"taxCents\": 703, \"totalCents\": 5396}, \"items\": [{\"description\": \"GRILLE-PAIN DEMO\", \"sku\": \"990011223344\", \"quantity\": 1, \"unitPriceCents\": 3497, \"totalPriceCents\": 3497}, {\"description\": \"BOL DEMO\", \"sku\": \"990011223345\", \"quantity\": 4, \"unitPriceCents\": 299, \"totalPriceCents\": 1196}]}"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1650,
+      "output_tokens": 420
+    }
+  }
+}

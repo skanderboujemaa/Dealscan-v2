@@ -300,7 +300,8 @@ describe("consent guard", () => {
         else exempt.push(m[1]!);
       }
     }
-    expect(guarded).toBe(18);
+    // 18 en phase 5 ; +2 en phase 6a (correction d'un champ, réponses OCR enregistrées de l'outil de test).
+    expect(guarded).toBe(20);
     expect(exempt.sort()).toEqual(
       [
         "acceptPrivacyV1",

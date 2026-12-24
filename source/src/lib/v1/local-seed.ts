@@ -1,4 +1,5 @@
-// Données de départ de la base V1 LOCALE : Best Buy, sa politique CA V4, deux comptes fictifs,
+// Données de départ de la base V1 LOCALE : Best Buy et sa politique CA V4, les noms des autres enseignes CA V4
+// (sans politique), deux comptes fictifs,
 // et le fournisseur de prix simulé (local).
 // Produit du SQL à relire ; ne se connecte à aucune base. Aucune donnée réelle.
 import { policySchema } from "../policy-schema";
@@ -80,18 +81,32 @@ INSERT INTO auth.identities (id, user_id, provider_id, provider, identity_data, 
 VALUES (gen_random_uuid(), ${lit(a.id)}, ${lit(a.id)}, 'email', ${lit(identity)}, now(), now(), now());`;
   }).join("\n");
 
+  // Les autres enseignes de CA V4 : NOM seulement (reconnaissance du ticket), aucune politique chargée ici.
+  const others = [
+    ...new Set(
+      (lib.policies as { merchant?: unknown }[])
+        .map((p) => p?.merchant)
+        .filter(
+          (m): m is string => typeof m === "string" && m.length > 0 && m !== LOCAL_MERCHANT.name,
+        ),
+    ),
+  ];
+  const otherMerchants = others.length
+    ? `INSERT INTO public.merchants (name) VALUES ${others.map((m) => `(${lit(m)})`).join(", ")};`
+    : "";
   const o = DEMO_PROTECT_OFFER;
   return `-- DealScan V1 — données de départ LOCALES (généré par scripts/v1/build-local-seed.ts). Base jetable uniquement.
 BEGIN;
 DO $$
 BEGIN
-  IF to_regprocedure('public.v1_answer_reminder(uuid,uuid,text)') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'v1_declare_refund' AND prosrc LIKE '%0008 : preuve facultative%') OR to_regprocedure('public.v1_choose_protect(uuid,uuid,text)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0009.'; END IF;
+  IF to_regprocedure('public.v1_answer_reminder(uuid,uuid,text)') IS NULL OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'v1_declare_refund' AND prosrc LIKE '%0008 : preuve facultative%') OR to_regprocedure('public.v1_choose_protect(uuid,uuid,text)') IS NULL OR to_regprocedure('public.v1_correct_receipt_check(uuid,uuid,jsonb)') IS NULL THEN RAISE EXCEPTION 'DealScan V1 : appliquer d''abord 0001 à 0010.'; END IF;
   IF EXISTS (SELECT 1 FROM public.merchants) THEN RAISE EXCEPTION 'DealScan V1 : données de départ déjà chargées.'; END IF;
   IF EXISTS (SELECT 1 FROM auth.users WHERE email NOT LIKE '%@example.test') THEN
     RAISE EXCEPTION 'DealScan V1 : la base contient des comptes réels, refus.';
   END IF;
 END $$;
 INSERT INTO public.merchants (name, aliases) VALUES (${lit(LOCAL_MERCHANT.name)}, ARRAY[${LOCAL_MERCHANT.aliases.map(lit).join(", ")}]);
+${otherMerchants}
 INSERT INTO public.policies (external_id, merchant_id, library_version, policy_status, data)
   SELECT ${lit(policy.id)}, id, ${lit(version)}, ${lit(policy.policy_status)}, ${lit(data)}::jsonb FROM public.merchants WHERE name = ${lit(LOCAL_MERCHANT.name)};
 ${users}

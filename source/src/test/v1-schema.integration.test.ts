@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PriceProvider } from "@/lib/v1/price-provider";
 import { runDailyPriceReading } from "@/lib/v1/price-reading.server";
 import { supabasePriceReadingStore } from "@/lib/v1/price-reading-store.server";
-import { analyzeReceiptV1 } from "@/lib/v1/receipts-v1.server";
+import { analyzeReceiptV1, correctReceiptCheck } from "@/lib/v1/receipts-v1.server";
 import { toV1Notification, V1_NOTIFICATION_SELECT } from "@/lib/v1/notifications-v1";
 import { simulatePriceReading } from "@/lib/v1/prices-v1.server";
 import { sha256Hex } from "@/lib/receipt-file";
@@ -114,6 +114,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     psql("", { file: "db/v1/migrations/0007_v1_store_only_reminder.sql" });
     psql("", { file: "db/v1/migrations/0008_v1_optional_proof.sql" });
     psql("", { file: "db/v1/migrations/0009_v1_price_protect.sql" });
+    psql("", { file: "db/v1/migrations/0010_v1_ocr_checks.sql" });
     one(`INSERT INTO public.merchants (name, aliases) VALUES ('Test Store', '{TEST STORE INC}')`);
     seedUser(A, "a@example.test");
     seedUser(B, "b@example.test");
@@ -121,6 +122,7 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
   afterAll(() => {
     if (!enabled) return;
     one(`DELETE FROM auth.users WHERE id IN ('${A}', '${B}', '${C}')`);
+    psql("", { file: "db/v1/rollback/0010_v1_ocr_checks.sql" });
     psql("", { file: "db/v1/rollback/0009_v1_price_protect.sql" });
     psql("", { file: "db/v1/rollback/0008_v1_optional_proof.sql" });
     psql("", { file: "db/v1/rollback/0007_v1_store_only_reminder.sql" });
@@ -166,7 +168,9 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
     expect(asUser(A, "SELECT count(*) FROM public.ocr_usage").ok).toBe(false);
   });
 
-  it("OCR reservation: closed by default, then global and per-user caps", () => {
+  it("OCR reservation: 1 per day by default (0010), closed at 0, then global and per-user caps", () => {
+    expect(one("SELECT ocr_global_daily_limit FROM public.v1_settings")).toBe("1");
+    one("UPDATE public.v1_settings SET ocr_global_daily_limit = 0");
     expect(one(`SELECT public.v1_reserve_ocr('${A}')`)).toBe("global_limit");
     one("UPDATE public.v1_settings SET ocr_global_daily_limit = 4, ocr_user_daily_limit = 2");
     expect(one(`SELECT public.v1_reserve_ocr('${A}')`)).toBe("reserved");
@@ -1458,6 +1462,171 @@ describe.skipIf(!enabled).sequential("V1 schema — base Supabase locale jetable
       one(`DELETE FROM auth.users WHERE id IN ('${P}', '${Q}')`);
       one(`DELETE FROM public.protection_offers`);
       one(`DELETE FROM public.brands`);
+    });
+  });
+
+  describe("phase 6a: checks after reading (0010): one field corrected, critical fields block watches, tokens, Loi 25", () => {
+    const K = "a6000000-0000-4000-8000-0000000000a6";
+    beforeAll(() => {
+      if (!enabled) return;
+      seedUser(K, "k@example.test");
+      one(`UPDATE auth.users SET confirmation_token = '', recovery_token = '', email_change_token_new = '',
+           email_change = '', email_change_token_current = '', phone_change = '', phone_change_token = '',
+           reauthentication_token = '' WHERE id = '${K}'`);
+      one(`INSERT INTO public.merchants (name, aliases) VALUES ('Best Buy', '{BEST BUY,BESTBUY}')
+           ON CONFLICT (name) DO UPDATE SET aliases = EXCLUDED.aliases`);
+      one(
+        `INSERT INTO public.merchants (name) VALUES ('Toys R Us'), ('Babies R Us') ON CONFLICT (name) DO NOTHING`,
+      );
+    });
+    it.skipIf(!apiUrl || !serviceKey)(
+      "replay → to check → fix only the flagged field → watches; export; delete",
+      async () => {
+        const admin = createClient(apiUrl, serviceKey, { auth: { persistSession: false } });
+        const env = { DEALSCAN_V1_SIMULATION: "true", SUPABASE_URL: apiUrl };
+        const now = new Date();
+        const receipt = async (h: string, fixture: string) => {
+          const hash = h.repeat(64);
+          const r = one(
+            `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${K}', '${hash}', '${K}/${hash}.png', 'image/png', 10) RETURNING id`,
+          );
+          expect(await analyzeReceiptV1(admin, r, env, now, { fixture })).toBe("saved");
+          return r;
+        };
+        const state = (r: string) =>
+          one(
+            `SELECT status || ':' || coalesce(failure_code, '-') || ':' || coalesce(purchase_date::text, 'null') FROM public.receipts WHERE id = '${r}'`,
+          );
+        const watches = (r: string) =>
+          one(
+            `SELECT count(*) FROM public.watches w JOIN public.receipt_items i ON i.id = w.receipt_item_id WHERE i.receipt_id = '${r}'`,
+          );
+        const checkId = (r: string, field: string) =>
+          one(
+            `SELECT id FROM public.receipt_checks WHERE receipt_id = '${r}' AND field = '${field}' AND resolved_at IS NULL`,
+          );
+
+        // Date dans le futur : ticket enregistré « à vérifier », date non retenue, aucune surveillance ; jetons comptés.
+        const d = await receipt("a", "date-future");
+        expect(state(d)).toBe("needs_review:checks_pending:null");
+        expect(watches(d)).toBe("0");
+        expect(
+          one(
+            `SELECT code || ':' || read_value FROM public.receipt_checks WHERE receipt_id = '${d}'`,
+          ),
+        ).toMatch(/^date_future:\d{4}-/);
+        expect(
+          one(
+            `SELECT input_tokens || '/' || output_tokens FROM public.receipt_analyses WHERE receipt_id = '${d}'`,
+          ),
+        ).toBe("1650/420");
+        expect(
+          one(
+            `SELECT input_tokens || '/' || output_tokens FROM public.ocr_usage WHERE user_id = '${K}'`,
+          ),
+        ).toBe("1650/420");
+        // Le navigateur ne peut ni lire les contrôles d'un autre, ni écrire, ni appeler la fonction.
+        expect(asUser(K, `SELECT count(*) FROM public.receipt_checks`).out).toContain("1");
+        expect(asUser(A, `SELECT count(*) FROM public.receipt_checks`).out).toContain("0");
+        expect(asUser(K, `UPDATE public.receipt_checks SET resolved_at = now()`).ok).toBe(false);
+        expect(
+          asUser(
+            K,
+            `SELECT public.v1_correct_receipt_check('${K}', '${checkId(d, "purchase_date")}', '{}')`,
+          ).ok,
+        ).toBe(false);
+        // Une autre personne ne peut pas corriger ; une date implausible est refusée ; la bonne date crée les surveillances.
+        expect(
+          await correctReceiptCheck(admin, A, checkId(d, "purchase_date"), "2026-12-01", now),
+        ).toBe("unknown_check");
+        const future = new Date(now.getTime() + 5 * 86_400_000).toISOString().slice(0, 10);
+        expect(await correctReceiptCheck(admin, K, checkId(d, "purchase_date"), future, now)).toBe(
+          "date_future",
+        );
+        const good = new Date(now.getTime() - 2 * 86_400_000).toISOString().slice(0, 10);
+        const cid = checkId(d, "purchase_date");
+        expect(await correctReceiptCheck(admin, K, cid, good, now)).toBe("saved");
+        expect(state(d)).toBe(`completed:-:${good}`);
+        expect(watches(d)).toBe("1");
+        expect(await correctReceiptCheck(admin, K, cid, good, now)).toBe("already_resolved");
+
+        // SKU mal lu : SKU non enregistré tant qu'il n'est pas vérifié ; corrigé, la ligne est surveillée et l'original gardé.
+        const s = await receipt("b", "sku-ocr-confusion");
+        expect(
+          one(`SELECT coalesce(sku, 'null') FROM public.receipt_items WHERE receipt_id = '${s}'`),
+        ).toBe("null");
+        expect(watches(s)).toBe("0");
+        expect(await correctReceiptCheck(admin, K, checkId(s, "sku"), "9900002", now)).toBe(
+          "sku_format",
+        );
+        expect(await correctReceiptCheck(admin, K, checkId(s, "sku"), "99000002", now)).toBe(
+          "saved",
+        );
+        expect(
+          one(
+            `SELECT sku || ':' || (original_values->>'sku') FROM public.receipt_items WHERE receipt_id = '${s}'`,
+          ),
+        ).toBe("99000002:99OOOOO2");
+        expect(watches(s)).toBe("1");
+        expect(state(s).startsWith("completed:-:")).toBe(true);
+
+        // Enseigne ambiguë : « à confirmer », rien de surveillé ; la cliente choisit, les surveillances suivent.
+        const m = await receipt("c", "merchant-ambiguous");
+        expect(state(m).startsWith("needs_review:merchant_ambiguous:")).toBe(true);
+        const toys = one(`SELECT id FROM public.merchants WHERE name = 'Toys R Us'`);
+        expect(await correctReceiptCheck(admin, K, checkId(m, "merchant"), toys, now)).toBe(
+          "saved",
+        );
+        expect(
+          one(
+            `SELECT m.name FROM public.receipts r JOIN public.merchants m ON m.id = r.merchant_id WHERE r.id = '${m}'`,
+          ),
+        ).toBe("Toys R Us");
+        expect(watches(m)).toBe("1");
+
+        // Total incohérent : signalé, mais les lignes sont surveillées ; la cliente confirme le total imprimé.
+        const t = await receipt("d", "total-mismatch");
+        expect(watches(t)).toBe("3");
+        expect(await correctReceiptCheck(admin, K, checkId(t, "total"), "863,41", now)).toBe(
+          "saved",
+        );
+        expect(
+          one(`SELECT total_cents || ':' || status FROM public.receipts WHERE id = '${t}'`),
+        ).toBe("86341:completed");
+
+        // Réponse invalide : refus propre, ticket « lecture impossible », rien deviné.
+        const x = await receipt("e", "invalid-json");
+        expect(state(x)).toBe("failed:ocr_invalid_response:null");
+        expect(one(`SELECT count(*) FROM public.receipt_items WHERE receipt_id = '${x}'`)).toBe(
+          "0",
+        );
+
+        // La base refuse un ticket « terminé » avec des contrôles en attente (le serveur ne peut pas se tromper en silence).
+        const y = one(
+          `INSERT INTO public.receipts (user_id, file_hash, storage_path, mime_type, file_size) VALUES ('${K}', '${"f".repeat(64)}', '${K}/f.png', 'image/png', 10) RETURNING id`,
+        );
+        const bad = await admin.rpc("v1_save_receipt_analysis", {
+          p_receipt: y,
+          p_payload: {
+            provider: "simulated",
+            status: "completed",
+            items: [],
+            checks: [{ field: "total", code: "total_mismatch" }],
+          },
+        });
+        expect(bad.error).not.toBeNull();
+
+        // Loi 25 : contrôles dans l'export ; tout part avec le compte.
+        const exp = (await exportUserData(admin, K)) as { receipt_checks: unknown[] };
+        expect(exp.receipt_checks).toHaveLength(4);
+        expect(await deleteAccount(admin as never, K)).toMatchObject({ status: "deleted" });
+        expect(one(`SELECT count(*) FROM public.receipt_checks`)).toBe("0");
+      },
+      30_000,
+    );
+    afterAll(() => {
+      if (!enabled) return;
+      one(`DELETE FROM auth.users WHERE id = '${K}'`);
     });
   });
 });

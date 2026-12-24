@@ -233,7 +233,7 @@ pause (aucune nouvelle tentative) ; en cas de limite de débit, le ticket est re
 
 Ces étapes 1 à 6 n'ont pas encore été testées (aucune clé utilisée).
 
-## V1 — base locale compacte (phases 1 à 7 : socle, tickets, relevé de prix simulé, Wallet, politiques, Price Protect simulé)
+## V1 — base locale compacte (phases 1 à 7 et 6a : socle, tickets, relevé de prix simulé, Wallet, politiques, Price Protect simulé, contrôles OCR)
 
 La V1 utilise **sa propre base** : ses tables portent les mêmes noms que l'ancien moteur. `db reset` **efface toute
 la base locale** (ancien moteur compris) ; pour revenir à l'ancien moteur : `db reset`, puis `load-local.ps1`.
@@ -256,7 +256,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\source\scripts\v1\load-v1-local.ps1
 ```
 
-Le script applique 0001 à 0009, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
+Le script applique 0001 à 0010, puis charge Best Buy, sa politique CA V4 (admissibilité automatique désactivée) et
 deux comptes **fictifs** : `demo.fr@example.test` et `demo.en@example.test`, mot de passe `demo-dealscan-local`.
 Il refuse une base non vide et une base qui contient un compte réel.
 
@@ -430,3 +430,14 @@ préparer une version.
 - Port déjà utilisé (54321, 54322) : `npx supabase@3.7.0 stop`, puis relancez.
 - `Refused: public schema already has tables` : la base est déjà chargée ; faites `db reset` pour recommencer.
 - Page « Unauthorized » : vérifiez les deux clés dans `.env.local`, puis relancez `bun run dev`.
+
+## Phase 6a — OCR prêt pour un vrai test (aucun appel réel)
+
+Base rechargée avec 0010 (`db reset` puis le script), puis fenêtre privée.
+- Scanner → après le choix du fichier, « Lecture simulée (outil de test) » : choisir une réponse OCR enregistrée
+  (fichiers fictifs de `source\data\ocr-fixtures\`), par exemple « date dans le futur » ou « SKU mal lu ».
+- Détail du ticket → section « À vérifier » : corriger seulement le champ signalé.
+- Banc d'essai (aucun réseau) : `bun scripts/v1/ocr-bench.ts` depuis `source`.
+- Garde-fous du futur test réel : `bun scripts/v1/ocr-check.ts` (n'affiche jamais la clé). La lecture réelle reste
+  verrouillée dans le code (`REAL_OCR_UNLOCKED = false`).
+

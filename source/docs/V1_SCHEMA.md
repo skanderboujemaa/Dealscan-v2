@@ -156,3 +156,16 @@ Voir `docs/PRICE_PROVIDER.md`.
   coupon à la cliente (lien vers la ligne mis à NULL).
 - Rollback : `db/v1/rollback/0009_v1_price_protect.sql` (retire 0009, remet l'export de 0002).
 
+## 0010 — OCR prêt pour un vrai test (aucun appel réel)
+
+- `receipt_checks` : contrôles échoués après lecture (`merchant`, `purchase_date`, `total`, `sku`), avec la valeur lue.
+  Ticket « à vérifier » (ou « enseigne à confirmer ») ; l'utilisateur corrige UN champ via `v1_correct_receipt_check`
+  (valeur revalidée par le serveur, surveillances recalculées). Aucune surveillance sur une date, une enseigne ou un SKU
+  encore à vérifier ; un total incohérent est signalé sans bloquer les lignes.
+- Jetons OCR : `receipt_analyses.input_tokens / output_tokens` et cumul par jour dans `ocr_usage`.
+- Plafond global quotidien : `v1_settings.ocr_global_daily_limit` = 1 par défaut (0 avant 0010) ; 3 lectures par
+  utilisateur et par jour inchangées.
+- `v1_save_receipt_analysis` (remplacée) enregistre aussi contrôles et jetons, et refuse « terminé » avec un contrôle ouvert.
+- Loi 25 : les contrôles sont dans l'export et partent avec le compte.
+- Rollback : `db/v1/rollback/0010_v1_ocr_checks.sql` (remet 0004 et l'export de 0009, plafond à 0).
+
