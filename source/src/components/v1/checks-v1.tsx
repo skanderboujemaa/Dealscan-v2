@@ -31,6 +31,14 @@ export function receiptStatusKey(status: string, failureCode: string | null): Me
   return `receiptStatus.${status}` as MessageKey;
 }
 
+/** Couleur du badge de statut : vert quand la lecture est terminée sans aucun doute ; sinon neutre/avertissement. */
+export function receiptStatusTone(
+  status: string,
+  failureCode: string | null,
+): "success" | "warning" {
+  return status === "completed" && !failureCode ? "success" : "warning";
+}
+
 /** Texte d'échec côté utilisateur : neutre pendant le contrôle (aucune promesse, aucune question). */
 export function receiptFailureKey(status: string, failureCode: string): MessageKey {
   if (inAdminReview(status, failureCode)) return "v1.failure.in_review";

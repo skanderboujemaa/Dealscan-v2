@@ -466,3 +466,9 @@ reste possible). Règles par enseigne : `source\data\store-rules\store-rules.jso
 Détail d'un ticket → « Outils de test (simulation) » → « Lancer la tâche maintenant » (jour décalé : 0, puis par
 exemple 61 pour voir l'expiration). Relancer le même jour ne crée aucun doublon. Détails : `docs/SCHEDULER.md`.
 
+### Phase 8 D — Finitions
+
+- Ticket sans doute : badge vert « Lecture terminée ». Les lignes disent « Surveillé » ; la date est dans la section politique.
+- Déclarer un remboursement avec une preuve : « Preuve ajoutée » sur le ticket et dans le Wallet.
+- Banc d'essai : `bun scripts/v1/ocr-bench.ts` affiche aussi la part de tickets dans la file admin et de lignes surveillées.
+

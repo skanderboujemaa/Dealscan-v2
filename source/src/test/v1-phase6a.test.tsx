@@ -241,7 +241,8 @@ describe("bench: replay of recorded fictitious responses, no network", () => {
     const r = runOcrBench(OCR_FIXTURES, ALL);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(r.rows.filter((x) => !x.pass).map((x) => x.id)).toEqual([]);
-    expect(r.rates).toEqual({ merchant: 1, date: 1, total: 1, sku: 1, checks: 1, parse: 1 });
+    // Phase 8 : deux indicateurs ajoutés (file admin, lignes surveillées), testés dans v1-phase8.
+    expect(r.rates).toMatchObject({ merchant: 1, date: 1, total: 1, sku: 1, checks: 1, parse: 1 });
     expect(r.tokens.tickets).toBe(OCR_FIXTURES.length);
     expect(r.costPerTicketUsd).toBeGreaterThan(0);
   });

@@ -1129,4 +1129,9 @@ export const en: Record<MessageKey, string> = {
   "v1.task.doneWithErrors": "Task done with errors (see the log): {read} prices read, {drops} possible drops, {reminders} reminders, {expired} expiries.",
   "v1.task.alreadyRunning": "A run is already in progress.",
   "v1.task.simulationOnly": "Only available in local simulation.",
+  "v1.item.watchedShort": "Watched",
+  "v1.item.watchEnded": "Watch ended",
+  "v1.item.watchClosed": "Watch stopped",
+  "v1.detail.watchEnded": "Watch ended on {date}",
+  "v1.proof.added": "Proof added",
 };

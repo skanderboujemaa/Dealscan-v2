@@ -291,4 +291,7 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   possibles, notifications, rappels, coupons expirés), idempotente, journalisée dans `scheduler_runs` ; route
   `POST /api/v1/scheduler/daily` désactivée par défaut et protégée par un secret de `.env.local` ; bouton
   « Lancer la tâche maintenant » dans les outils de test. Brancher un vrai planificateur : `docs/SCHEDULER.md` (non fait).
+- D (fait) : badge vert « Lecture terminée » quand tout est bon ; échéance affichée une seule fois (section
+  politique), chaque ligne dit seulement « Surveillé » / « Surveillance terminée » ; indicateur « Preuve ajoutée »
+  (ticket et Wallet) ; banc d'essai : % de tickets dans la file admin et % de lignes surveillées.
 

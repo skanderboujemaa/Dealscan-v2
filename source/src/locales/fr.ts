@@ -1144,6 +1144,11 @@ export const fr = {
   "v1.task.doneWithErrors": "Tâche terminée avec des erreurs (voir le journal) : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
   "v1.task.alreadyRunning": "Une exécution est déjà en cours.",
   "v1.task.simulationOnly": "Disponible seulement en simulation locale.",
+  "v1.item.watchedShort": "Surveillé",
+  "v1.item.watchEnded": "Surveillance terminée",
+  "v1.item.watchClosed": "Surveillance arrêtée",
+  "v1.detail.watchEnded": "Surveillance terminée le {date}",
+  "v1.proof.added": "Preuve ajoutée",
 } as const;
 
 export type MessageKey = keyof typeof fr;

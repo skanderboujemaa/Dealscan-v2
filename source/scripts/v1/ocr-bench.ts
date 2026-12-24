@@ -37,7 +37,7 @@ console.log("Banc d'essai OCR V1 (réponses enregistrées fictives, aucun appel 
 console.log(
   "ticket".padEnd(24),
   "lecture".padEnd(15),
-  "enseigne date  total SKU   contrôles  résultat",
+  "enseigne date  total SKU   contrôles  file  surveillées  résultat",
 );
 for (const x of r.rows)
   console.log(
@@ -48,11 +48,16 @@ for (const x of r.rows)
     mark(x.totalOk).padEnd(5),
     mark(x.skusOk).padEnd(5),
     mark(x.checksOk).padEnd(10),
+    (x.adminQueue ? "oui" : "-").padEnd(5),
+    `${x.watchedLines}/${x.productLines}`.padEnd(12),
     x.pass ? "OK" : "ÉCHEC",
   );
 console.log(`\nRésultat : ${r.passed}/${r.total} conformes à l'attendu.`);
 console.log(
   `Taux : enseigne ${pct(r.rates.merchant)}, date ${pct(r.rates.date)}, total ${pct(r.rates.total)}, SKU ${pct(r.rates.sku)}, contrôles ${pct(r.rates.checks)}.`,
+);
+console.log(
+  `File admin « À corriger » : ${pct(r.rates.adminQueue)} des tickets (objectif : le plus bas possible ; ces réponses fictives sont volontairement difficiles). Lignes surveillées : ${pct(r.rates.watchedLines)}.`,
 );
 console.log(
   `Jetons (FICTIFS ici ; réels au futur test) : ${r.tokens.perTicketInput} en entrée et ${r.tokens.perTicketOutput} en sortie par ticket, sur ${r.tokens.tickets} réponses.`,

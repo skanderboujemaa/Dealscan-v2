@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FlaskConical, TrendingDown } from "lucide-react";
+import { FlaskConical, TrendingDown, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,7 @@ export type ItemPrice = {
     potentialCents: number;
     reasons: string[];
     declaredCents: number | null;
+    proofAdded?: boolean;
   } | null;
 };
 
@@ -78,6 +79,7 @@ export function ItemPriceV1({
               })}
             </p>
           )}
+          {opp.status === "refund_received" && opp.proofAdded ? <ProofAddedBadge /> : null}
           {opp.status === "refund_received" ? null : (
             <p className="mt-1 text-xs" data-testid="v1-opportunity-confirm">
               {t("v1.opportunity.confirm")}
@@ -309,7 +311,7 @@ function DailyTaskTool({ receiptId }: { receiptId: string }) {
     >
       <p className="text-xs text-muted-foreground">{t("v1.task.note")}</p>
       <div className="flex items-end gap-2">
-        <div className="w-28 space-y-1">
+        <div className="w-44 space-y-1">
           <Label htmlFor={inputId} className="text-xs">
             {t("v1.simulate.day")}
           </Label>
@@ -341,5 +343,19 @@ function DailyTaskTool({ receiptId }: { receiptId: string }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Indicateur « Preuve ajoutée » (déclaration du client avec une preuve ; jamais un versement DealScan). */
+export function ProofAddedBadge() {
+  const { t } = useLocale();
+  return (
+    <span
+      data-testid="v1-proof-added"
+      className="mt-1 inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success"
+    >
+      <Paperclip className="h-3 w-3" />
+      {t("v1.proof.added")}
+    </span>
   );
 }

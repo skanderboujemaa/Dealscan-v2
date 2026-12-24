@@ -477,3 +477,73 @@ describe("C. daily task: protected by a secret, disabled by default, simulation 
       expect(`${T(fr, k)} ${T(en, k)}`, k).not.toMatch(/admissible|eligible|récupère/i);
   });
 });
+
+describe("D. finishing touches", () => {
+  it("« Reading complete » badge is green only when everything is fine", async () => {
+    const { receiptStatusTone } = await import("@/components/v1/checks-v1");
+    expect(receiptStatusTone("completed", null)).toBe("success");
+    expect(receiptStatusTone("needs_review", "checks_pending")).toBe("warning");
+    expect(receiptStatusTone("completed", "nothing_to_watch")).toBe("warning");
+    expect(receiptStatusTone("failed", "ocr_invalid_response")).toBe("warning");
+    expect(read("src/components/v1/receipts-v1.tsx")).toContain(
+      "STATUS_TONE[receiptStatusTone(r.status, r.failureCode)]",
+    );
+    expect(fr["receiptStatus.completed"]).toBe("Lecture terminée");
+  });
+  it("deadline shown once (policy section); each line only says its state; ended watch says so", () => {
+    const ui = read("src/components/v1/receipts-v1.tsx");
+    expect(ui).not.toContain('t("v1.item.watched", { date');
+    expect(ui).toContain('"v1.item.watchEnded"');
+    expect(ui).toContain('"v1.detail.watchEnded"');
+    expect(fr["v1.item.watchedShort"]).toBe("Surveillé");
+    expect(en["v1.detail.watchEnded"]).toBe("Watch ended on {date}");
+  });
+  it("« Proof added »: a boolean from the server (the file path is never sent)", () => {
+    const srv = read("src/lib/v1/receipts-v1.functions.ts");
+    expect(srv).toContain("refund_declarations(amount_cents,declared_at,proof_path)");
+    expect(srv).toMatch(/proofAdded:\s*\n?\s*opp\.status === "refund_received" &&/);
+    expect(srv).not.toMatch(/proofPath:/);
+    const wallet = read("src/lib/v1/wallet-v1.functions.ts");
+    expect(wallet).toContain('proofAdded: o.status === "refund_received" && !!last?.proof_path');
+    expect(wallet).not.toMatch(/proofPath:/);
+    expect(fr["v1.proof.added"]).toBe("Preuve ajoutée");
+    expect(en["v1.proof.added"]).toBe("Proof added");
+  });
+  it("bench: % of tickets entering the admin queue and % of watched lines, no network", async () => {
+    const { runOcrBench } = await import("@/lib/v1/ocr-replay");
+    const { OCR_FIXTURES } = await import("@/lib/v1/ocr-fixtures");
+    const { MERCHANT_ALIASES } = await import("@/lib/v1/merchant-aliases");
+    const merchants = Object.entries(MERCHANT_ALIASES).map(([name, aliases], i) => ({
+      id: `m${i}`,
+      name,
+      aliases: [...aliases],
+    }));
+    const spy = vi.spyOn(globalThis, "fetch");
+    const r = runOcrBench(OCR_FIXTURES, merchants);
+    expect(spy).not.toHaveBeenCalled();
+    expect(r.passed).toBe(r.total);
+    const queued = r.rows
+      .filter((x) => x.adminQueue)
+      .map((x) => x.id)
+      .sort();
+    expect(queued).toEqual([
+      "date-future",
+      "date-too-old",
+      "date-unreadable",
+      "merchant-ambiguous",
+      "merchant-unknown",
+      "sku-bestbuy-format",
+      "sku-ocr-confusion",
+      "total-mismatch",
+    ]);
+    expect(r.rates.adminQueue).toBeCloseTo(8 / 17, 5);
+    const lines = r.rows.reduce((a, x) => a + x.productLines, 0);
+    const watched = r.rows.reduce((a, x) => a + x.watchedLines, 0);
+    expect(r.rates.watchedLines).toBeCloseTo(watched / lines, 5);
+    expect(r.rows.find((x) => x.id === "invalid-json")).toMatchObject({
+      adminQueue: false,
+      productLines: 0,
+    });
+    spy.mockRestore();
+  });
+});

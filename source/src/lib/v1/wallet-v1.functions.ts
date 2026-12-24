@@ -69,10 +69,11 @@ type OppRow = {
     deadline: string | null;
     receipt_items: { raw_description: string; receipt_id: string } | null;
   } | null;
-  refund_declarations: { amount_cents: number; declared_at: string }[] | null;
+  refund_declarations:
+    { amount_cents: number; declared_at: string; proof_path?: string | null }[] | null;
 };
 const OPP_SELECT =
-  "id,status,potential_cents,updated_at,watches(deadline,receipt_items(raw_description,receipt_id)),refund_declarations(amount_cents,declared_at)";
+  "id,status,potential_cents,updated_at,watches(deadline,receipt_items(raw_description,receipt_id)),refund_declarations(amount_cents,declared_at,proof_path)";
 
 export type V1OpportunityLine = {
   id: string;
@@ -83,6 +84,8 @@ export type V1OpportunityLine = {
   deadline: string | null;
   declaredCents: number | null;
   declaredAt: string | null;
+  /** Une preuve de remboursement a été ajoutée (booléen seulement). */
+  proofAdded: boolean;
 };
 
 const toLine = (o: OppRow): V1OpportunityLine => {
@@ -98,6 +101,7 @@ const toLine = (o: OppRow): V1OpportunityLine => {
     deadline: o.watches?.deadline ?? null,
     declaredCents: o.status === "refund_received" && last ? last.amount_cents : null,
     declaredAt: o.status === "refund_received" && last ? last.declared_at : null,
+    proofAdded: o.status === "refund_received" && !!last?.proof_path,
   };
 };
 

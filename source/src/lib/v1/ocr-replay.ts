@@ -91,6 +91,11 @@ export type BenchRow = {
   checksOk: boolean | null;
   pass: boolean;
   usage: TokenUsage;
+  /** Phase 8 : le ticket entre dans la file admin « À corriger » (au moins un champ douteux). */
+  adminQueue: boolean;
+  /** Lignes produit lues et lignes surveillées (0 pour une lecture refusée). */
+  productLines: number;
+  watchedLines: number;
 };
 export type BenchReport = {
   rows: BenchRow[];
@@ -103,6 +108,10 @@ export type BenchReport = {
     sku: number;
     checks: number;
     parse: number;
+    /** Phase 8 : part des tickets qui entrent dans la file admin (objectif : le plus bas possible). */
+    adminQueue: number;
+    /** Phase 8 : part des lignes produit surveillées. */
+    watchedLines: number;
   };
   tokens: {
     tickets: number;
@@ -139,6 +148,9 @@ export function runOcrBench(
         checksOk: null,
         pass,
         usage: r.usage,
+        adminQueue: false,
+        productLines: 0,
+        watchedLines: 0,
       };
     }
     const plan = planReceipt(normalizeReceipt(r.extraction), merchants, new Map(), null, {
@@ -158,7 +170,16 @@ export function runOcrBench(
       ),
     };
     const pass = e.parse === "ok" && Object.values(row).every((v) => v !== false);
-    return { id: f.id, parse: "ok", ...row, pass, usage: r.usage };
+    return {
+      id: f.id,
+      parse: "ok",
+      ...row,
+      pass,
+      usage: r.usage,
+      adminQueue: plan.checks.length > 0,
+      productLines: plan.items.length,
+      watchedLines: plan.items.filter((i) => i.watch).length,
+    };
   });
   const withTokens = rows.filter(
     (r) => r.usage.inputTokens != null && r.usage.outputTokens != null,
@@ -181,6 +202,11 @@ export function runOcrBench(
       sku: rate(rows.map((r) => r.skusOk)),
       checks: rate(rows.map((r) => r.checksOk)),
       parse: rate(rows.map((r) => r.pass || r.parse === "ok")),
+      adminQueue: rows.length ? rows.filter((r) => r.adminQueue).length / rows.length : 0,
+      watchedLines: (() => {
+        const all = rows.reduce((a, r) => a + r.productLines, 0);
+        return all ? rows.reduce((a, r) => a + r.watchedLines, 0) / all : 0;
+      })(),
     },
     tokens: {
       tickets: n,

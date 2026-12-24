@@ -20,7 +20,13 @@ import {
 } from "@/lib/v1/receipts-v1.functions";
 import { policyText } from "@/lib/v1/policy-text";
 import { ItemPriceV1, SimulationTools } from "./price-v1";
-import { receiptFailureKey, receiptStatusKey } from "./checks-v1";
+import { receiptFailureKey, receiptStatusKey, receiptStatusTone } from "./checks-v1";
+
+const STATUS_TONE = {
+  success: "rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success",
+  warning:
+    "rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning",
+} as const;
 
 function SimulatedBadge() {
   const { t } = useLocale();
@@ -122,7 +128,10 @@ export function V1TicketList() {
               </p>
             ) : null}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">
+              <span
+                data-testid="v1-receipt-status"
+                className={STATUS_TONE[receiptStatusTone(r.status, r.failureCode)]}
+              >
                 {t(receiptStatusKey(r.status, r.failureCode))}
               </span>
               {r.simulated ? <SimulatedBadge /> : null}
@@ -219,7 +228,10 @@ export function V1ReceiptDetail({
             : ""}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">
+          <span
+            data-testid="v1-receipt-status"
+            className={STATUS_TONE[receiptStatusTone(r.status, r.failureCode)]}
+          >
             {t(receiptStatusKey(r.status, r.failureCode))}
           </span>
           {r.simulated ? <SimulatedBadge /> : null}
@@ -273,11 +285,23 @@ export function V1ReceiptDetail({
                     ? ` · ${t("v1.item.unit", { amount: money(i.unitCents, r.currency) })}`
                     : ""}
                 </p>
-                <p className={i.watch ? "text-xs text-success" : "text-xs text-muted-foreground"}>
+                {/* Échéance : une seule fois, dans la section politique ; la ligne dit seulement son état. */}
+                <p
+                  data-testid="v1-item-watch"
+                  className={
+                    i.watch?.status === "active"
+                      ? "text-xs text-success"
+                      : "text-xs text-muted-foreground"
+                  }
+                >
                   {i.watch
-                    ? i.watch.deadline
-                      ? t("v1.item.watched", { date: day(i.watch.deadline) })
-                      : t("v1.item.watchedNoDeadline")
+                    ? t(
+                        i.watch.status === "active"
+                          ? "v1.item.watchedShort"
+                          : i.watch.status === "expired"
+                            ? "v1.item.watchEnded"
+                            : "v1.item.watchClosed",
+                      )
                     : t(`v1.notWatched.${i.notWatched}` as MessageKey)}
                 </p>
                 <ItemPriceV1
@@ -313,7 +337,13 @@ export function V1ReceiptDetail({
               ) : null}
               <p className="text-sm font-semibold" data-testid="v1-watch-until">
                 {w.deadline
-                  ? t("v1.detail.watchUntil", { date: day(w.deadline) })
+                  ? t(
+                      r.items.some((i) => i.watch) &&
+                        !r.items.some((i) => i.watch?.status === "active")
+                        ? "v1.detail.watchEnded"
+                        : "v1.detail.watchUntil",
+                      { date: day(w.deadline) },
+                    )
                   : t("v1.detail.windowUnknown")}
               </p>
               {w.reasons.map((reason) => (

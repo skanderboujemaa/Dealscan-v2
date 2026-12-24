@@ -204,7 +204,8 @@ type OpportunityJoin = {
   potential_cents: number;
   reasons: string[];
   assessed_at: string;
-  refund_declarations: { amount_cents: number; declared_at: string }[] | null;
+  refund_declarations:
+    { amount_cents: number; declared_at: string; proof_path?: string | null }[] | null;
 };
 type WatchJoin = {
   deadline: string | null;
@@ -216,7 +217,7 @@ const one = <T>(v: T[] | T | null | undefined): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
 const watchOf = (i: ReceiptRow["receipt_items"][number]) => one(i.watches);
 const RECEIPT_SELECT =
-  "id,status,failure_code,merchant_name_raw,purchase_date,created_at,total_cents,currency,store_ref,mime_type,storage_path,merchant_id,merchants(name),receipt_analyses(provider,model,created_at),receipt_checks(id,field,code,read_value,item_id,resolved_at),receipt_items(id,line_number,raw_description,sku,quantity,unit_price_cents,total_price_cents,watches(deadline,status,policy_id,opportunities(id,status,potential_cents,reasons,assessed_at,refund_declarations(amount_cents,declared_at))))";
+  "id,status,failure_code,merchant_name_raw,purchase_date,created_at,total_cents,currency,store_ref,mime_type,storage_path,merchant_id,merchants(name),receipt_analyses(provider,model,created_at),receipt_checks(id,field,code,read_value,item_id,resolved_at),receipt_items(id,line_number,raw_description,sku,quantity,unit_price_cents,total_price_cents,watches(deadline,status,policy_id,opportunities(id,status,potential_cents,reasons,assessed_at,refund_declarations(amount_cents,declared_at,proof_path))))";
 
 const summary = (r: ReceiptRow): V1ReceiptSummary => ({
   id: r.id,
@@ -347,6 +348,12 @@ export const getMyReceiptV1 = createServerFn({ method: "GET" })
                           b.declared_at.localeCompare(a.declared_at),
                         )[0]?.amount_cents ?? null)
                       : null,
+                  // « Preuve ajoutée » : un booléen seulement (le chemin du fichier n'est jamais renvoyé).
+                  proofAdded:
+                    opp.status === "refund_received" &&
+                    !![...(opp.refund_declarations ?? [])].sort((a, b) =>
+                      b.declared_at.localeCompare(a.declared_at),
+                    )[0]?.proof_path,
                   potentialCents: opp.potential_cents,
                   reasons: opp.reasons ?? [],
                   assessedAt: opp.assessed_at,

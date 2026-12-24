@@ -11,6 +11,7 @@ import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
 import { isPossible, POSSIBLE_STATUSES } from "@/lib/v1/wallet-v1";
 import { getMyHomeV1, getMyWalletV1, type V1OpportunityLine } from "@/lib/v1/wallet-v1.functions";
+import { ProofAddedBadge } from "./price-v1";
 
 function OpportunityLine({ o }: { o: V1OpportunityLine }) {
   const { t, money, day } = useLocale();
@@ -22,7 +23,8 @@ function OpportunityLine({ o }: { o: V1OpportunityLine }) {
           ? t("v1.opportunity.title", { amount: money(o.potentialCents) })
           : t(`v1.status.${o.status}` as MessageKey, { amount: money(o.declaredCents ?? 0) })}
       </p>
-      {o.deadline ? (
+      {o.proofAdded ? <ProofAddedBadge /> : null}
+      {o.deadline && isPossible(o.status) ? (
         <p className="text-xs text-muted-foreground">
           {t("v1.wallet.deadline", { date: day(o.deadline) })}
         </p>
