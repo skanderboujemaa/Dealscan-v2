@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FlaskConical, TrendingDown, Paperclip } from "lucide-react";
+import { FlaskConical, Paperclip } from "lucide-react";
+import { DollarBadge } from "@/components/dealscan/design-b";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,10 +67,10 @@ export function ItemPriceV1({
       {opp ? (
         <div
           data-testid="v1-opportunity"
-          className="rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm"
+          className="rounded-[20px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-3 text-sm text-ds-ink"
         >
-          <p className="flex items-center gap-2 font-semibold">
-            <TrendingDown className="h-4 w-4" />
+          <p className="flex items-center gap-3 font-display text-base">
+            <DollarBadge size={36} />
             {t("v1.opportunity.title", { amount: money(opp.potentialCents, currency) })}
           </p>
           {possible ? null : (
@@ -350,10 +351,7 @@ function DailyTaskTool({ receiptId }: { receiptId: string }) {
 export function ProofAddedBadge() {
   const { t } = useLocale();
   return (
-    <span
-      data-testid="v1-proof-added"
-      className="mt-1 inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success"
-    >
+    <span data-testid="v1-proof-added" className="ds-chip ds-chip-success mt-1">
       <Paperclip className="h-3 w-3" />
       {t("v1.proof.added")}
     </span>

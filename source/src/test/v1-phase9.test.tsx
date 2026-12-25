@@ -153,3 +153,56 @@ describe("B. home, scanner, receipts (style only)", () => {
     expect(ui).not.toMatch(/<Tiki|Confetti/);
   });
 });
+
+describe("C. Price Protect, congratulations, coupon, Wallet (style only)", () => {
+  const ui = read("src/components/v1/protect-v1.tsx");
+  it("choice: teal brand card, arched banner, star « +bonus », big teal amount, « Instant coupon », violet button", () => {
+    expect(ui).toContain(
+      'className="ds-brand-card relative p-3 pt-4" data-testid="v1-coupon-offer"',
+    );
+    expect(ui).toMatch(/<BrandBanner banner=\{display\.banner\} name=\{display\.name\} arch \/>/);
+    expect(ui).toMatch(/StarBadge[\s\S]*v1\.protect\.bonusOffered/);
+    expect(ui).toMatch(/text-\[54px\] leading-none text-ds-teal-text/);
+    expect(fr["v1.protect.chooseCoupon"]).toBe("Choisir mes {amount} {brand}");
+    expect(fr["v1.protect.mention"]).toBe(
+      "Baisse possible, à confirmer en magasin. Valable dans les {days} jours suivant l'achat.",
+    );
+    expect(en["v1.protect.mention"]).toContain("to confirm in store");
+  });
+  it("congratulations right after the coupon choice: white and yellow letters only, still fictive code and mention", () => {
+    expect(ui).toMatch(/if \(party\)[\s\S]*ds-rays[\s\S]*<Tiki size=\{120\} mood="fête"/);
+    expect(ui).toMatch(
+      /<span className="text-white">\{t\("v1\.protect\.bravoWord"\)\}<\/span>\s*<span className="text-ds-yellow">/,
+    );
+    expect(ui).toMatch(
+      /if \(party\)[\s\S]*<FictiveNotice \/>[\s\S]*<Barcode value=\{reward\.code\}[\s\S]*<FictiveNotice \/>/,
+    );
+    expect(`${fr["v1.protect.bravo"]} ${en["v1.protect.bravo"]}`).toBe("Bravo ! Well done!");
+  });
+  it("Wallet: two tabs Savings / Coupons with the yellow count, tip bubble with Tiki", () => {
+    const w = read("src/components/v1/wallet-v1.tsx");
+    expect(w).toContain('role="tablist"');
+    expect(w).toMatch(/data-testid="v1-wallet-tab-coupons"[\s\S]*bg-ds-yellow/);
+    expect(w).toContain('data-testid="v1-wallet-tip"');
+    expect(`${fr["v1.wallet.tip"]} ${en["v1.wallet.tip"]}`).not.toMatch(
+      /rembours|refund|admissible|eligible|récup/i,
+    );
+  });
+  it("new texts exist in FR and EN and never promise money", () => {
+    const keys = Object.keys(fr).filter(
+      (k) =>
+        k.startsWith("design.") ||
+        /^v1\.(protect\.(bonusOffered|instantCoupon|chooseCoupon|mention|bravo|seeCoupon|findInCoupons|use)|wallet\.(usedTitle|expiredTitle|tip|couponsCount))/.test(
+          k,
+        ),
+    );
+    expect(keys.length).toBeGreaterThanOrEqual(18);
+    for (const k of keys) {
+      expect((en as Record<string, string>)[k], k).toBeTruthy();
+      expect(
+        `${(fr as Record<string, string>)[k]} ${(en as Record<string, string>)[k]}`,
+        k,
+      ).not.toMatch(/admissible|eligible|on récupère|rembours[ée]|refunded/i);
+    }
+  });
+});

@@ -1,6 +1,8 @@
 // Wallet et Accueil V1. Montants calculés par le serveur ; « reçu » = déclaré par le client ; rien de retirable.
+import { useState } from "react";
 import { BrandOfferTeaser, MyCouponsV1 } from "./protect-v1";
-import { DollarBadge, ScanLinkButton, SloganHero } from "@/components/dealscan/design-b";
+import { listMyProtectV1 } from "@/lib/v1/protect-v1.functions";
+import { DollarBadge, ScanLinkButton, SloganHero, Tiki } from "@/components/dealscan/design-b";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -66,67 +68,141 @@ export function V1WalletPage() {
     enabled: !!user,
     queryFn: () => get(),
   });
+  // Deux onglets : « Économies » et « Coupons » (#coupons ouvre le second, ex. depuis l'écran « Bravo ! »).
+  const [tab, setTab] = useState<"savings" | "coupons">(() =>
+    typeof window !== "undefined" && window.location.hash === "#coupons" ? "coupons" : "savings",
+  );
+  const listCoupons = useServerFn(listMyProtectV1);
+  const coupons = useQuery({
+    queryKey: ["v1-protect", user?.id],
+    enabled: !!user,
+    queryFn: () => listCoupons(),
+  });
+  const couponCount = (coupons.data?.events ?? []).filter(
+    (e) => e.reward?.status === "available",
+  ).length;
+  const tabCls = (on: boolean) =>
+    `flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`;
   return (
     <AppShell title={t("nav.wallet")}>
-      {isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {t("wallet.unavailable")}
-        </p>
-      ) : isPending || !data ? (
-        <Skeleton className="h-48 rounded-3xl" />
-      ) : (
-        <div data-testid="v1-wallet">
-          <h2 className="mb-3 text-lg font-bold" data-testid="v1-wallet-section-savings">
-            {t("v1.wallet.sectionSavings")}
-          </h2>
-          <div className="rounded-3xl bg-gradient-primary p-6 text-primary-foreground shadow-elegant">
-            <p className="text-sm opacity-85">{t("v1.wallet.receivedTitle")}</p>
-            <p
-              className="mt-1 text-4xl font-extrabold tracking-tight"
-              data-testid="v1-wallet-received"
+      <div
+        role="tablist"
+        aria-label={t("nav.wallet")}
+        className="mb-5 flex gap-1 rounded-full border-2 border-border bg-card p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="v1-tab-savings"
+          aria-selected={tab === "savings"}
+          aria-controls="v1-panel-savings"
+          data-testid="v1-wallet-tab-savings"
+          className={tabCls(tab === "savings")}
+          onClick={() => setTab("savings")}
+        >
+          {t("v1.wallet.sectionSavings")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="v1-tab-coupons"
+          aria-selected={tab === "coupons"}
+          aria-controls="v1-panel-coupons"
+          data-testid="v1-wallet-tab-coupons"
+          className={tabCls(tab === "coupons")}
+          onClick={() => setTab("coupons")}
+        >
+          {t("v1.wallet.sectionCoupons")}
+          {couponCount ? (
+            <span
+              className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-ds-ink bg-ds-yellow px-1.5 text-xs text-ds-ink"
+              aria-label={t("v1.wallet.couponsCount", { count: couponCount })}
             >
-              {money(data.totals.receivedCents)}
-            </p>
-            <p className="mt-1 text-xs opacity-85">{t("v1.wallet.receivedNote")}</p>
-            <p className="mt-3 text-xs opacity-80">{t("v1.wallet.withdrawable")}</p>
-          </div>
-          {data.lines.length ? (
-            GROUPS.map((g) => {
-              const lines = data.lines.filter((o) => g.statuses.includes(o.status));
-              if (!lines.length) return null;
-              return (
-                <section
-                  key={g.key}
-                  className="mt-6"
-                  data-testid={`v1-wallet-group-${g.statuses[0]!}`}
-                >
-                  <h2 className="font-bold">{t(g.key)}</h2>
-                  {g.note ? (
-                    <p className="mb-2 text-xs text-muted-foreground">{t(g.note)}</p>
-                  ) : null}
-                  <ul className="mt-2 space-y-3">
-                    {lines.map((o) => (
-                      <li key={o.id}>
-                        <OpportunityLine o={o} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })
-          ) : (
-            <div className="mt-6">
-              <EmptyState
-                icon={WalletIcon}
-                title={t("v1.wallet.emptyTitle")}
-                text={t("v1.wallet.emptyText")}
-              />
+              {couponCount}
+            </span>
+          ) : null}
+        </button>
+      </div>
+      <div
+        role="tabpanel"
+        id="v1-panel-savings"
+        aria-labelledby="v1-tab-savings"
+        hidden={tab !== "savings"}
+      >
+        {isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t("wallet.unavailable")}
+          </p>
+        ) : isPending || !data ? (
+          <Skeleton className="h-48 rounded-3xl" />
+        ) : (
+          <div data-testid="v1-wallet">
+            <h2 className="sr-only" data-testid="v1-wallet-section-savings">
+              {t("v1.wallet.sectionSavings")}
+            </h2>
+            <div className="ds-hero relative p-6 pr-28">
+              <Tiki size={84} coin className="absolute -top-6 right-3" />
+              <p className="text-sm text-white">{t("v1.wallet.receivedTitle")}</p>
+              <p
+                className="mt-1 font-display text-[44px] leading-none text-white"
+                data-testid="v1-wallet-received"
+              >
+                {money(data.totals.receivedCents)}
+              </p>
+              <p className="mt-2 text-xs text-white">{t("v1.wallet.receivedNote")}</p>
+              <p className="mt-3 text-xs text-white">{t("v1.wallet.withdrawable")}</p>
             </div>
-          )}
-        </div>
-      )}
+            <div
+              className="mt-5 flex items-center gap-3 rounded-[20px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-3"
+              data-testid="v1-wallet-tip"
+            >
+              <Tiki size={52} className="shrink-0" />
+              <p className="text-sm text-ds-ink">{t("v1.wallet.tip")}</p>
+            </div>
+            {data.lines.length ? (
+              GROUPS.map((g) => {
+                const lines = data.lines.filter((o) => g.statuses.includes(o.status));
+                if (!lines.length) return null;
+                return (
+                  <section
+                    key={g.key}
+                    className="mt-6"
+                    data-testid={`v1-wallet-group-${g.statuses[0]!}`}
+                  >
+                    <h2 className="font-bold">{t(g.key)}</h2>
+                    {g.note ? (
+                      <p className="mb-2 text-xs text-muted-foreground">{t(g.note)}</p>
+                    ) : null}
+                    <ul className="mt-2 space-y-3">
+                      {lines.map((o) => (
+                        <li key={o.id}>
+                          <OpportunityLine o={o} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })
+            ) : (
+              <div className="mt-6">
+                <EmptyState
+                  icon={WalletIcon}
+                  mascot
+                  title={t("v1.wallet.emptyTitle")}
+                  text={t("v1.wallet.emptyText")}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       {/* Deux sections : « Économies » (ci-dessus) et « Coupons » (Price Protect simulé). */}
-      <div className="mt-8">
+      <div
+        role="tabpanel"
+        id="v1-panel-coupons"
+        aria-labelledby="v1-tab-coupons"
+        hidden={tab !== "coupons"}
+      >
         <MyCouponsV1 />
       </div>
     </AppShell>

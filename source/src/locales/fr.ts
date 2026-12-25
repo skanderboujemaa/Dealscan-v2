@@ -1154,6 +1154,21 @@ export const fr = {
   "design.heroWord": "dollars",
   "design.bannerPlaceholder": "Bannière de la marque",
   "design.bonusShort": "+{amount}",
+  "v1.protect.bonusOffered": "+{amount} OFFERTS",
+  "v1.protect.instantCoupon": "Coupon immédiat",
+  "v1.protect.chooseCoupon": "Choisir mes {amount} {brand}",
+  "v1.protect.mention": "Baisse possible, à confirmer en magasin. Valable dans les {days} jours suivant l'achat.",
+  "v1.protect.bravo": "Bravo !",
+  "v1.protect.bravoWord": "Bravo",
+  "v1.protect.bravoMark": " !",
+  "v1.protect.bravoText": "Ton coupon {brand} est prêt.",
+  "v1.protect.seeCoupon": "Voir mon coupon",
+  "v1.protect.findInCoupons": "Retrouver dans Mes coupons",
+  "v1.protect.use": "Utiliser",
+  "v1.wallet.usedTitle": "Déjà utilisés",
+  "v1.wallet.expiredTitle": "Expirés",
+  "v1.wallet.tip": "Astuce : une baisse possible se confirme toujours en magasin, avant la fin de la surveillance.",
+  "v1.wallet.couponsCount": "{count} coupon(s) disponible(s)",
 } as const;
 
 export type MessageKey = keyof typeof fr;

@@ -320,36 +320,37 @@
     clip-path: inset(0 50% 0 0);
   }
 }
-/* Coupon : billet à encoches rondes + ligne pointillée (élément .ds-perforation à la hauteur des encoches). */
+/* Coupon : billet à bordure turquoise ; les encoches rondes sont portées par la ligne pointillée (.ds-perforation),
+   donc toujours à sa hauteur. --ds-notch-x = distance entre la ligne et le bord extérieur du billet. */
 @utility ds-coupon {
   position: relative;
   background-color: var(--ds-surface);
   border: 3px solid var(--ds-teal);
   border-radius: 28px;
   box-shadow: var(--ds-shadow-brand);
+}
+@utility ds-perforation {
+  position: relative;
+  border-top: 3px dashed var(--ds-border);
   &::before,
   &::after {
     content: "";
     position: absolute;
-    top: var(--ds-notch, 60%);
+    top: -16px;
     width: 30px;
     height: 30px;
-    margin-top: -15px;
     border-radius: 9999px;
-    background-color: var(--ds-notch-bg, var(--ds-bg));
+    background-color: var(--ds-bg);
     border: 3px solid var(--ds-teal);
   }
   &::before {
-    left: -18px;
+    left: calc(-1 * var(--ds-notch-x, 23px) - 15px);
     clip-path: inset(0 0 0 50%);
   }
   &::after {
-    right: -18px;
+    right: calc(-1 * var(--ds-notch-x, 23px) - 15px);
     clip-path: inset(0 50% 0 0);
   }
-}
-@utility ds-perforation {
-  border-top: 3px dashed var(--ds-border);
 }
 /* Taches décoratives du fond. */
 @utility ds-blobs {

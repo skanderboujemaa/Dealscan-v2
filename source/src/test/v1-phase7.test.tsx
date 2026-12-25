@@ -453,7 +453,8 @@ describe("My coupons (Wallet)", () => {
     await waitFor(() =>
       expect(fns.markUsed).toHaveBeenCalledWith({ data: { rewardId: REWARD.id } }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Afficher le code" }));
+    // Phase 9 : le coupon actif mis en avant porte le bouton « Utiliser » (ouvre le code) — sélecteur seulement.
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser" }));
     expect(screen.getByTestId("v1-reward-fullscreen")).toBeTruthy();
   });
   it("the Wallet has two sections, Savings and Coupons, and no sixth tab", () => {
