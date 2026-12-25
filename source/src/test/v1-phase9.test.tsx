@@ -1,0 +1,112 @@
+// Phase 9 — refonte du design « Direction B » : uniquement l'apparence. Ces tests gardent les garde-fous visuels
+// (jetons à un seul endroit, aucune police distante, mouvement coupé, accessibilité de la mascotte).
+import { readFileSync } from "node:fs";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { ReactNode } from "react";
+import { LocaleContext } from "@/hooks/use-locale";
+import type { Locale } from "@/lib/i18n";
+import { fr } from "@/locales/fr";
+import { en } from "@/locales/en";
+import { StarBadge, Tiki } from "@/components/dealscan/design-b";
+
+const read = (f: string) => readFileSync(f, "utf8");
+const wrap = (node: ReactNode, locale: Locale = "fr") =>
+  render(<LocaleContext.Provider value={locale}>{node}</LocaleContext.Provider>);
+afterEach(cleanup);
+
+describe("A. tokens, fonts, motion", () => {
+  const css = read("src/styles.css");
+  it("palette defined once, in styles.css", () => {
+    for (const hex of [
+      "#f2efff",
+      "#d6ceff",
+      "#dcd6fa",
+      "#6c47ff",
+      "#4a2fd1",
+      "#ffc93c",
+      "#d9a21a",
+      "#fff1c2",
+      "#14b8a6",
+      "#0e8f82",
+      "#0e7a70",
+      "#ddf6f2",
+      "#1b1640",
+      "#5a5683",
+      "#ff5c7a",
+      "#ff9db0",
+      "#2bc48a",
+      "#e6dfff",
+    ])
+      expect(css.toLowerCase()).toContain(hex);
+    expect(css).toContain("linear-gradient(160deg, #7c5cff 0%, #6c47ff 55%, #5a38f0 100%)");
+    expect(css).toContain("border-radius: 36px 36px 36px 80px");
+    expect(css).toContain("0 8px 0 var(--ds-violet-dark), inset 0 3px 0 rgba(255, 255, 255, 0.22)");
+    expect(css).toContain("border-radius: 100px 100px 20px 20px");
+  });
+  it("no remote font or CDN (Sora / Inter from the device, else the system stack)", () => {
+    const root = read("src/routes/__root.tsx");
+    expect(root).not.toMatch(/fonts\.googleapis|fonts\.gstatic|cdn\./);
+    expect(css).not.toMatch(/@import\s+url\(|https?:\/\//);
+    expect(css).toMatch(/"Sora", ui-sans-serif, system-ui/);
+    expect(css).toMatch(/"Inter", ui-sans-serif, system-ui/);
+  });
+  it("every animation stops with prefers-reduced-motion", () => {
+    expect(css).toMatch(/@keyframes ds-bob[\s\S]*@keyframes ds-drift[\s\S]*@keyframes ds-wobble/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation-iteration-count: 1 !important/,
+    );
+    expect(css).toContain("animation: ds-bob 1.6s");
+    expect(css).toContain("animation: ds-drift 1.8s");
+  });
+});
+
+describe("A. Tiki mascot", () => {
+  it("is an image with a translated label, smile by default, party with raised arms", () => {
+    wrap(<Tiki />);
+    expect(screen.getByRole("img", { name: fr["design.tiki"] }).getAttribute("data-mood")).toBe(
+      "sourire",
+    );
+    cleanup();
+    const { container } = wrap(<Tiki mood="fête" />, "en");
+    expect(screen.getByRole("img", { name: en["design.tiki"] }).getAttribute("data-mood")).toBe(
+      "fête",
+    );
+    expect(container.innerHTML).toContain("M46 56 Q60 76 74 56 Z");
+    expect(container.innerHTML).toContain("M98 62 Q114 52 112 30");
+  });
+  it("optional coin; same body path as the spec", () => {
+    const { container } = wrap(<Tiki coin />);
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 130 128");
+    expect(container.innerHTML).toContain(
+      "M22 14 Q22 6 30 6 H90 Q98 6 98 14 V118 L90 110 L82 118 L74 110 L66 118 L58 110 L50 118 L42 110 L34 118 L26 110 L22 118 Z",
+    );
+    expect(container.querySelectorAll("circle").length).toBe(5);
+  });
+  it("never in the admin nor on refused-reading / error screens", () => {
+    for (const f of [
+      "src/components/v1/admin-corrections-v1.tsx",
+      "src/routes/admin.corrections.tsx",
+      "src/routes/admin.couts.tsx",
+      "src/components/v1/checks-v1.tsx",
+    ])
+      expect(read(f)).not.toMatch(/<Tiki|Confetti|FloatingCoins/);
+  });
+  it("star badge: 12 points, decorative polygon hidden from screen readers", () => {
+    const { container } = wrap(<StarBadge>+2 $</StarBadge>);
+    const pts = container.querySelector("polygon")!.getAttribute("points")!.split(" ");
+    expect(pts).toHaveLength(24);
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
+describe("A. bottom bar", () => {
+  const shell = read("src/components/dealscan/app-shell.tsx");
+  it("5 tabs, Scanner in the middle as the big raised yellow round button", () => {
+    const order = [...shell.matchAll(/\{ to: "([^"]+)", label: "(nav\.[a-z]+)"/g)].map((m) => m[2]);
+    expect(order).toEqual(["nav.home", "nav.tickets", "nav.scanner", "nav.wallet", "nav.policies"]);
+    expect(shell).toContain('data-testid="nav-scanner"');
+    expect(shell).toMatch(/h-\[68px\] w-\[68px\][^"]*rounded-full[^"]*bg-ds-yellow/);
+    expect(shell).toContain("h-[70px]");
+  });
+});

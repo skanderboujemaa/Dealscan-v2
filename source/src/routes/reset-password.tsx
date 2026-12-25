@@ -41,7 +41,7 @@ function ResetPage() {
   }
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
-      <form onSubmit={(e) => void submit(e)} className="w-full max-w-sm space-y-4 rounded-3xl border border-border bg-card p-6">
+      <form onSubmit={(e) => void submit(e)} className="w-full max-w-sm space-y-4 ds-card p-6">
         <h1 className="text-lg font-bold">{t("reset.metaTitle")}</h1>
         <div className="space-y-1.5">
           <Label htmlFor="pw">{t("auth.password")}</Label>

@@ -60,7 +60,7 @@ export function V1ConsentGate() {
   return (
     <section
       data-testid="v1-consent-gate"
-      className="space-y-4 rounded-3xl border border-border bg-card p-5"
+      className="space-y-4 ds-card p-5"
     >
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-primary" />

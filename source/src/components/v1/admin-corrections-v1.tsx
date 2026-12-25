@@ -120,7 +120,7 @@ function AdminTicket({ receiptId }: { receiptId: string }) {
       {back}
       <div className="grid gap-4 md:grid-cols-2">
         <section
-          className="rounded-3xl border border-border bg-card p-3"
+          className="ds-card p-3"
           data-testid="v1-admin-photo"
         >
           {r.photo && r.photo.mimeType.startsWith("image/") ? (
@@ -144,7 +144,7 @@ function AdminTicket({ receiptId }: { receiptId: string }) {
         </section>
         <div className="space-y-4">
           <section
-            className="space-y-1 rounded-3xl border border-border bg-card p-4 text-sm"
+            className="space-y-1 ds-card p-4 text-sm"
             data-testid="v1-admin-fields"
           >
             <h2 className="font-semibold">{t("v1.admin.readTitle")}</h2>

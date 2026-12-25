@@ -301,7 +301,7 @@ export function ProtectChoiceScreen({ eventId }: { eventId: string }) {
             data-testid="v1-choose-gift"
             disabled={m.isPending}
             onClick={() => m.mutate("gift_card")}
-            className="block w-full rounded-3xl border-2 border-border bg-card p-4 text-left transition hover:border-primary disabled:opacity-60"
+            className="block w-full ds-card p-4 text-left transition hover:border-primary disabled:opacity-60"
           >
             <span className="flex items-center gap-2 text-lg font-bold">
               <Store className="h-5 w-5" />
@@ -454,7 +454,7 @@ function RewardCard({
           {body}
         </BrandFrame>
       ) : (
-        <div className="space-y-2 rounded-3xl border-2 border-border bg-card p-4">
+        <div className="space-y-2 ds-card p-4">
           <p className="flex items-center justify-between text-lg font-bold">
             <span className="flex items-center gap-2">
               <Gift className="h-5 w-5" />

@@ -106,7 +106,7 @@ function TicketList() {
           : null;
         const difference = typeof reconciliation?.["differenceCents"] === "number" ? reconciliation["differenceCents"] : null;
         return (
-          <li key={r.id} className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-3xl border border-border bg-card p-4">
+          <li key={r.id} className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 ds-card p-4">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground"><FileText className="h-5 w-5" /></span>
             <div className="min-w-0">
               <Link to="/tickets/$receiptId" params={{ receiptId: r.id }} className="block truncate font-semibold after:absolute after:inset-0">{r.merchants?.name ?? t("tickets.unknownMerchant")}</Link>

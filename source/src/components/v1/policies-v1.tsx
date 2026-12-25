@@ -66,7 +66,7 @@ export function V1PoliciesPage() {
                 <Link
                   to="/politiques/$policyId"
                   params={{ policyId: p.id }}
-                  className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4"
+                  className="flex items-center gap-3 ds-card p-4"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.merchant}</p>
@@ -152,7 +152,7 @@ export function V1PolicyDetail({ policyId }: { policyId: string }) {
     <AppShell title={p.merchant}>
       {back}
       <div data-testid="v1-policy-detail" className="space-y-4">
-        <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
+        <section className="space-y-3 ds-card p-5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={p.status} />
             {p.reviewDate ? (
@@ -186,7 +186,7 @@ export function V1PolicyDetail({ policyId }: { policyId: string }) {
             <Row label="v1.policies.excludedRegions">{p.excludedRegions.join(", ")}</Row>
           ) : null}
         </section>
-        <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
+        <section className="space-y-3 ds-card p-5">
           <Phrases title="v1.policies.conditions" items={p.conditions} />
           <Phrases title="v1.policies.exclusions" items={p.exclusions} />
           <Phrases title="v1.policies.competitorConditions" items={p.competitorConditions} />
@@ -218,7 +218,7 @@ export function V1PolicyDetail({ policyId }: { policyId: string }) {
           ) : null}
         </section>
         {p.sourceUrls.length ? (
-          <section className="space-y-2 rounded-3xl border border-border bg-card p-5">
+          <section className="space-y-2 ds-card p-5">
             <h3 className="text-sm font-semibold">{t("v1.policies.sources")}</h3>
             {p.sourceUrls.map((u) => (
               <a

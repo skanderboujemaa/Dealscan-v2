@@ -95,13 +95,13 @@ function AuthPage() {
           </div>
         </div>
         {sent ? (
-          <div className="rounded-3xl border border-border bg-card p-6 text-center">
+          <div className="ds-card p-6 text-center">
             <p className="font-semibold">{t("auth.sentTitle")}</p>
             <p className="mt-1 text-sm text-muted-foreground">{sent}</p>
             <Button variant="ghost" className="mt-4" onClick={() => { setSent(null); setMode("signin"); }}>{t("auth.backToSignin")}</Button>
           </div>
         ) : (
-          <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant">
+          <div className="ds-card p-6 shadow-elegant">
             <h2 className="mb-4 text-lg font-bold">{mode === "signin" ? t("auth.signin") : mode === "signup" ? t("auth.signup") : t("auth.forgot")}</h2>
             <form onSubmit={(e) => void submit(e)} className="space-y-4">
               <div className="space-y-1.5">

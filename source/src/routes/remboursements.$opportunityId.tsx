@@ -75,7 +75,7 @@ function OpportunityDetail() {
     <div className="space-y-5">
       <Link to="/notifications" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> {t("nav.notifications")}</Link>
 
-      <section className="space-y-3 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-3 ds-card p-4">
         {refunded ? (
           <span className="inline-block rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">{t("refund.obtained")}</span>
         ) : (
@@ -107,14 +107,14 @@ function OpportunityDetail() {
 
       {refunded ? null : <RefundConfirmation id={o.id} suggested={o.amount} currency={o.currency} />}
 
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-2 ds-card p-4">
         <h3 className="font-semibold">{t("refund.toConfirmTitle")}</h3>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {o.reasons.map((r) => <li key={r}>{code("reason", r)}</li>)}
         </ul>
       </section>
 
-      <section className="space-y-3 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-3 ds-card p-4">
         <h3 className="font-semibold">{t("refund.evidence")}</h3>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <Field label={t("refund.receiptLine")} value={o.proof.label ?? t("common.notReadF")} />
@@ -132,7 +132,7 @@ function OpportunityDetail() {
         </div>
       </section>
 
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-2 ds-card p-4">
         <h3 className="font-semibold">{t("refund.policy")}</h3>
         {o.policy ? (
           <>
@@ -147,7 +147,7 @@ function OpportunityDetail() {
         ) : <p className="text-sm text-muted-foreground">{t("refund.policyUnknown")}</p>}
       </section>
 
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-2 ds-card p-4">
         <h3 className="font-semibold">{t("refund.history")}</h3>
         <ul className="space-y-1 text-sm text-muted-foreground">
           {o.history.map((h, i) => (
@@ -156,7 +156,7 @@ function OpportunityDetail() {
         </ul>
       </section>
 
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-4 text-sm">
+      <section className="space-y-2 ds-card p-4 text-sm">
         <h3 className="font-semibold">{t("refund.monitoring")}</h3>
         <p className="text-muted-foreground">
           {o.watching && o.watchUntil ? t("refund.watchingUntil", { date: fmtDate(o.watchUntil) }) : t("refund.watchEnded")}
@@ -188,7 +188,7 @@ function RefundConfirmation({ id, suggested, currency }: { id: string; suggested
     onError: () => toast.error(t("refund.saveFailed")),
   });
   return (
-    <section className="space-y-3 rounded-3xl border border-border bg-card p-4">
+    <section className="space-y-3 ds-card p-4">
       <h3 className="font-semibold">{t("refund.question")}</h3>
       {open ? (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (valid && !mutation.isPending) mutation.mutate(); }}>

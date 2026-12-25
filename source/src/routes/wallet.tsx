@@ -71,7 +71,7 @@ function WalletPage() {
         <ul className="space-y-3">
           {fiches.data.map((f) => (
             <li key={f.id}>
-              <Link to="/remboursements/$opportunityId" params={{ opportunityId: f.id }} className="block rounded-3xl border border-border bg-card p-4">
+              <Link to="/remboursements/$opportunityId" params={{ opportunityId: f.id }} className="block ds-card p-4">
                 <p className="truncate font-semibold">{f.title}</p>
                 <p className="text-sm text-warning-foreground dark:text-warning">{t("wallet.fichePotential", { amount: money(Math.round(f.amount * 100), f.currency) })}</p>
                 <p className="text-xs text-muted-foreground">{t("wallet.ficheNote")}</p>
@@ -87,7 +87,7 @@ function WalletPage() {
           <h2 className="mb-3 mt-8 font-bold">{t("wallet.obtainedTitle")}</h2>
           <ul className="space-y-3">
             {received.data.map((f) => (
-              <li key={f.id} className="rounded-3xl border border-border bg-card p-4">
+              <li key={f.id} className="ds-card p-4">
                 <Link to="/remboursements/$opportunityId" params={{ opportunityId: f.id }} className="block">
                   <p className="truncate font-semibold">{f.title}</p>
                   <p className="text-sm text-success">{t("wallet.receivedLine", { amount: money(Math.round(f.amount * 100), f.currency) })}</p>
@@ -106,7 +106,7 @@ function WalletPage() {
 function Stat({ icon: Icon, label, value, tone }: { icon: typeof Clock; label: string; value: number | null; tone: string }) {
   const { money } = useLocale();
   return (
-    <div className="rounded-3xl border border-border bg-card p-4">
+    <div className="ds-card p-4">
       <Icon className={`h-5 w-5 ${tone}`} />
       <p className="mt-3 text-xl font-bold">{value === null ? "—" : money(value)}</p>
       <p className="text-xs text-muted-foreground">{label}</p>

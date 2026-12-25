@@ -11,17 +11,20 @@ import { useAppMode } from "@/hooks/use-app-mode";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
+import { Tiki } from "./design-b";
 import { Logo } from "./logo";
 
 const TABS = [
+  // Phase 9 : le Scanner est au centre (ordre du clavier = ordre visuel).
   { to: "/accueil", label: "nav.home", icon: Home },
-  { to: "/", label: "nav.scanner", icon: ScanLine },
   { to: "/tickets", label: "nav.tickets", icon: FileText },
+  { to: "/", label: "nav.scanner", icon: ScanLine },
   { to: "/wallet", label: "nav.wallet", icon: Wallet },
   { to: "/politiques", label: "nav.policies", icon: ScrollText },
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[];
 
-export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
+/** wide : page dense (admin) sur ordinateur ; sinon colonne mobile centrée. */
+export function AppShell({ children, title, wide = false }: { children: ReactNode; title?: string; wide?: boolean }) {
   const { user, loading } = useAuth();
   const { t, tn } = useLocale();
   const mode = useAppMode();
@@ -45,58 +48,77 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   if (!user) return <Navigate to="/auth" />;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-background">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur-md">
-        <Link to="/" aria-label="DealScan">
+    <div className="ds-blobs min-h-screen">
+    <div className={`mx-auto flex min-h-screen flex-col ${wide ? "max-w-6xl" : "max-w-lg"}`}>
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-background/85 px-4 py-3 backdrop-blur-md">
+        <Link to="/" aria-label="DealScan" className="rounded-2xl">
           <Logo />
         </Link>
-        <div className="flex items-center gap-1">
-          <Link to="/notifications" aria-label={unread > 0 ? tn("nav.notificationsUnread", unread) : t("nav.notifications")} className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
-            <Bell className="h-5 w-5" />
-            {unread > 0 ? <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-destructive" /> : null}
+        <div className="flex items-center gap-2">
+          <Link to="/notifications" aria-label={unread > 0 ? tn("nav.notificationsUnread", unread) : t("nav.notifications")} className="relative flex h-11 w-11 items-center justify-center rounded-full border-2 border-border bg-card text-foreground transition-colors hover:bg-accent">
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            {unread > 0 ? <span aria-hidden="true" className="absolute right-2 top-2 h-3 w-3 rounded-full border-2 border-card bg-ds-pink" /> : null}
           </Link>
-          <Link to="/profil" aria-label={t("nav.profile")} className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
-            <UserRound className="h-5 w-5" />
+          <Link to="/profil" aria-label={t("nav.profile")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-border bg-card text-foreground transition-colors hover:bg-accent">
+            <UserRound className="h-5 w-5" aria-hidden="true" />
           </Link>
         </div>
       </header>
-      <main className="flex-1 px-4 pb-28 pt-5">
+      <main className="flex-1 px-4 pb-36 pt-4">
         {v1 && !consentOk ? (
           consent.data ? <V1ConsentGate /> : consent.isError ? <p role="alert" className="text-sm text-destructive">{t("common.error")}</p> : null
         ) : (
           <>
-            {title ? <h1 className="mb-5 text-2xl font-extrabold tracking-tight">{title}</h1> : null}
+            {title ? <h1 className="mb-5 text-[28px] leading-tight">{title}</h1> : null}
             {children}
           </>
         )}
       </main>
-      <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-        <ul className="grid grid-cols-5">
+      {/* Barre du bas : pilule flottante (h 70, marges 16/16/22) ; Scanner = gros bouton rond jaune surélevé. */}
+      <nav aria-label={t("nav.main")} className="fixed inset-x-4 bottom-[calc(22px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[calc(32rem-2rem)]">
+        <ul className="flex h-[70px] items-center justify-between gap-1 rounded-full border-2 border-border bg-card px-2.5 shadow-[0_6px_0_var(--ds-step)]">
           {TABS.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <Link
-                to={to}
-                activeOptions={{ exact: to === "/" }}
-                className="group flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground transition-colors data-[status=active]:text-primary"
-              >
-                <Icon className="h-5 w-5 transition-transform group-data-[status=active]:scale-110" />
-                {t(label)}
-              </Link>
+            <li key={to} className="flex shrink-0 justify-center">
+              {to === "/" ? (
+                <Link
+                  to={to}
+                  activeOptions={{ exact: true }}
+                  data-testid="nav-scanner"
+                  className="group -mt-10 flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-[3px] border-ds-ink bg-ds-yellow text-ds-ink shadow-[0_6px_0_var(--ds-yellow-dark)] transition-transform hover:-translate-y-0.5 data-[status=active]:outline-3 data-[status=active]:outline-offset-2 data-[status=active]:outline-ds-violet"
+                >
+                  <Icon className="h-7 w-7" aria-hidden="true" />
+                  <span className="sr-only">{t(label)}</span>
+                </Link>
+              ) : (
+                <Link
+                  to={to}
+                  className="group flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-primary data-[status=active]:px-3 data-[status=active]:text-primary-foreground"
+                >
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="sr-only group-data-[status=active]:not-sr-only group-data-[status=active]:whitespace-nowrap">{t(label)}</span>
+                </Link>
+              )}
             </li>
           ))}
         </ul>
       </nav>
     </div>
+    </div>
   );
 }
 
-export function EmptyState({ icon: Icon, title, text, children }: { icon: typeof Home; title: string; text: string; children?: ReactNode }) {
+/** État vide ; mascot : Tiki remplace l'icône (jamais dans l'admin ni sur un écran d'erreur). */
+export function EmptyState({ icon: Icon, title, text, children, mascot = false }: { icon: typeof Home; title: string; text: string; children?: ReactNode; mascot?: boolean }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-border bg-card px-6 py-12 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-        <Icon className="h-7 w-7" />
-      </div>
-      <p className="font-semibold">{title}</p>
+    <div className="ds-card flex flex-col items-center border-dashed px-6 py-10 text-center">
+      {mascot ? (
+        <Tiki size={88} className="mb-3" />
+      ) : (
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+          <Icon className="h-7 w-7" aria-hidden="true" />
+        </div>
+      )}
+      <p className="font-display text-lg">{title}</p>
       <p className="mt-1 max-w-xs text-sm text-muted-foreground">{text}</p>
       {children}
     </div>

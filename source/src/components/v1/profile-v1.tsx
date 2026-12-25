@@ -31,7 +31,7 @@ import { getMyProfileV1, PROVINCES, updateMyProfileV1 } from "@/lib/v1/profile-v
 import { getAdminRoleV1 } from "@/lib/v1/admin-v1.functions";
 import { MemberStatusV1 } from "./member-status-v1";
 
-const card = "space-y-4 rounded-3xl border border-border bg-card p-5";
+const card = "space-y-4 ds-card p-5";
 const select = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function V1ProfilePage() {
@@ -161,7 +161,7 @@ export function V1ProfilePage() {
           </div>
         </section>
         <AdminLinkV1 />
-        <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
+        <section className="space-y-3 ds-card p-5">
           <h2 className="font-bold">{t("profile.privacy")}</h2>
           <p className="text-sm text-muted-foreground">{t("profile.privacyText")}</p>
           <Link

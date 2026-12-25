@@ -99,7 +99,7 @@ function PoliciesPage() {
             const st = POLICY_STATUS_LABELS[p.status];
             return (
               <li key={p.id}>
-                <Link to="/politiques/$policyId" params={{ policyId: p.id }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-shadow hover:shadow-elegant">
+                <Link to="/politiques/$policyId" params={{ policyId: p.id }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 ds-card p-4 transition-shadow hover:shadow-elegant">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-base font-extrabold text-secondary-foreground">{p.merchant.slice(0, 1)}</span>
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{p.merchant}</span>

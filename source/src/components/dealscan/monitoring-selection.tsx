@@ -19,7 +19,7 @@ export function MonitoringSelection({ candidates, remaining, onReserve }: {
     catch { setError(true); }
     finally { setPending(false); }
   }
-  return <section className="space-y-3 rounded-3xl border border-border bg-card p-4">
+  return <section className="space-y-3 ds-card p-4">
     <h3 className="font-semibold">{t('monitorSelect.title')}</h3>
     <p className="text-sm text-muted-foreground">{t('monitorSelect.intro',{n:remaining})}</p>
     {sortMonitoringCandidates(candidates).map(c => <label key={c.id} className="flex items-center gap-3 rounded-xl border border-border p-3">

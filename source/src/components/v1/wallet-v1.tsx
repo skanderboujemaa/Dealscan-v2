@@ -35,13 +35,13 @@ function OpportunityLine({ o }: { o: V1OpportunityLine }) {
     <Link
       to="/tickets/$receiptId"
       params={{ receiptId: o.receiptId }}
-      className="block rounded-3xl border border-border bg-card p-4"
+      className="block ds-card p-4"
       aria-label={`${o.item ?? ""} — ${t("v1.wallet.openTicket")}`}
     >
       {body}
     </Link>
   ) : (
-    <div className="rounded-3xl border border-border bg-card p-4">{body}</div>
+    <div className="ds-card p-4">{body}</div>
   );
 }
 
@@ -148,7 +148,7 @@ export function V1HomePage() {
         <Skeleton className="h-36 rounded-3xl" />
       ) : (
         <div className="space-y-4" data-testid="v1-home">
-          <section className="rounded-3xl border border-border bg-card p-5">
+          <section className="ds-card p-5">
             <h2 className="font-semibold">{t("home.receiptsTitle")}</h2>
             <p className="mt-1 text-sm">{tn("home.receiptsCount", data.receipts)}</p>
             <p className="text-sm">{tn("home.watched", data.watched)}</p>
@@ -167,7 +167,7 @@ export function V1HomePage() {
               </Link>
             </div>
           </section>
-          <section className="rounded-3xl border border-border bg-card p-5">
+          <section className="ds-card p-5">
             <h2 className="font-semibold">{t("home.potentialTitle")}</h2>
             <p className="mt-1 text-sm" data-testid="v1-home-potential">
               {t("v1.home.potential", { amount: money(data.totals.potentialCents) })}

@@ -8,7 +8,7 @@ import type { HomeData } from "@/lib/home";
 /** Home tab sections. Real data only; a null section is unavailable, never shown as zero. */
 function Section({ title, icon: Icon, action, children }: { title: string; icon: typeof FileText; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-border bg-card p-5" aria-label={title}>
+    <section className="ds-card p-5" aria-label={title}>
       <div className="mb-3 flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground"><Icon className="h-4 w-4" /></span>
         <h2 className="flex-1 font-bold">{title}</h2>

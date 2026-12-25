@@ -1150,6 +1150,7 @@ export const fr = {
   "v1.detail.watchEnded": "Surveillance terminée le {date}",
   "v1.proof.added": "Preuve ajoutée",
   "v1.retake.button": "Reprendre la photo",
+  "design.tiki": "Tiki, la mascotte de DealScan",
 } as const;
 
 export type MessageKey = keyof typeof fr;

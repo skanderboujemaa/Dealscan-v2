@@ -43,7 +43,7 @@ const formatters = (locale: Locale) => {
 const ALERT_TONES = { ok: "text-success", watch: "text-warning", risk: "text-warning", ceiling: "text-destructive", unknown: "text-muted-foreground" } as const;
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="rounded-3xl border border-border bg-card p-4"><h2 className="mb-3 text-base font-bold">{title}</h2>{children}</section>;
+  return <section className="ds-card p-4"><h2 className="mb-3 text-base font-bold">{title}</h2>{children}</section>;
 }
 function Rows({ rows }: { rows: [string, string][] }) {
   return <dl className="space-y-2 text-sm">{rows.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3"><dt className="min-w-0 text-muted-foreground">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</dl>;

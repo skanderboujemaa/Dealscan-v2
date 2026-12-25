@@ -113,7 +113,7 @@ function PolicyDetail() {
       </div>
       {locale !== "fr" ? <p className="mt-2 text-xs text-muted-foreground">{t("policy.sourceLanguage")}</p> : null}
 
-      <section className="mt-5 rounded-3xl border border-border bg-card px-5">
+      <section className="mt-5 ds-card px-5">
         <dl className="divide-y divide-border">
           <Row label={t("policy.postPurchase")}><YesNo value={d.post_purchase} /></Row>
           <Row label={t("policy.delay")}>{d.days != null ? `${tn("policies.days", d.days)} ${startLabel}` : UNKNOWN}</Row>
@@ -127,16 +127,16 @@ function PolicyDetail() {
         </dl>
       </section>
 
-      <section className="mt-4 rounded-3xl border border-border bg-card p-5">
+      <section className="mt-4 ds-card p-5">
         <h2 className="mb-3 font-bold">{t("policy.conditions")}</h2>
         <List items={d.conditions} empty={t("policy.conditionsUnknown")} />
       </section>
-      <section className="mt-4 rounded-3xl border border-border bg-card p-5">
+      <section className="mt-4 ds-card p-5">
         <h2 className="mb-3 font-bold text-destructive">{t("policy.exclusions")}</h2>
         <List items={d.exclusions} empty={t("policy.exclusionsUnknown")} />
       </section>
       {hasOtherRules ? (
-        <section className="mt-4 rounded-3xl border border-border bg-card px-5" aria-label={t("policy.otherRules")}>
+        <section className="mt-4 ds-card px-5" aria-label={t("policy.otherRules")}>
           <h2 className="pt-5 font-bold">{t("policy.otherRules")}</h2>
           <dl className="divide-y divide-border">
             {d.max_adjustments != null ? <Row label={t("policy.maxAdjustments")}>{d.max_adjustments}</Row> : null}
@@ -148,7 +148,7 @@ function PolicyDetail() {
         </section>
       ) : null}
       {hasCompetitorRule ? (
-        <section className="mt-4 rounded-3xl border border-border bg-card p-5" aria-label={t("policy.competitorRule")}>
+        <section className="mt-4 ds-card p-5" aria-label={t("policy.competitorRule")}>
           <h2 className="font-bold">{t("policy.competitorRule")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">{t("policy.competitorRuleNote")}</p>
           <dl className="divide-y divide-border">
@@ -168,7 +168,7 @@ function PolicyDetail() {
           {d.notes}
         </section>
       ) : null}
-      <section className="mt-4 rounded-3xl border border-border bg-card p-5">
+      <section className="mt-4 ds-card p-5">
         <h2 className="mb-3 font-bold">{t("policy.sources")}</h2>
         {(d.source_urls ?? []).length === 0 ? UNKNOWN : (
           <ul className="space-y-2 text-sm">

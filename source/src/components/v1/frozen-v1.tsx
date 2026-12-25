@@ -10,7 +10,7 @@ export function V1FrozenPage() {
     <AppShell title={t("v1.frozen.title")}>
       <section
         data-testid="v1-frozen"
-        className="space-y-3 rounded-3xl border border-border bg-card p-5 text-sm"
+        className="space-y-3 ds-card p-5 text-sm"
       >
         <p className="flex items-center gap-2 font-semibold">
           <Snowflake className="h-4 w-4" />

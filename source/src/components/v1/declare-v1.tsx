@@ -137,7 +137,7 @@ export function DeclareActions({
         </div>
       ) : (
         <form
-          className="space-y-2 rounded-2xl border border-border bg-card p-3"
+          className="space-y-2 ds-card p-3"
           onSubmit={(e) => {
             e.preventDefault();
             const cents = moneyToCents(amount);

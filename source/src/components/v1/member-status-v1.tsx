@@ -30,7 +30,7 @@ export function MemberStatusV1() {
   const current = q.data?.member;
   return (
     <section
-      className="mb-4 space-y-3 rounded-3xl border border-border bg-card p-5"
+      className="mb-4 space-y-3 ds-card p-5"
       data-testid="v1-member-status"
     >
       <h2 className="font-bold">{t("v1.profile.memberTitle")}</h2>

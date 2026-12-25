@@ -165,7 +165,7 @@ function ReceiptDetail() {
     <div className="space-y-5">
       <Link to="/tickets" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> {t("nav.tickets")}</Link>
 
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-2 ds-card p-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
           <h2 className="truncate text-lg font-semibold">{receipt.merchants?.name ?? t("tickets.unknownMerchant")}</h2>
           <span className="rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">{code("receiptStatus", receipt.status)}</span>
@@ -184,7 +184,7 @@ function ReceiptDetail() {
         </div>
       </section>
 
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-4">
+      <section className="space-y-2 ds-card p-4">
         <h3 className="font-semibold">{t("detail.steps")}</h3>
         <p className="text-xs text-muted-foreground">{t("detail.readerEngine")}</p>
         <ul className="space-y-1.5 text-sm">
@@ -305,7 +305,7 @@ function ItemCard({ l, item, weight, currency: cur, receiptId, ctx }: { l: L; it
   const control = item.line_kind === "product" ? pilotButton(ctx?.pilot, item.id, !!ctx?.pilotPending) : null;
   const codes = [item.upc && `UPC ${item.upc}`, item.ean && `EAN ${item.ean}`, item.sku && `SKU ${item.sku}`].filter(Boolean).join(" · ");
   return (
-    <li className="rounded-3xl border border-border bg-card p-4">
+    <li className="ds-card p-4">
       <div className="flex items-start gap-2">
       <button type="button" className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <div className="min-w-0">

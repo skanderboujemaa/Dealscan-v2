@@ -102,7 +102,7 @@ export function V1TicketList() {
       {data.map((r) => (
         <li
           key={r.id}
-          className="relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 rounded-3xl border border-border bg-card p-4"
+          className="relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 ds-card p-4"
         >
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
             <FileText className="h-5 w-5" />
@@ -223,7 +223,7 @@ export function V1ReceiptDetail({
   return (
     <div className="space-y-4" data-testid="v1-receipt-detail">
       {back}
-      <section className="space-y-2 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-2 ds-card p-5">
         <h1 className="text-xl font-bold">{r.merchant ?? t("tickets.unknownMerchant")}</h1>
         <p className="text-sm text-muted-foreground">
           {r.purchaseDate
@@ -273,7 +273,7 @@ export function V1ReceiptDetail({
       </section>
 
       {r.items.length ? (
-        <section className="space-y-2 rounded-3xl border border-border bg-card p-5">
+        <section className="space-y-2 ds-card p-5">
           <h2 className="font-semibold">{t("v1.detail.itemsTitle")}</h2>
           <ul className="divide-y divide-border" data-testid="v1-items">
             {r.items.map((i) => (
@@ -329,7 +329,7 @@ export function V1ReceiptDetail({
 
       {r.merchant ? (
         <section
-          className="space-y-2 rounded-3xl border border-border bg-card p-5"
+          className="space-y-2 ds-card p-5"
           data-testid="v1-policy"
         >
           <h2 className="font-semibold">{t("v1.detail.policyTitle")}</h2>

@@ -119,7 +119,7 @@ function ProfileForm() {
 
   if (!profile) {
     return (
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 ds-card p-5">
         <h2 className="font-bold">{t("profile.regionLanguage")}</h2>
         <LanguageField />
         <p className="text-sm text-muted-foreground" role={isError ? "alert" : "status"}>{isError ? t("profile.loadFailed") : t("profile.loading")}</p>
@@ -129,7 +129,7 @@ function ProfileForm() {
 
   return (
     <div className="space-y-5">
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 ds-card p-5">
         <h2 className="font-bold">{t("profile.account")}</h2>
         <p className="text-sm text-muted-foreground">{user?.email}</p>
         <Field label={t("profile.displayName")}>
@@ -137,7 +137,7 @@ function ProfileForm() {
         </Field>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 ds-card p-5">
         <h2 className="font-bold">{t("profile.regionLanguage")}</h2>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("profile.country")}><Input value={t("profile.countryCanada")} disabled /></Field>
@@ -158,7 +158,7 @@ function ProfileForm() {
         </Field>
       </section>
 
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-4 ds-card p-5">
         <h2 className="font-bold">{t("profile.preferences")}</h2>
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor="notif">{t("profile.notifications")}</Label>
@@ -180,7 +180,7 @@ function ProfileForm() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
+      <section className="space-y-3 ds-card p-5">
         <h2 className="font-bold">{t("profile.privacy")}</h2>
         <p className="text-sm text-muted-foreground">{t("profile.privacyText")}</p>
         <Link to="/confidentialite" className="block text-sm font-semibold text-primary underline">{t("profile.privacyPolicy")}</Link>

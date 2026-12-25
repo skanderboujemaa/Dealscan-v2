@@ -187,7 +187,7 @@ function Choice({ icon: Icon, title, text, onClick, disabled }: { icon: typeof C
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left transition-all hover:border-primary/40 hover:shadow-elegant disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none"
+      className="flex items-center gap-4 ds-card p-4 text-left transition-all hover:border-primary/40 hover:shadow-elegant disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
         <Icon className="h-5 w-5" />
