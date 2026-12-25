@@ -83,7 +83,7 @@ function PotentialSection({ data }: { data: HomeData["potential"] }) {
       <p className="text-3xl font-extrabold tracking-tight">{money(data.potentialCents)}</p>
       <p className="mt-1 text-xs text-muted-foreground">{t("home.potentialNote")}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <Stat label={t("home.toConfirm")} value={money(data.toConfirmCents)} tone="text-warning" />
+        <Stat label={t("home.toConfirm")} value={money(data.toConfirmCents)} tone="text-foreground" />
         <Stat label={t("home.eligible")} value={money(data.eligibleCents)} />
         <Stat label={t("home.claimInProgress")} value={money(data.claimInProgressCents)} />
         <Stat label={t("home.received")} value={money(data.receivedCents)} tone="text-success" />
@@ -105,8 +105,8 @@ function MonitoringSection({ data }: { data: HomeData["monitoring"] }) {
       {data.drops > 0 ? <p className="mt-0.5 text-sm font-medium text-success">{tn("home.drops", data.drops)}</p> : null}
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Stat label={t("home.identifying")} value={String(data.identifying)} />
-        <Stat label={t("home.suspended")} value={String(data.suspended)} tone={data.suspended ? "text-warning" : undefined} />
-        <Stat label={t("home.problems")} value={String(data.problems)} tone={data.problems ? "text-warning" : undefined} />
+        <Stat label={t("home.suspended")} value={String(data.suspended)} tone={data.suspended ? "text-foreground" : undefined} />
+        <Stat label={t("home.problems")} value={String(data.problems)} tone={data.problems ? "text-foreground" : undefined} />
       </div>
       <p className="mt-3 text-xs text-muted-foreground">{data.nextCheckAt ? t("home.nextCheck", { date: dateTime(data.nextCheckAt, { dateStyle: "medium", timeStyle: "short" }) }) : t("home.noNextCheck")}</p>
     </Section>

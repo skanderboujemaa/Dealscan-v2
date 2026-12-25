@@ -27,6 +27,7 @@ const simulateInput = z.object({
 /**
  * Outil de test : « Lancer la tâche maintenant » (tâche quotidienne SIMULÉE). Simulation locale seulement ;
  * le décalage de jour permet de rejouer un autre jour (expiration). Aucun appel externe.
+ * AVANT LE LANCEMENT : réserver à l'admin (requireAdmin) ; aujourd'hui ouvert à tout compte local.
  */
 export const runDailyTaskNowV1 = createServerFn({ method: "POST" })
   .middleware([requireV1Consent])

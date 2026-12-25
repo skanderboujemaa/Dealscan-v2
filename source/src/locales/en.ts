@@ -1154,4 +1154,5 @@ export const en: Record<MessageKey, string> = {
   "v1.wallet.expiredTitle": "Expired",
   "v1.wallet.tip": "Tip: a possible drop always needs to be confirmed in store, before the watch ends.",
   "v1.wallet.couponsCount": "{count} coupon(s) available",
+  "v1.admin.skip": "Skip",
 };

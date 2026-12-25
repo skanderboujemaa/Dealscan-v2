@@ -229,7 +229,7 @@ function AdminLinkV1() {
     <Link
       to="/admin/corrections"
       data-testid="v1-admin-link"
-      className="block rounded-3xl border border-warning/40 bg-card p-5 text-sm font-semibold text-primary underline"
+      className="ds-card block p-5 text-sm font-semibold text-primary underline"
     >
       {t("v1.admin.link")}
     </Link>

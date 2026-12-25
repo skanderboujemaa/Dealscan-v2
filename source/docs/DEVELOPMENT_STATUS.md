@@ -300,10 +300,41 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
   l'appareil photo, aucun formulaire. Le nouveau scan crée un nouveau ticket ; l'ancien reste, l'utilisateur
   peut le supprimer.
 
+## V1 — Phase 9 : refonte du design « Direction B » (fait, apparence seulement)
+
+- A : jetons de design à un seul endroit (`src/styles.css`, variables `--ds-*` reprises par les variables
+  existantes), boutons en pilule (zone tactile ≥ 44 px), mascotte Tiki (`src/components/dealscan/design-b.tsx`),
+  étoile à 12 pointes, pièces, confettis, barre du bas flottante avec le Scanner au centre.
+  Plus aucune police distante : le lien Google Fonts a été retiré ; Sora et Inter sont utilisées si elles sont
+  installées sur l'appareil, sinon la pile système.
+- B : accueil (héros violet, slogan, aperçu de l'offre de la marque), scanner (cadre de visée), tickets
+  (en-tête à encoches, pastilles : vert doux, bleu-gris neutre, turquoise doux, gris).
+- C : choix Price Protect (carte marque turquoise, bannière en arche, étoile « +bonus », bouton violet), écran
+  « Bravo ! » juste après le choix d'un coupon (code-barres FICTIF et mention conservés), coupon en billet à
+  encoches, Wallet en deux onglets avec une bulle d'astuce.
+- D : politiques, profil, confidentialité, notifications, connexion avec les mêmes jetons ; admin sobre en trois
+  colonnes (file, photo, champs) avec « Valider » et « Passer ». Tiki n'apparaît jamais dans l'admin ni sur un
+  écran d'erreur ou de lecture refusée.
+- Bannière de marque : le fichier local de `public/brands-local/` (ignoré par git) s'il existe, sinon un cadre
+  neutre « Bannière de la marque ».
+- Accessibilité : contraste AA (le turquoise vif, le vert et le rose ne servent jamais de texte sur fond clair),
+  focus visible, mouvement coupé avec `prefers-reduced-motion`.
+
+### Polices Sora et Inter en local (sans dépendance, non fait)
+
+1. Télécharger soi-même les fichiers WOFF2 (licence SIL Open Font License) : Sora 800, Inter 400/500/600.
+2. Les déposer dans `source/public/fonts/` (par ex. `Sora-ExtraBold.woff2`, `Inter-Regular.woff2`...).
+3. Ajouter dans `src/styles.css`, après les `@import`, un bloc `@font-face` par fichier, par exemple :
+   `@font-face { font-family: "Sora"; font-weight: 800; font-display: swap; src: url("/fonts/Sora-ExtraBold.woff2") format("woff2"); }`
+   Les jetons `--ds-font-display` et `--ds-font-text` les utilisent alors automatiquement.
+
 ## Avant le lancement (à faire)
 
 - Réserver le bouton « Lancer la tâche maintenant » (outils de test) à l'admin ; aujourd'hui tout compte local
-  peut l'utiliser en simulation.
+  peut l'utiliser en simulation (rappel dans le code de `DailyTaskTool` et de `runDailyTaskNowV1`).
+- Price Protect : la mention « Valable dans les 14 jours suivant l'achat » utilise la valeur par défaut de la
+  phase 7 ; lire la fenêtre de chaque offre (`window_days`) avant le lancement.
+- Polices Sora / Inter : à ajouter en local (voir la phase 9) ; aujourd'hui, pile système si absentes.
 - Brancher un vrai planificateur (voir `docs/SCHEDULER.md`) et un vrai OCR : accord écrit du propriétaire requis.
 - Règles de ticket (format SKU, position de la date) à confirmer sur de vrais tickets ; les 42 autres enseignes
   sont « inconnu = non contrôlé ».

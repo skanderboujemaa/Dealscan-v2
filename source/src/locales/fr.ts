@@ -1169,6 +1169,7 @@ export const fr = {
   "v1.wallet.expiredTitle": "Expirés",
   "v1.wallet.tip": "Astuce : une baisse possible se confirme toujours en magasin, avant la fin de la surveillance.",
   "v1.wallet.couponsCount": "{count} coupon(s) disponible(s)",
+  "v1.admin.skip": "Passer",
 } as const;
 
 export type MessageKey = keyof typeof fr;

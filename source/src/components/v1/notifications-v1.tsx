@@ -148,7 +148,7 @@ export function V1NotificationList() {
             </div>
           </>
         );
-        const cls = `grid grid-cols-[auto_minmax(0,1fr)] gap-4 rounded-3xl border bg-card p-4 ${n.read ? "border-border" : "border-primary/40"}`;
+        const cls = `grid grid-cols-[auto_minmax(0,1fr)] gap-4 ds-card p-4 ${n.read ? "" : "!border-primary"}`;
         return (
           <li key={n.id}>
             {protect && n.protectEventId ? (

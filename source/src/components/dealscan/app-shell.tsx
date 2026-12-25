@@ -48,10 +48,10 @@ export function AppShell({ children, title, wide = false }: { children: ReactNod
   if (!user) return <Navigate to="/auth" />;
 
   return (
-    <div className="ds-blobs min-h-screen">
+    <div className={wide ? "min-h-screen" : "ds-blobs min-h-screen"}>
     <div className={`mx-auto flex min-h-screen flex-col ${wide ? "max-w-6xl" : "max-w-lg"}`}>
       <header className="sticky top-0 z-20 flex items-center justify-between bg-background/85 px-4 py-3 backdrop-blur-md">
-        <Link to="/" aria-label="DealScan" className="rounded-2xl">
+        <Link to="/" aria-label="DealScan" className="flex min-h-11 items-center rounded-2xl">
           <Logo />
         </Link>
         <div className="flex items-center gap-2">

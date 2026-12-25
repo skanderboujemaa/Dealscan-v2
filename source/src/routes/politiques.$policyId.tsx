@@ -163,7 +163,7 @@ function PolicyDetail() {
         </section>
       ) : null}
       {d.notes ? (
-        <section className="mt-4 rounded-3xl border border-warning/40 bg-warning/10 p-5 text-sm">
+        <section className="mt-4 rounded-[28px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-5 text-sm text-ds-ink">
           <h2 className="mb-1 font-bold">{t("policy.notes")}</h2>
           {d.notes}
         </section>

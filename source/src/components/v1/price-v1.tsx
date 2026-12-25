@@ -170,9 +170,9 @@ export function SimulationTools({
   return (
     <details
       data-testid="v1-test-tools"
-      className="rounded-3xl border border-dashed border-border bg-card p-4"
+      className="rounded-[28px] border-2 border-dashed border-border bg-card p-4"
     >
-      <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold">
         <FlaskConical className="h-4 w-4" />
         {t("v1.tools.title")}
       </summary>
@@ -277,6 +277,11 @@ export function SimulationTools({
 }
 
 /** « Lancer la tâche maintenant » : tâche quotidienne SIMULÉE (expiration, prix, baisses, rappels), journalisée. */
+/**
+ * « Lancer la tâche maintenant » (simulation locale seulement).
+ * AVANT LE LANCEMENT : réserver ce bouton à l'admin (vérification côté serveur dans runDailyTaskNowV1),
+ * voir « Avant le lancement » dans docs/DEVELOPMENT_STATUS.md. Aujourd'hui, tout compte local peut l'utiliser.
+ */
 function DailyTaskTool({ receiptId }: { receiptId: string }) {
   const { t } = useLocale();
   const qc = useQueryClient();
@@ -328,7 +333,7 @@ function DailyTaskTool({ receiptId }: { receiptId: string }) {
         <Button
           type="button"
           size="sm"
-          variant="secondary"
+          variant="outline"
           data-testid="v1-daily-task-run"
           disabled={m.isPending}
           onClick={() => {

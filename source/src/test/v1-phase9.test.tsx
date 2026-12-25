@@ -206,3 +206,36 @@ describe("C. Price Protect, congratulations, coupon, Wallet (style only)", () =>
     }
   });
 });
+
+describe("D. other screens and admin (style only)", () => {
+  it("admin: sober (no mascot, confetti or background blobs), three columns, « Validate » violet, « Skip » white", () => {
+    const a = read("src/components/v1/admin-corrections-v1.tsx");
+    expect(a).toContain("lg:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1fr)]");
+    expect(a).toMatch(/<Button\s+type="button"\s+variant="outline"\s+data-testid="v1-admin-skip"/);
+    expect(read("src/routes/admin.corrections.tsx")).toContain(
+      '<AppShell title={t("v1.admin.title")} wide>',
+    );
+    expect(read("src/components/dealscan/app-shell.tsx")).toContain(
+      'wide ? "min-h-screen" : "ds-blobs min-h-screen"',
+    );
+    expect(`${fr["v1.admin.skip"]}/${en["v1.admin.skip"]}`).toBe("Passer/Skip");
+  });
+  it("« Run the task now » keeps a reminder that it must be admin-only before launch", () => {
+    expect(read("src/components/v1/price-v1.tsx")).toMatch(
+      /AVANT LE LANCEMENT : réserver ce bouton à l'admin/,
+    );
+    expect(read("src/lib/v1/prices-v1.functions.ts")).toMatch(
+      /AVANT LE LANCEMENT : réserver à l'admin/,
+    );
+  });
+  it("no yellow text on white (contrast): warning colour is only used as a background", () => {
+    for (const f of [
+      "src/components/v1/receipts-v1.tsx",
+      "src/components/v1/policies-v1.tsx",
+      "src/components/v1/protect-v1.tsx",
+      "src/components/v1/wallet-v1.tsx",
+      "src/components/dealscan/home-sections.tsx",
+    ])
+      expect(read(f), f).not.toMatch(/(?<![-:])text-warning(?![-\w])/);
+  });
+});

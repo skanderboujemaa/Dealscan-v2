@@ -30,7 +30,7 @@ function AdminCorrectionsPage() {
   if (!mode.ready) return null;
   if (mode.dataModel !== "v1") return <V1FrozenPage />;
   return (
-    <AppShell title={t("v1.admin.title")}>
+    <AppShell title={t("v1.admin.title")} wide>
       <AdminCorrectionsV1 receiptId={receipt ?? null} />
     </AppShell>
   );

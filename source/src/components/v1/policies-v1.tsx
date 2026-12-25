@@ -27,15 +27,8 @@ function windowText(t: T, p: V1Policy) {
 
 function StatusBadge({ status }: { status: V1Policy["status"] }) {
   const { t } = useLocale();
-  const tone =
-    status === "confirmed_scope"
-      ? "bg-success/15 text-success"
-      : "bg-warning/15 text-warning-foreground dark:text-warning";
-  return (
-    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>
-      {t(statusKey(status))}
-    </span>
-  );
+  const tone = status === "confirmed_scope" ? "ds-chip-success" : "ds-chip-yellow";
+  return <span className={`ds-chip ${tone}`}>{t(statusKey(status))}</span>;
 }
 
 export function V1PoliciesPage() {

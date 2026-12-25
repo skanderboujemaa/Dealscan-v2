@@ -86,7 +86,7 @@ export function AdminCheckCard({
   const inputId = `v1-check-${check.id}`;
   return (
     <li
-      className="space-y-2 rounded-2xl border border-warning/40 bg-warning/5 p-4"
+      className="space-y-2 rounded-2xl border-2 border-border bg-muted p-4"
       data-testid={`v1-check-${check.field}`}
     >
       <p className="font-semibold">
@@ -172,7 +172,7 @@ export function AdminChecksV1({
   return (
     <section className="space-y-3" data-testid="v1-checks">
       <h2 className="flex items-center gap-2 font-semibold">
-        <AlertTriangle className="h-4 w-4 text-warning" />
+        <AlertTriangle className="h-4 w-4 text-ds-yellow-dark" aria-hidden="true" />
         {t("v1.admin.toFix")}
       </h2>
       <ul className="space-y-3">
