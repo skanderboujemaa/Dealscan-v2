@@ -1136,4 +1136,7 @@ export const en: Record<MessageKey, string> = {
   "v1.proof.added": "Proof added",
   "v1.retake.button": "Retake the photo",
   "design.tiki": "Tiki, the DealScan mascot",
+  "design.heroWord": "money",
+  "design.bannerPlaceholder": "Brand banner",
+  "design.bonusShort": "+{amount}",
 };

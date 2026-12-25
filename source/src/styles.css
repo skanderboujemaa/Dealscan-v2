@@ -293,25 +293,60 @@
   background-color: var(--ds-yellow-soft);
   color: var(--ds-ink);
 }
-/* Ticket : en-tête à encoches rondes sur les côtés. */
+/* Ticket : encoches rondes sur les côtés (pseudo-éléments de la couleur du fond : l'ombre reste visible). */
 @utility ds-ticket {
+  position: relative;
   background-color: var(--ds-surface);
   border: 2px solid var(--ds-border);
   border-radius: 28px;
   box-shadow: var(--ds-shadow-step);
-  -webkit-mask: radial-gradient(circle 12px at 0 72px, #0000 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 12px at 100% 72px, #0000 98%, #000) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle 12px at 0 72px, #0000 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 12px at 100% 72px, #0000 98%, #000) right / 51% 100% no-repeat;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: var(--ds-notch, 64px);
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background-color: var(--ds-bg);
+    border: 2px solid var(--ds-border);
+  }
+  &::before {
+    left: -15px;
+    clip-path: inset(0 0 0 50%);
+  }
+  &::after {
+    right: -15px;
+    clip-path: inset(0 50% 0 0);
+  }
 }
-/* Coupon : billet à encoches rondes + ligne pointillée (le pointillé est un élément .ds-perforation). */
+/* Coupon : billet à encoches rondes + ligne pointillée (élément .ds-perforation à la hauteur des encoches). */
 @utility ds-coupon {
+  position: relative;
   background-color: var(--ds-surface);
+  border: 3px solid var(--ds-teal);
   border-radius: 28px;
-  -webkit-mask: radial-gradient(circle 14px at 0 var(--ds-notch, 60%), #0000 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 14px at 100% var(--ds-notch, 60%), #0000 98%, #000) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle 14px at 0 var(--ds-notch, 60%), #0000 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 14px at 100% var(--ds-notch, 60%), #0000 98%, #000) right / 51% 100% no-repeat;
+  box-shadow: var(--ds-shadow-brand);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: var(--ds-notch, 60%);
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    border-radius: 9999px;
+    background-color: var(--ds-notch-bg, var(--ds-bg));
+    border: 3px solid var(--ds-teal);
+  }
+  &::before {
+    left: -18px;
+    clip-path: inset(0 0 0 50%);
+  }
+  &::after {
+    right: -18px;
+    clip-path: inset(0 50% 0 0);
+  }
 }
 @utility ds-perforation {
   border-top: 3px dashed var(--ds-border);

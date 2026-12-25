@@ -126,7 +126,7 @@ export function ScanSheet({ open, onOpenChange, startWith }: { open: boolean; on
     <Drawer open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader>
-          <DrawerTitle>{step === "choose" ? t("scan.titleChoose") : t("scan.titlePreview")}</DrawerTitle>
+          <DrawerTitle className="font-display text-xl">{step === "choose" ? t("scan.titleChoose") : t("scan.titlePreview")}</DrawerTitle>
           <DrawerDescription>
             {step === "choose" ? t("scan.descChoose") : t("scan.descPreview")}
           </DrawerDescription>
@@ -142,7 +142,7 @@ export function ScanSheet({ open, onOpenChange, startWith }: { open: boolean; on
           </div>
         ) : (
           <div className="space-y-4 px-4 pb-8">
-            <div className="flex max-h-[45vh] items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted">
+            <div className="flex max-h-[45vh] items-center justify-center overflow-hidden rounded-[36px] border-[3px] border-dashed border-ds-violet bg-muted">
               {previewUrl ? (
                 <img src={previewUrl} alt={t("scan.previewAlt")} className="max-h-[45vh] w-auto object-contain" />
               ) : (
@@ -150,7 +150,7 @@ export function ScanSheet({ open, onOpenChange, startWith }: { open: boolean; on
               )}
             </div>
             {v1 && quality !== "ok" ? (
-              <div role="status" data-testid="v1-photo-quality" className="space-y-1 rounded-2xl border border-warning/50 bg-warning/10 p-3 text-sm">
+              <div role="status" data-testid="v1-photo-quality" className="space-y-1 rounded-[20px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-3 text-sm">
                 <p className="font-semibold">{t("v1.scan.retake")}</p>
                 <p className="text-muted-foreground">{t(`v1.scan.quality.${quality}` as MessageKey)}</p>
               </div>
@@ -189,7 +189,7 @@ function Choice({ icon: Icon, title, text, onClick, disabled }: { icon: typeof C
       disabled={disabled}
       className="flex items-center gap-4 ds-card p-4 text-left transition-all hover:border-primary/40 hover:shadow-elegant disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:shadow-none"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-[3px] border-ds-ink bg-ds-yellow text-ds-ink" aria-hidden="true">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0">

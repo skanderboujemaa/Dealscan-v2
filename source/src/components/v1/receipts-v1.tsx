@@ -29,20 +29,18 @@ import {
   receiptStatusTone,
 } from "./checks-v1";
 
+// Phase 9 : « Lecture terminée » en vert doux ; tout autre statut (ticket reçu, lecture impossible...) en
+// bleu-gris neutre (plus d'orange). Le choix du ton reste receiptStatusTone (inchangé).
 const STATUS_TONE = {
-  success: "rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success",
-  warning:
-    "rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning",
+  success: "ds-chip ds-chip-success",
+  warning: "ds-chip ds-chip-neutral",
 } as const;
 
 function SimulatedBadge() {
   const { t } = useLocale();
   return (
-    <span
-      data-testid="simulated-badge"
-      className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground"
-    >
-      <FlaskConical className="h-3.5 w-3.5" />
+    <span data-testid="simulated-badge" className="ds-chip bg-secondary text-secondary-foreground">
+      <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
       {t("v1.simulatedBadge")}
     </span>
   );
@@ -104,14 +102,17 @@ export function V1TicketList() {
           key={r.id}
           className="relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 ds-card p-4"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] border-ds-ink bg-ds-yellow-soft text-ds-ink"
+          >
             <FileText className="h-5 w-5" />
           </span>
           <div className="min-w-0 space-y-1">
             <Link
               to="/tickets/$receiptId"
               params={{ receiptId: r.id }}
-              className="block truncate font-semibold after:absolute after:inset-0"
+              className="block truncate font-display text-base after:absolute after:inset-0 after:rounded-[28px]"
             >
               {r.merchant ?? t("tickets.unknownMerchant")}
             </Link>
@@ -130,7 +131,7 @@ export function V1TicketList() {
               </p>
             ) : null}
             {r.failureCode ? (
-              <p className="text-xs text-warning-foreground dark:text-warning">
+              <p className="text-xs text-muted-foreground">
                 {t(receiptFailureKey(r.status, r.failureCode))}
               </p>
             ) : null}
@@ -223,8 +224,12 @@ export function V1ReceiptDetail({
   return (
     <div className="space-y-4" data-testid="v1-receipt-detail">
       {back}
-      <section className="space-y-2 ds-card p-5">
-        <h1 className="text-xl font-bold">{r.merchant ?? t("tickets.unknownMerchant")}</h1>
+      <section className="ds-ticket space-y-2 p-5" data-testid="v1-ticket-header">
+        <h1 className="text-2xl">
+          {canRetakePhoto(r.status, r.failureCode)
+            ? t(receiptStatusKey(r.status, r.failureCode))
+            : (r.merchant ?? t("tickets.unknownMerchant"))}
+        </h1>
         <p className="text-sm text-muted-foreground">
           {r.purchaseDate
             ? t("tickets.purchasedOn", { date: day(r.purchaseDate) })
@@ -258,9 +263,7 @@ export function V1ReceiptDetail({
           </p>
         ) : null}
         {r.failureCode ? (
-          <p className="text-sm text-warning-foreground dark:text-warning">
-            {t(receiptFailureKey(r.status, r.failureCode))}
-          </p>
+          <p className="text-sm text-foreground">{t(receiptFailureKey(r.status, r.failureCode))}</p>
         ) : null}
         {canRetakePhoto(r.status, r.failureCode) ? <RetakePhotoButton /> : null}
         {r.status === "pending_analysis" ? (
@@ -297,9 +300,7 @@ export function V1ReceiptDetail({
                 <p
                   data-testid="v1-item-watch"
                   className={
-                    i.watch?.status === "active"
-                      ? "text-xs text-success"
-                      : "text-xs text-muted-foreground"
+                    i.watch?.status === "active" ? "ds-chip ds-chip-watch" : "ds-chip ds-chip-muted"
                   }
                 >
                   {i.watch
@@ -328,10 +329,7 @@ export function V1ReceiptDetail({
       ) : null}
 
       {r.merchant ? (
-        <section
-          className="space-y-2 ds-card p-5"
-          data-testid="v1-policy"
-        >
+        <section className="space-y-2 ds-card p-5" data-testid="v1-policy">
           <h2 className="font-semibold">{t("v1.detail.policyTitle")}</h2>
           {r.policy && w.baseDays != null && w.baseDeadline ? (
             <>
@@ -432,12 +430,7 @@ function RetakePhotoButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        type="button"
-        data-testid="v1-retake-photo"
-        className="rounded-full"
-        onClick={() => setOpen(true)}
-      >
+      <Button type="button" data-testid="v1-retake-photo" size="lg" onClick={() => setOpen(true)}>
         <Camera className="h-4 w-4" />
         {t("v1.retake.button")}
       </Button>

@@ -1,7 +1,9 @@
 // Phase 9 — « Direction B » : éléments visuels réutilisables (mascotte Tiki, étoile de badge, pièces, confettis).
 // Purement décoratif : aucune logique métier, aucun montant calculé ici (les montants viennent des props).
 // Règle : Tiki n'apparaît JAMAIS dans l'admin ni sur un écran de lecture refusée ou d'erreur.
+import { Link } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
+import { ScanLine } from "lucide-react";
 import { useLocale } from "@/hooks/use-locale";
 
 const INK = "#1B1640";
@@ -168,9 +170,9 @@ export function DollarBadge({ size = 48, className = "" }: { size?: number; clas
 /** Pièces « $ » qui flottent (décor, aria-hidden). */
 export function FloatingCoins({ className = "" }: { className?: string }) {
   const coins = [
-    { left: "6%", top: "18%", s: 26, d: "0s" },
-    { left: "84%", top: "8%", s: 34, d: ".4s" },
-    { left: "72%", top: "64%", s: 22, d: ".8s" },
+    { left: "86%", top: "44%", s: 26, d: "0s" },
+    { left: "76%", top: "62%", s: 20, d: ".4s" },
+    { left: "88%", top: "78%", s: 30, d: ".8s" },
   ];
   return (
     <span aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
@@ -263,5 +265,56 @@ export function Chip({
       ) : null}
       {children}
     </span>
+  );
+}
+
+/** Héros violet avec le slogan ; le mot mis en avant (« dollars » / « money ») est en jaune, souligné. */
+export function SloganHero({ action, children }: { action?: ReactNode; children?: ReactNode }) {
+  const { t } = useLocale();
+  const accent = t("scanner.headlineAccent");
+  const word = t("design.heroWord");
+  const i = accent.indexOf(word);
+  return (
+    <section className="ds-hero relative mt-10 px-6 pb-7 pt-8" data-testid="ds-hero">
+      <FloatingCoins />
+      <Tiki size={92} coin className="absolute -top-12 right-3" />
+      <h2
+        data-testid="slogan"
+        className="relative max-w-[15rem] text-[30px] leading-[1.1] text-white"
+      >
+        {t("scanner.headline")}{" "}
+        {i >= 0 ? (
+          <>
+            {accent.slice(0, i)}
+            <span className="relative inline-block text-ds-yellow">
+              {word}
+              <Squiggle />
+            </span>
+            {accent.slice(i + word.length)}
+          </>
+        ) : (
+          accent
+        )}
+      </h2>
+      <p data-testid="slogan-note" className="relative mt-4 max-w-xs text-sm text-white">
+        {t("scanner.lead")}
+      </p>
+      {action ? <div className="relative mt-5">{action}</div> : null}
+      {children}
+    </section>
+  );
+}
+
+/** Lien « Scanner un ticket » au style du bouton jaune (pilule, ombre marche). */
+export function ScanLinkButton({ className = "" }: { className?: string }) {
+  const { t } = useLocale();
+  return (
+    <Link
+      to="/"
+      className={`inline-flex h-[58px] items-center gap-2 rounded-full bg-ds-yellow px-7 font-semibold text-ds-ink shadow-[0_5px_0_var(--ds-yellow-dark)] transition-transform hover:-translate-y-0.5 ${className}`}
+    >
+      <ScanLine className="h-5 w-5" aria-hidden="true" />
+      {t("home.scan")}
+    </Link>
   );
 }

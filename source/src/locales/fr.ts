@@ -1151,6 +1151,9 @@ export const fr = {
   "v1.proof.added": "Preuve ajoutée",
   "v1.retake.button": "Reprendre la photo",
   "design.tiki": "Tiki, la mascotte de DealScan",
+  "design.heroWord": "dollars",
+  "design.bannerPlaceholder": "Bannière de la marque",
+  "design.bonusShort": "+{amount}",
 } as const;
 
 export type MessageKey = keyof typeof fr;

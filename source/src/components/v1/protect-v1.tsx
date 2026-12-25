@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Gift, QrCode, Store, Tag, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { StarBadge } from "@/components/dealscan/design-b";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
@@ -41,6 +42,80 @@ export function useBrandDisplay(brand: { name: string; isDemo: boolean } | null)
   });
   const l = brand?.isDemo ? (local.data?.local ?? null) : null;
   return { name: l?.name ?? brand?.name ?? "", banner: l?.url ?? null };
+}
+
+/**
+ * Bannière de la marque : l'image locale (public/brands-local, git-ignoré) si elle existe, sinon un cadre neutre
+ * « Bannière de la marque ». arch : forme en arche (rayons 100/100/20/20).
+ */
+export function BrandBanner({
+  banner,
+  name,
+  arch = false,
+  className = "",
+}: {
+  banner: string | null;
+  name: string;
+  arch?: boolean;
+  className?: string;
+}) {
+  const { t } = useLocale();
+  return banner ? (
+    <div
+      className={`${arch ? "ds-arch" : "overflow-hidden rounded-2xl"} ${className}`}
+      data-testid="v1-brand-banner"
+    >
+      <img src={banner} alt={name} className="block h-auto max-h-64 w-full object-cover" />
+    </div>
+  ) : (
+    <div
+      data-testid="v1-brand-banner-placeholder"
+      className={`${arch ? "ds-arch" : "rounded-2xl"} flex min-h-24 items-center justify-center border-2 border-dashed border-ds-teal bg-ds-teal-soft px-3 py-6 text-center text-sm font-semibold text-ds-teal-text ${className}`}
+    >
+      {t("design.bannerPlaceholder")}
+    </div>
+  );
+}
+
+/** Aperçu de l'offre (accueil) : miniature de la bannière, étoile « +bonus », lien vers le choix. */
+export function BrandOfferTeaser() {
+  const { t, money } = useLocale();
+  const { user } = useAuth();
+  const list = useServerFn(listMyProtectV1);
+  const q = useQuery({
+    queryKey: ["v1-protect", user?.id],
+    enabled: !!user,
+    queryFn: () => list(),
+  });
+  const e = (q.data?.events ?? []).find((x) => !x.reward) ?? null;
+  const d = useBrandDisplay(e?.brand ?? null);
+  if (!e) return null;
+  const bonus = couponBonusCents(e);
+  return (
+    <Link
+      to="/protection/$eventId"
+      params={{ eventId: e.id }}
+      data-testid="v1-home-offer"
+      className="ds-brand-card relative flex items-center gap-3 p-3 pr-4"
+    >
+      <BrandBanner
+        banner={d.banner}
+        name={d.name}
+        className="w-24 shrink-0 !min-h-16 !py-2 text-[11px]"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base">
+          {t("v1.protect.couponOption", { amount: money(e.couponCents, "CAD"), brand: d.name })}
+        </span>
+        <span className="block text-xs text-muted-foreground">{t("v1.protect.pendingChoice")}</span>
+      </span>
+      {bonus > 0 ? (
+        <StarBadge size={64} testId="v1-home-offer-star">
+          {t("design.bonusShort", { amount: money(bonus, "CAD") })}
+        </StarBadge>
+      ) : null}
+    </Link>
+  );
 }
 
 /** Cadre de marque réutilisable : nom, logo (ou bannière locale à fond plein), couleur d'accent, valeur. */

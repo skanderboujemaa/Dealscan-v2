@@ -110,3 +110,46 @@ describe("A. bottom bar", () => {
     expect(shell).toContain("h-[70px]");
   });
 });
+
+describe("B. home, scanner, receipts (style only)", () => {
+  it("home hero: slogan word highlighted in yellow from the same texts, note right after, yellow scan button", () => {
+    const kit = read("src/components/dealscan/design-b.tsx");
+    expect(kit).toMatch(
+      /t\("scanner\.headline"\)[\s\S]*text-ds-yellow[\s\S]*<Squiggle \/>[\s\S]*data-testid="slogan-note"[^>]*>\s*\{t\("scanner\.lead"\)\}/,
+    );
+    expect(fr["scanner.headlineAccent"]).toContain(fr["design.heroWord"]);
+    expect(en["scanner.headlineAccent"]).toContain(en["design.heroWord"]);
+    expect(read("src/components/v1/wallet-v1.tsx")).toContain(
+      "<SloganHero action={<ScanLinkButton />} />",
+    );
+  });
+  it("possible drop card shows the tilted yellow « $ » badge instead of the old icon", () => {
+    expect(read("src/components/v1/wallet-v1.tsx")).toMatch(
+      /isPossible\(o\.status\) \? <DollarBadge/,
+    );
+    expect(read("src/components/dealscan/design-b.tsx")).toContain("rotate(-6deg)");
+  });
+  it("brand banner: local file if present, else a neutral « Brand banner » frame (never a committed logo)", () => {
+    const ui = read("src/components/v1/protect-v1.tsx");
+    expect(ui).toContain('data-testid="v1-brand-banner-placeholder"');
+    expect(ui).toContain('t("design.bannerPlaceholder")');
+    expect(fr["design.bannerPlaceholder"]).toBe("Bannière de la marque");
+    expect(en["design.bannerPlaceholder"]).toBe("Brand banner");
+  });
+  it("status chips: « Reading complete » soft green, every other status neutral blue-grey (no orange)", () => {
+    const ui = read("src/components/v1/receipts-v1.tsx");
+    expect(ui).toContain('success: "ds-chip ds-chip-success"');
+    expect(ui).toContain('warning: "ds-chip ds-chip-neutral"');
+    expect(ui).toMatch(
+      /i\.watch\?\.status === "active" \? "ds-chip ds-chip-watch" : "ds-chip ds-chip-muted"/,
+    );
+    expect(ui).not.toMatch(/bg-warning\/15/);
+  });
+  it("refused reading: neutral title, « Retake the photo », no mascot", () => {
+    const ui = read("src/components/v1/receipts-v1.tsx");
+    expect(ui).toMatch(
+      /canRetakePhoto\(r\.status, r\.failureCode\)\s*\? t\(receiptStatusKey\(r\.status, r\.failureCode\)\)/,
+    );
+    expect(ui).not.toMatch(/<Tiki|Confetti/);
+  });
+});

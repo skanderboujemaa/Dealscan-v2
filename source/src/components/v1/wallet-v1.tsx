@@ -1,9 +1,10 @@
 // Wallet et Accueil V1. Montants calculés par le serveur ; « reçu » = déclaré par le client ; rien de retirable.
-import { MyCouponsV1 } from "./protect-v1";
+import { BrandOfferTeaser, MyCouponsV1 } from "./protect-v1";
+import { DollarBadge, ScanLinkButton, SloganHero } from "@/components/dealscan/design-b";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ScanLine, Wallet as WalletIcon } from "lucide-react";
+import { Wallet as WalletIcon } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,31 +18,34 @@ function OpportunityLine({ o }: { o: V1OpportunityLine }) {
   const { t, money, day } = useLocale();
   const body = (
     <>
-      <p className="truncate font-semibold">{o.item ?? "—"}</p>
-      <p className="text-sm">
-        {isPossible(o.status)
-          ? t("v1.opportunity.title", { amount: money(o.potentialCents) })
-          : t(`v1.status.${o.status}` as MessageKey, { amount: money(o.declaredCents ?? 0) })}
-      </p>
-      {o.proofAdded ? <ProofAddedBadge /> : null}
-      {o.deadline && isPossible(o.status) ? (
-        <p className="text-xs text-muted-foreground">
-          {t("v1.wallet.deadline", { date: day(o.deadline) })}
+      {isPossible(o.status) ? <DollarBadge size={46} /> : null}
+      <span className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{o.item ?? "—"}</p>
+        <p className={isPossible(o.status) ? "font-display text-lg" : "text-sm"}>
+          {isPossible(o.status)
+            ? t("v1.opportunity.title", { amount: money(o.potentialCents) })
+            : t(`v1.status.${o.status}` as MessageKey, { amount: money(o.declaredCents ?? 0) })}
         </p>
-      ) : null}
+        {o.proofAdded ? <ProofAddedBadge /> : null}
+        {o.deadline && isPossible(o.status) ? (
+          <p className="text-xs text-muted-foreground">
+            {t("v1.wallet.deadline", { date: day(o.deadline) })}
+          </p>
+        ) : null}
+      </span>
     </>
   );
   return o.receiptId ? (
     <Link
       to="/tickets/$receiptId"
       params={{ receiptId: o.receiptId }}
-      className="block ds-card p-4"
+      className="ds-card flex items-center gap-3 p-4"
       aria-label={`${o.item ?? ""} — ${t("v1.wallet.openTicket")}`}
     >
       {body}
     </Link>
   ) : (
-    <div className="ds-card p-4">{body}</div>
+    <div className="ds-card flex items-center gap-3 p-4">{body}</div>
   );
 }
 
@@ -147,42 +151,47 @@ export function V1HomePage() {
       ) : isPending || !data ? (
         <Skeleton className="h-36 rounded-3xl" />
       ) : (
-        <div className="space-y-4" data-testid="v1-home">
-          <section className="ds-card p-5">
-            <h2 className="font-semibold">{t("home.receiptsTitle")}</h2>
-            <p className="mt-1 text-sm">{tn("home.receiptsCount", data.receipts)}</p>
-            <p className="text-sm">{tn("home.watched", data.watched)}</p>
-            <p className="text-xs text-muted-foreground">
-              {data.nextDeadline
-                ? t("v1.home.nextDeadline", { date: day(data.nextDeadline) })
-                : t("v1.home.noWatch")}
-            </p>
-            <div className="mt-3 flex gap-3 text-sm font-semibold">
-              <Link to="/" className="inline-flex items-center gap-1 text-primary">
-                <ScanLine className="h-4 w-4" />
-                {t("home.scan")}
-              </Link>
-              <Link to="/tickets" className="text-primary">
+        <div className="space-y-5" data-testid="v1-home">
+          <SloganHero action={<ScanLinkButton />} />
+          <BrandOfferTeaser />
+          <div className="grid grid-cols-2 gap-3">
+            <section className="ds-card p-4">
+              <h2 className="text-base">{t("home.receiptsTitle")}</h2>
+              <p className="mt-1 font-display text-[28px] leading-none">{data.receipts}</p>
+              <p className="mt-1 text-sm">{tn("home.receiptsCount", data.receipts)}</p>
+              <p className="text-sm">{tn("home.watched", data.watched)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {data.nextDeadline
+                  ? t("v1.home.nextDeadline", { date: day(data.nextDeadline) })
+                  : t("v1.home.noWatch")}
+              </p>
+              <Link
+                to="/tickets"
+                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
+              >
                 {t("home.seeAll")}
               </Link>
-            </div>
-          </section>
-          <section className="ds-card p-5">
-            <h2 className="font-semibold">{t("home.potentialTitle")}</h2>
-            <p className="mt-1 text-sm" data-testid="v1-home-potential">
-              {t("v1.home.potential", { amount: money(data.totals.potentialCents) })}
-            </p>
-            <p className="text-sm" data-testid="v1-home-received">
-              {t("v1.home.received", { amount: money(data.totals.receivedCents) })}
-            </p>
-            <p className="text-xs text-muted-foreground">{t("home.potentialNote")}</p>
-            <Link to="/wallet" className="mt-3 inline-block text-sm font-semibold text-primary">
-              {t("home.openWallet")}
-            </Link>
-          </section>
+            </section>
+            <section className="ds-card p-4">
+              <h2 className="text-base">{t("home.potentialTitle")}</h2>
+              <p className="mt-1 text-sm" data-testid="v1-home-potential">
+                {t("v1.home.potential", { amount: money(data.totals.potentialCents) })}
+              </p>
+              <p className="mt-1 text-sm" data-testid="v1-home-received">
+                {t("v1.home.received", { amount: money(data.totals.receivedCents) })}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("home.potentialNote")}</p>
+              <Link
+                to="/wallet"
+                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
+              >
+                {t("home.openWallet")}
+              </Link>
+            </section>
+          </div>
           {data.toConfirm.length ? (
             <section className="space-y-3">
-              <h2 className="font-semibold">{t("v1.home.toConfirmTitle")}</h2>
+              <h2 className="text-lg">{t("v1.home.toConfirmTitle")}</h2>
               <ul className="space-y-3">
                 {data.toConfirm.map((o) => (
                   <li key={o.id}>
