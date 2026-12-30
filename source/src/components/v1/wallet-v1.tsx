@@ -1,64 +1,140 @@
 // Wallet et Accueil V1. Montants calculés par le serveur ; « reçu » = déclaré par le client ; rien de retirable.
-import { useState } from "react";
 import { BrandOfferTeaser, MyCouponsV1 } from "./protect-v1";
-import { listMyProtectV1 } from "@/lib/v1/protect-v1.functions";
-import { DollarBadge, ScanLinkButton, SloganHero, Tiki } from "@/components/dealscan/design-b";
-import { Link } from "@tanstack/react-router";
+import { DMark, LogoGlyph, ProductThumb, StoreBadge } from "@/components/dealscan/brand-d";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Wallet as WalletIcon } from "lucide-react";
+import { ChevronRight, ChevronUp, Wallet as WalletIcon } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
+import { firstName } from "@/lib/display-name";
+import { listMyReceiptsV1 } from "@/lib/v1/receipts-v1.functions";
 import type { MessageKey } from "@/lib/i18n";
 import { isPossible, POSSIBLE_STATUSES } from "@/lib/v1/wallet-v1";
 import { getMyHomeV1, getMyWalletV1, type V1OpportunityLine } from "@/lib/v1/wallet-v1.functions";
 import { ProofAddedBadge } from "./price-v1";
 
+/** Dates courtes des maquettes : « 13 déc. » et « 15 déc. 2026 ». */
+const SHORT_DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+export const SHORT_DATE: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+};
+
 function OpportunityLine({ o }: { o: V1OpportunityLine }) {
   const { t, money, day } = useLocale();
+  const possible = isPossible(o.status);
   const body = (
     <>
-      {isPossible(o.status) ? <DollarBadge size={46} /> : null}
+      <ProductThumb name={o.item} size={48} />
       <span className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{o.item ?? "—"}</p>
-        <p className={isPossible(o.status) ? "font-display text-lg" : "text-sm"}>
-          {isPossible(o.status)
+        <span className="line-clamp-2 break-words text-[15px] font-bold leading-tight">
+          {o.item ?? "—"}
+        </span>
+        <span className={possible ? "block text-[15px] font-bold text-primary" : "block text-sm"}>
+          {possible
             ? t("v1.opportunity.title", { amount: money(o.potentialCents) })
             : t(`v1.status.${o.status}` as MessageKey, { amount: money(o.declaredCents ?? 0) })}
-        </p>
+        </span>
         {o.proofAdded ? <ProofAddedBadge /> : null}
-        {o.deadline && isPossible(o.status) ? (
-          <p className="text-xs text-muted-foreground">
-            {t("v1.wallet.deadline", { date: day(o.deadline) })}
-          </p>
+        {o.deadline && possible ? (
+          <span className="block text-[13px] text-muted-foreground">
+            {t("v1.wallet.deadline", { date: day(o.deadline, SHORT_DATE) })}
+          </span>
         ) : null}
       </span>
+      <ChevronRight
+        className="h-5 w-5 shrink-0 text-foreground"
+        strokeWidth={2.6}
+        aria-hidden="true"
+      />
     </>
   );
+  const cls = "ds-card flex items-center gap-3 p-3 pr-2";
   return o.receiptId ? (
     <Link
       to="/tickets/$receiptId"
       params={{ receiptId: o.receiptId }}
-      className="ds-card flex items-center gap-3 p-4"
+      className={cls}
       aria-label={`${o.item ?? ""} — ${t("v1.wallet.openTicket")}`}
     >
       {body}
     </Link>
   ) : (
-    <div className="ds-card flex items-center gap-3 p-4">{body}</div>
+    <div className={cls}>{body}</div>
   );
 }
 
 // Remboursement en magasin uniquement : deux états. Les anciennes « demandes faites » restent dans le premier ;
 // les opportunités refusées ou terminées ne sont pas listées (les données restent en base).
-const GROUPS: { key: MessageKey; statuses: readonly string[]; note?: MessageKey }[] = [
+// Phase 10 : les remboursements déclarés viennent en premier, sous le titre « Remboursements obtenus ».
+const GROUPS: {
+  key: MessageKey;
+  statuses: readonly string[];
+  note?: MessageKey;
+  heading?: MessageKey;
+}[] = [
+  {
+    key: "v1.wallet.groupReceived",
+    statuses: ["refund_received"],
+    heading: "v1.wallet.refundsTitle",
+    note: "v1.wallet.refundsNote",
+  },
   { key: "v1.wallet.groupToConfirm", statuses: POSSIBLE_STATUSES, note: "v1.wallet.potentialNote" },
-  { key: "v1.wallet.groupReceived", statuses: ["refund_received"] },
 ];
 
-/** Un seul chiffre principal (déclaré par vous) et la liste des opportunités, séparée par étape. */
+/** Ligne « Remboursement reçu » (maquette) : enseigne, date déclarée, pastille verte. Reçu = déclaré par vous. */
+function RefundLine({ o, merchant }: { o: V1OpportunityLine; merchant: string | null }) {
+  const { t, money, day } = useLocale();
+  const amount = money(o.declaredCents ?? 0);
+  const body = (
+    <>
+      <StoreBadge name={merchant} size={52} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[17px] font-bold leading-tight">
+          {merchant ?? t("tickets.unknownMerchant")}
+        </span>
+        <span className="mt-0.5 block truncate text-[13.5px] leading-snug text-muted-foreground">
+          {t("v1.wallet.refundLineNoDate")}
+          {o.declaredAt ? (
+            <span className="block">{day(o.declaredAt.slice(0, 10), SHORT_DATE)}</span>
+          ) : null}
+        </span>
+        {o.proofAdded ? <ProofAddedBadge /> : null}
+      </span>
+      <span
+        className="shrink-0 rounded-full bg-ds-success-soft px-2 py-1.5 text-[15px] font-bold leading-none text-ds-success-text"
+        data-testid="v1-refund-pill"
+        aria-label={t("v1.wallet.refundAria", { amount })}
+      >
+        +{amount}
+      </span>
+      <ChevronRight
+        className="h-5 w-5 shrink-0 text-foreground"
+        strokeWidth={2.6}
+        aria-hidden="true"
+      />
+    </>
+  );
+  const cls = "ds-card flex items-center gap-2.5 p-3 pr-2";
+  return o.receiptId ? (
+    <Link
+      to="/tickets/$receiptId"
+      params={{ receiptId: o.receiptId }}
+      className={cls}
+      aria-label={`${merchant ?? ""} — ${t("v1.wallet.openTicket")}`}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/** Carte violette (montant déclaré par vous + potentiel restant), puis les remboursements, puis les coupons. */
 export function V1WalletPage() {
   const { user } = useAuth();
   const { t, money } = useLocale();
@@ -68,215 +144,264 @@ export function V1WalletPage() {
     enabled: !!user,
     queryFn: () => get(),
   });
-  // Deux onglets : « Économies » et « Coupons » (#coupons ouvre le second, ex. depuis l'écran « Bravo ! »).
-  const [tab, setTab] = useState<"savings" | "coupons">(() =>
-    typeof window !== "undefined" && window.location.hash === "#coupons" ? "coupons" : "savings",
-  );
-  const listCoupons = useServerFn(listMyProtectV1);
-  const coupons = useQuery({
-    queryKey: ["v1-protect", user?.id],
-    enabled: !!user,
-    queryFn: () => listCoupons(),
-  });
-  const couponCount = (coupons.data?.events ?? []).filter(
-    (e) => e.reward?.status === "available",
-  ).length;
-  const tabCls = (on: boolean) =>
-    `flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`;
+  const merchants = useReceiptMerchants();
   return (
-    <AppShell title={t("nav.wallet")}>
-      <div
-        role="tablist"
-        aria-label={t("nav.wallet")}
-        className="mb-5 flex gap-1 rounded-full border-2 border-border bg-card p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="v1-tab-savings"
-          aria-selected={tab === "savings"}
-          aria-controls="v1-panel-savings"
-          data-testid="v1-wallet-tab-savings"
-          className={tabCls(tab === "savings")}
-          onClick={() => setTab("savings")}
-        >
-          {t("v1.wallet.sectionSavings")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="v1-tab-coupons"
-          aria-selected={tab === "coupons"}
-          aria-controls="v1-panel-coupons"
-          data-testid="v1-wallet-tab-coupons"
-          className={tabCls(tab === "coupons")}
-          onClick={() => setTab("coupons")}
-        >
-          {t("v1.wallet.sectionCoupons")}
-          {couponCount ? (
-            <span
-              className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-ds-ink bg-ds-yellow px-1.5 text-xs text-ds-ink"
-              aria-label={t("v1.wallet.couponsCount", { count: couponCount })}
-            >
-              {couponCount}
+    <AppShell title={t("nav.wallet")} accent={t("nav.wallet")}>
+      {isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t("wallet.unavailable")}
+        </p>
+      ) : isPending || !data ? (
+        <Skeleton className="h-48 rounded-3xl" />
+      ) : (
+        <div data-testid="v1-wallet">
+          <h2 className="sr-only" data-testid="v1-wallet-section-savings">
+            {t("v1.wallet.sectionSavings")}
+          </h2>
+          <div
+            className="ds-hero relative min-h-[228px] overflow-hidden px-6 pb-6 pt-5"
+            data-testid="v1-wallet-card"
+          >
+            {/* Le D de la maquette, à droite, traversé par le même faisceau animé (coupé par reduced-motion). */}
+            <span className="pointer-events-none absolute right-[-18px] top-1/2 -translate-y-1/2">
+              <DMark size={132} tone="card" />
             </span>
-          ) : null}
-        </button>
-      </div>
-      <div
-        role="tabpanel"
-        id="v1-panel-savings"
-        aria-labelledby="v1-tab-savings"
-        hidden={tab !== "savings"}
-      >
-        {isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t("wallet.unavailable")}
-          </p>
-        ) : isPending || !data ? (
-          <Skeleton className="h-48 rounded-3xl" />
-        ) : (
-          <div data-testid="v1-wallet">
-            <h2 className="sr-only" data-testid="v1-wallet-section-savings">
-              {t("v1.wallet.sectionSavings")}
-            </h2>
-            <div className="ds-hero relative p-6 pr-28">
-              <Tiki size={84} coin className="absolute -top-6 right-3" />
-              <p className="text-sm text-white">{t("v1.wallet.receivedTitle")}</p>
-              <p
-                className="mt-1 font-display text-[44px] leading-none text-white"
-                data-testid="v1-wallet-received"
-              >
-                {money(data.totals.receivedCents)}
-              </p>
-              <p className="mt-2 text-xs text-white">{t("v1.wallet.receivedNote")}</p>
-              <p className="mt-3 text-xs text-white">{t("v1.wallet.withdrawable")}</p>
+            <div className="relative flex items-center gap-1.5 text-[19px] font-bold text-white">
+              <LogoGlyph />
+              DealScan
             </div>
-            <div
-              className="mt-5 flex items-center gap-3 rounded-[20px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-3"
-              data-testid="v1-wallet-tip"
+            <p className="relative mt-5 text-[11px] text-white/85">
+              {t("v1.wallet.receivedTitle")}
+            </p>
+            <p
+              className="relative mt-1 text-[32px] font-bold leading-none tracking-tight text-white"
+              data-testid="v1-wallet-received"
             >
-              <Tiki size={52} className="shrink-0" />
-              <p className="text-sm text-ds-ink">{t("v1.wallet.tip")}</p>
+              {money(data.totals.receivedCents)}
+            </p>
+            <div className="relative mt-3 w-[46%] border-t border-white/45 pt-3">
+              <p className="text-[14px] text-white">{t("v1.wallet.remaining")}</p>
+              <p
+                className="text-[20px] font-bold leading-tight text-white"
+                data-testid="v1-wallet-remaining"
+              >
+                {money(data.totals.potentialCents)}
+              </p>
             </div>
-            {data.lines.length ? (
-              GROUPS.map((g) => {
-                const lines = data.lines.filter((o) => g.statuses.includes(o.status));
-                if (!lines.length) return null;
-                return (
-                  <section
-                    key={g.key}
-                    className="mt-6"
-                    data-testid={`v1-wallet-group-${g.statuses[0]!}`}
-                  >
-                    <h2 className="font-bold">{t(g.key)}</h2>
-                    {g.note ? (
-                      <p className="mb-2 text-xs text-muted-foreground">{t(g.note)}</p>
-                    ) : null}
-                    <ul className="mt-2 space-y-3">
-                      {lines.map((o) => (
-                        <li key={o.id}>
-                          <OpportunityLine o={o} />
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })
-            ) : (
-              <div className="mt-6">
-                <EmptyState
-                  icon={WalletIcon}
-                  mascot
-                  title={t("v1.wallet.emptyTitle")}
-                  text={t("v1.wallet.emptyText")}
-                />
-              </div>
-            )}
           </div>
-        )}
-      </div>
-      {/* Deux sections : « Économies » (ci-dessus) et « Coupons » (Price Protect simulé). */}
-      <div
-        role="tabpanel"
-        id="v1-panel-coupons"
-        aria-labelledby="v1-tab-coupons"
-        hidden={tab !== "coupons"}
-      >
+          {data.lines.length ? (
+            GROUPS.map((g) => {
+              const lines = data.lines.filter((o) => g.statuses.includes(o.status));
+              if (!lines.length) return null;
+              const received = g.statuses[0] === "refund_received";
+              return (
+                <section
+                  key={g.key}
+                  className="mt-7"
+                  data-testid={`v1-wallet-group-${g.statuses[0]!}`}
+                >
+                  <h2
+                    className={
+                      received
+                        ? "text-[23px] font-bold leading-tight"
+                        : "text-[17px] font-bold leading-tight"
+                    }
+                  >
+                    {t(g.heading ?? g.key)}
+                  </h2>
+                  {g.note ? (
+                    <p className="text-[11px] leading-snug text-muted-foreground">{t(g.note)}</p>
+                  ) : null}
+                  <ul className="mt-3 space-y-2.5">
+                    {lines.map((o) => (
+                      <li key={o.id}>
+                        {received ? (
+                          <RefundLine
+                            o={o}
+                            merchant={o.receiptId ? (merchants.get(o.receiptId) ?? null) : null}
+                          />
+                        ) : (
+                          <OpportunityLine o={o} />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })
+          ) : (
+            <div className="mt-6">
+              <EmptyState
+                icon={WalletIcon}
+                mascot
+                title={t("v1.wallet.emptyTitle")}
+                text={t("v1.wallet.emptyText")}
+              />
+            </div>
+          )}
+          {/* Mentions obligatoires, en petit, sous les listes (pas dans la carte de la maquette). */}
+          <p
+            className="mt-5 text-[11px] leading-snug text-muted-foreground"
+            data-testid="v1-wallet-notes"
+          >
+            {t("v1.wallet.receivedNote")} {t("v1.wallet.withdrawable")}{" "}
+            {t("v1.wallet.remainingNote")}
+          </p>
+        </div>
+      )}
+      {/* Coupons (Price Protect simulé) : sous le Wallet ; #coupons y mène (écran « Bravo ! »). */}
+      <section id="coupons" className="mt-8 scroll-mt-24" data-testid="v1-wallet-coupons">
+        <h2 className="mb-3 text-[23px] font-bold">{t("v1.wallet.couponsTitle")}</h2>
         <MyCouponsV1 />
-      </div>
+      </section>
     </AppShell>
+  );
+}
+
+/** Enseigne de chaque ticket, lue dans la liste « Mes tickets » déjà chargée (même requête, même cache). */
+export function useReceiptMerchants() {
+  const { user } = useAuth();
+  const list = useServerFn(listMyReceiptsV1);
+  const q = useQuery({
+    queryKey: ["v1-receipts", user?.id],
+    enabled: !!user,
+    queryFn: () => list(),
+  });
+  const map = new Map<string, string | null>();
+  for (const r of q.data ?? []) map.set(r.id, r.merchant ?? r.merchantRaw);
+  return map;
+}
+
+/** Ligne « À confirmer en magasin » de l'accueil (maquette) : photo, produit, enseigne, date, potentiel. */
+function ToConfirmCard({ o, merchant }: { o: V1OpportunityLine; merchant: string | null }) {
+  const { t, money, day } = useLocale();
+  const body = (
+    <>
+      <ProductThumb name={o.item} size={56} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words text-[16px] font-bold leading-tight">
+          {o.item ?? "—"}
+        </span>
+        <span className="mt-0.5 block truncate text-[15px] leading-snug text-foreground">
+          {merchant ?? t("tickets.unknownMerchant")}
+        </span>
+        {o.deadline ? (
+          <span className="block text-[13px] leading-snug text-muted-foreground">
+            {t("v1.home.before", { date: day(o.deadline, SHORT_DAY) })}
+          </span>
+        ) : null}
+      </span>
+      <span
+        className="shrink-0 rounded-full bg-ds-yellow-soft px-2.5 py-1.5 text-[16px] font-bold leading-none text-primary"
+        data-testid="v1-home-potential-pill"
+        aria-label={t("v1.home.potentialAria", { amount: money(o.potentialCents) })}
+      >
+        {t("v1.home.potentialPill", { amount: money(o.potentialCents) })}
+      </span>
+      <ChevronRight
+        className="h-5 w-5 shrink-0 text-foreground"
+        strokeWidth={2.6}
+        aria-hidden="true"
+      />
+    </>
+  );
+  const cls = "ds-card flex items-center gap-3 p-2.5 pr-2";
+  return o.receiptId ? (
+    <Link
+      to="/tickets/$receiptId"
+      params={{ receiptId: o.receiptId }}
+      className={cls}
+      data-testid="v1-home-to-confirm-card"
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={cls} data-testid="v1-home-to-confirm-card">
+      {body}
+    </div>
   );
 }
 
 export function V1HomePage() {
   const { user } = useAuth();
-  const { t, tn, money, day } = useLocale();
+  const { t, money } = useLocale();
+  const navigate = useNavigate();
   const get = useServerFn(getMyHomeV1);
   const { data, isPending, isError } = useQuery({
     queryKey: ["v1-home", user?.id],
     enabled: !!user,
     queryFn: () => get(),
   });
+  const merchants = useReceiptMerchants();
+  const name = firstName(user);
   return (
-    <AppShell title={t("nav.home")}>
+    <AppShell>
+      <h1
+        className="text-[30px] font-medium leading-tight tracking-tight"
+        data-testid="v1-home-hello"
+      >
+        {t("home.hello")}
+        {name ? (
+          <>
+            {" "}
+            <span className="font-bold text-primary">{name}</span>
+          </>
+        ) : null}
+      </h1>
+      {/* Le grand D est le bouton de scan : il ouvre l'onglet Scanner. */}
+      <button
+        type="button"
+        data-testid="v1-home-scan"
+        aria-label={t("home.scanAria")}
+        onClick={() => void navigate({ to: "/" })}
+        className="mx-auto mt-10 flex w-full flex-col items-center rounded-[28px] pb-3 pt-2 text-foreground transition hover:bg-accent/60"
+      >
+        <DMark size={150} />
+        <ChevronUp className="mt-1 h-6 w-6 text-primary" strokeWidth={2.4} aria-hidden="true" />
+        <span className="mt-0.5 text-[19px] font-semibold">{t("home.tapToScan")}</span>
+      </button>
       {isError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="mt-4 text-sm text-destructive" role="alert">
           {t("home.loadFailed")}
         </p>
       ) : isPending || !data ? (
-        <Skeleton className="h-36 rounded-3xl" />
+        <Skeleton className="mt-6 h-28 rounded-3xl" />
       ) : (
-        <div className="space-y-5" data-testid="v1-home">
-          <SloganHero action={<ScanLinkButton />} />
-          <BrandOfferTeaser />
-          <div className="grid grid-cols-2 gap-3">
-            <section className="ds-card p-4">
-              <h2 className="text-base">{t("home.receiptsTitle")}</h2>
-              <p className="mt-1 font-display text-[28px] leading-none">{data.receipts}</p>
-              <p className="mt-1 text-sm">{tn("home.receiptsCount", data.receipts)}</p>
-              <p className="text-sm">{tn("home.watched", data.watched)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {data.nextDeadline
-                  ? t("v1.home.nextDeadline", { date: day(data.nextDeadline) })
-                  : t("v1.home.noWatch")}
-              </p>
-              <Link
-                to="/tickets"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
-              >
-                {t("home.seeAll")}
-              </Link>
-            </section>
-            <section className="ds-card p-4">
-              <h2 className="text-base">{t("home.potentialTitle")}</h2>
-              <p className="mt-1 text-sm" data-testid="v1-home-potential">
-                {t("v1.home.potential", { amount: money(data.totals.potentialCents) })}
-              </p>
-              <p className="mt-1 text-sm" data-testid="v1-home-received">
-                {t("v1.home.received", { amount: money(data.totals.receivedCents) })}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{t("home.potentialNote")}</p>
-              <Link
-                to="/wallet"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary"
-              >
-                {t("home.openWallet")}
-              </Link>
-            </section>
-          </div>
+        <div className="mt-14 space-y-5" data-testid="v1-home">
           {data.toConfirm.length ? (
-            <section className="space-y-3">
-              <h2 className="text-lg">{t("v1.home.toConfirmTitle")}</h2>
-              <ul className="space-y-3">
+            <section
+              className="ds-soft -mx-2 space-y-2.5 px-2 pb-2 pt-3"
+              data-testid="v1-home-to-confirm"
+            >
+              <div className="flex items-center gap-2 px-1.5">
+                <h2 className="text-[19px] font-bold">{t("v1.home.toConfirmShort")}</h2>
+                <span
+                  className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-ds-yellow px-1.5 text-sm font-bold text-primary"
+                  aria-label={t("v1.home.toConfirmCount", { count: data.toConfirm.length })}
+                >
+                  {data.toConfirm.length}
+                </span>
+              </div>
+              <ul className="space-y-2">
                 {data.toConfirm.map((o) => (
                   <li key={o.id}>
-                    <OpportunityLine o={o} />
+                    <ToConfirmCard
+                      o={o}
+                      merchant={o.receiptId ? (merchants.get(o.receiptId) ?? null) : null}
+                    />
                   </li>
                 ))}
               </ul>
+              <p
+                className="px-1.5 text-[11px] leading-snug text-muted-foreground"
+                data-testid="v1-home-potential"
+              >
+                {t("v1.home.potential", { amount: money(data.totals.potentialCents) })} ·{" "}
+                {t("home.potentialNote")}
+              </p>
             </section>
           ) : null}
+          <BrandOfferTeaser />
         </div>
       )}
     </AppShell>

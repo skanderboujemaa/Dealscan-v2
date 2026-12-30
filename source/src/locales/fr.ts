@@ -794,13 +794,16 @@ export const fr = {
   "profile.privacyPolicy": "Politique de confidentialité",
 
   "v1.simulatedBadge": "Lecture simulée — ticket fictif",
-  "v1.simulatedNote": "Lecture simulée : le même ticket Best Buy fictif est affiché quel que soit le fichier envoyé. Aucun service externe n'a été appelé.",
+  "v1.simulatedNote":
+    "Lecture simulée : le même ticket Best Buy fictif est affiché quel que soit le fichier envoyé. Aucun service externe n'a été appelé.",
   "v1.received": "Ticket reçu et lu (lecture simulée).",
-  "v1.receivedPending": "Ticket reçu. La lecture automatique n'est pas encore activée : il reste en attente.",
+  "v1.receivedPending":
+    "Ticket reçu. La lecture automatique n'est pas encore activée : il reste en attente.",
   "v1.pendingOcr": "Lecture automatique pas encore activée : ce ticket reste en attente.",
   "v1.analyzeNow": "Lancer la lecture simulée",
   "v1.analyzed": "Lecture terminée.",
-  "v1.analyzeUnavailable": "Lecture indisponible : la simulation n'est permise que sur une base locale.",
+  "v1.analyzeUnavailable":
+    "Lecture indisponible : la simulation n'est permise que sur une base locale.",
   "v1.watched.one": "{n} article surveillé",
   "v1.watched.other": "{n} articles surveillés",
   "v1.lines.one": "{n} article",
@@ -822,8 +825,10 @@ export const fr = {
   "v1.detail.conditions": "Conditions à présenter en magasin",
   "v1.detail.exclusions": "Exclusions",
   "v1.detail.itemsTitle": "Articles du ticket",
-  "v1.detail.noPrice": "Aucun prix relevé pour l'instant. Une baisse possible sera toujours à confirmer en magasin.",
-  "v1.reason.member_status_unknown": "Statut de membre inconnu : le délai de {days} jours est à confirmer.",
+  "v1.detail.noPrice":
+    "Aucun prix relevé pour l'instant. Une baisse possible sera toujours à confirmer en magasin.",
+  "v1.reason.member_status_unknown":
+    "Statut de membre inconnu : le délai de {days} jours est à confirmer.",
   "v1.reason.policy_needs_review": "Politique à revoir : tout reste à confirmer.",
   "v1.reason.policy_unknown": "Politique inconnue pour cette enseigne.",
   "v1.reason.policy_window_unknown": "Délai de la politique inconnu.",
@@ -839,7 +844,8 @@ export const fr = {
   "v1.notWatched.date_unknown": "Non surveillé : date d'achat inconnue",
   "v1.notWatched.not_watched": "Non surveillé",
   "v1.delete": "Supprimer le ticket",
-  "v1.deleteConfirm": "Supprimer ce ticket, sa photo, ses preuves éventuelles et ses surveillances ? C'est définitif.",
+  "v1.deleteConfirm":
+    "Supprimer ce ticket, sa photo, ses preuves éventuelles et ses surveillances ? C'est définitif.",
   "v1.deleted": "Ticket supprimé.",
   "v1.deleteFailed": "Impossible de supprimer le ticket.",
   "reason.seller_unconfirmed": "Vendeur non confirmé : vérifier que c'est bien l'enseigne",
@@ -854,7 +860,8 @@ export const fr = {
   "v1.price.simulatedTag": "simulation",
   "v1.price.notInStore": "Prix vu en ligne, pas en magasin.",
   "v1.opportunity.title": "Baisse possible : {amount}",
-  "v1.opportunity.confirm": "À confirmer en magasin avant toute demande. Ce n'est pas un remboursement.",
+  "v1.opportunity.confirm":
+    "À confirmer en magasin avant toute demande. Ce n'est pas un remboursement.",
   "v1.opportunity.reasons": "Points à vérifier",
   "v1.opportunity.none": "Pas de baisse repérée pour l'instant.",
   "v1.simulate.title": "Relevé de prix simulé",
@@ -865,14 +872,17 @@ export const fr = {
   "v1.simulate.invalid": "Prix ou jour invalide.",
   "v1.simulate.done": "Relevé simulé enregistré.",
   "v1.simulate.doneOpportunity": "Relevé simulé : baisse possible, à confirmer en magasin.",
-  "v1.simulate.alreadyToday": "Déjà un relevé pour ce produit ce jour-là (un par jour). Changez le jour.",
+  "v1.simulate.alreadyToday":
+    "Déjà un relevé pour ce produit ce jour-là (un par jour). Changez le jour.",
   "v1.simulate.stopped": "Relevé arrêté (fournisseur fermé ou plafond atteint).",
   "v1.simulate.disabled": "Simulation indisponible sur cette base.",
   "v1.simulate.notWatched": "Cette ligne n'est pas surveillée.",
   "v1.simulate.failed": "Impossible de simuler le relevé.",
   "v1.notif.opportunity.title": "Baisse possible, à confirmer en magasin",
-  "v1.notif.opportunity.body": "Prix en ligne relevé plus bas pour « {item} ». Baisse possible : {amount}. Vérifiez en magasin avant toute demande.",
-  "v1.notif.opportunity.bodyShort": "Un prix en ligne plus bas a été relevé. Vérifiez en magasin avant toute demande.",
+  "v1.notif.opportunity.body":
+    "Prix en ligne relevé plus bas pour « {item} ». Baisse possible : {amount}. Vérifiez en magasin avant toute demande.",
+  "v1.notif.opportunity.bodyShort":
+    "Un prix en ligne plus bas a été relevé. Vérifiez en magasin avant toute demande.",
   "v1.notif.price_check_reminder.title": "Pensez à vérifier un prix",
   "v1.notif.price_check_reminder.body": "Un achat surveillé peut être vérifié en magasin.",
   "v1.notif.deadline_soon.title": "Délai bientôt dépassé",
@@ -895,7 +905,8 @@ export const fr = {
   "v1.declare.addProof": "Ajouter une preuve (facultatif)",
   "v1.declare.submit": "Déclarer le remboursement",
   "v1.declare.cancel": "Annuler",
-  "v1.declare.note": "Montant déclaré par vous. DealScan ne verse rien et ne vérifie pas le remboursement auprès du magasin.",
+  "v1.declare.note":
+    "Montant déclaré par vous. DealScan ne verse rien et ne vérifie pas le remboursement auprès du magasin.",
   "v1.declare.failed": "Impossible d'enregistrer la déclaration.",
   "v1.declare.uploadFailed": "Envoi de la preuve impossible.",
   "v1.declare.result.saved": "Déclaration enregistrée.",
@@ -908,7 +919,8 @@ export const fr = {
   "v1.declare.result.proof_required": "Ajoutez la photo du reçu du remboursement.",
   "v1.declare.result.proof_invalid": "Preuve illisible ou non reçue. Réessayez.",
   "v1.wallet.receivedTitle": "Remboursements déclarés par vous",
-  "v1.wallet.receivedNote": "Montants que vous avez déclarés. DealScan ne verse rien et ne vérifie pas le remboursement auprès du magasin.",
+  "v1.wallet.receivedNote":
+    "Montants que vous avez déclarés. DealScan ne verse rien et ne vérifie pas le remboursement auprès du magasin.",
   "v1.wallet.potential": "Baisses possibles, à confirmer en magasin : {amount}",
   "v1.wallet.potentialNote": "Une baisse possible n'est pas un remboursement reçu.",
   "v1.wallet.toConfirm": "À confirmer en magasin",
@@ -916,7 +928,8 @@ export const fr = {
   "v1.wallet.withdrawable": "Rien à retirer : DealScan ne verse pas d'argent.",
   "v1.wallet.linesTitle": "Vos opportunités",
   "v1.wallet.emptyTitle": "Aucune opportunité pour l'instant",
-  "v1.wallet.emptyText": "Quand un prix en ligne plus bas est relevé pour un achat surveillé, il apparaît ici, à confirmer en magasin.",
+  "v1.wallet.emptyText":
+    "Quand un prix en ligne plus bas est relevé pour un achat surveillé, il apparaît ici, à confirmer en magasin.",
   "v1.wallet.deadline": "Surveillé jusqu'au {date}",
   "v1.wallet.openTicket": "Voir le ticket",
   "v1.home.nextDeadline": "Prochaine fin de surveillance : {date}",
@@ -929,8 +942,10 @@ export const fr = {
   "v1.reason.prior_refunds_short": "Déjà ajusté ?",
   "v1.tools.title": "Outils de test (simulation)",
   "v1.tools.item": "Article",
-  "v1.notif.refund_reminder.title": "Êtes-vous allé en magasin ? Avez-vous obtenu votre remboursement ?",
-  "v1.notif.refund_reminder.body": "Baisse possible repérée pour « {item} », à confirmer en magasin.",
+  "v1.notif.refund_reminder.title":
+    "Êtes-vous allé en magasin ? Avez-vous obtenu votre remboursement ?",
+  "v1.notif.refund_reminder.body":
+    "Baisse possible repérée pour « {item} », à confirmer en magasin.",
   "v1.notif.refund_reminder.bodyShort": "Baisse possible repérée, à confirmer en magasin.",
   "v1.notif.answerYes": "Oui, remboursé",
   "v1.notif.answerRefused": "Le magasin a refusé",
@@ -940,27 +955,34 @@ export const fr = {
   "v1.wallet.groupToConfirm": "Baisse possible, à confirmer en magasin",
   "v1.wallet.groupReceived": "Remboursement déclaré par vous",
   "v1.profile.memberTitle": "Statut de membre du magasin",
-  "v1.profile.memberHelp": "Sert à choisir le délai de la politique du magasin (par exemple 30 ou 60 jours chez Best Buy). Inconnu : délai à confirmer.",
+  "v1.profile.memberHelp":
+    "Sert à choisir le délai de la politique du magasin (par exemple 30 ou 60 jours chez Best Buy). Inconnu : délai à confirmer.",
   "v1.profile.member.yes": "Oui, je suis membre",
   "v1.profile.member.no": "Non",
   "v1.profile.member.unknown": "Je ne sais pas",
   "v1.profile.memberSaved": "Statut enregistré. Délais mis à jour.",
   "v1.profile.memberFailed": "Impossible d'enregistrer le statut.",
-  "auth.googleConsentNote": "(nécessaire avant de continuer avec Google : le compte peut être créé dès la connexion)",
-  "auth.googleConsentRequired": "Acceptez la politique de confidentialité avant de continuer avec Google.",
+  "auth.googleConsentNote":
+    "(nécessaire avant de continuer avec Google : le compte peut être créé dès la connexion)",
+  "auth.googleConsentRequired":
+    "Acceptez la politique de confidentialité avant de continuer avec Google.",
   "v1.consent.title": "Votre accord avant de continuer",
-  "v1.consent.text": "Pour utiliser DealScan, acceptez la politique de confidentialité. Tant que vous ne l'avez pas acceptée, rien n'est enregistré dans votre compte (ni ticket, ni relevé de prix).",
+  "v1.consent.text":
+    "Pour utiliser DealScan, acceptez la politique de confidentialité. Tant que vous ne l'avez pas acceptée, rien n'est enregistré dans votre compte (ni ticket, ni relevé de prix).",
   "v1.consent.accept": "J'accepte et je continue",
   "v1.consent.accepted": "Merci, votre accord est enregistré.",
   "v1.consent.failed": "Impossible d'enregistrer votre accord.",
   "v1.consent.refuse": "Je refuse : supprimer mon compte",
-  "v1.consent.refuseConfirm": "Sans accord, DealScan ne peut pas vous servir. Votre compte et tout ce qu'il contient seront supprimés.",
+  "v1.consent.refuseConfirm":
+    "Sans accord, DealScan ne peut pas vous servir. Votre compte et tout ce qu'il contient seront supprimés.",
   "v1.consent.refuseYes": "Supprimer mon compte",
   "v1.consent.deleted": "Votre compte a été supprimé.",
   "v1.frozen.title": "Page indisponible",
-  "v1.frozen.text": "Cette page de l'ancienne version est gelée : elle n'est pas disponible dans cette version.",
+  "v1.frozen.text":
+    "Cette page de l'ancienne version est gelée : elle n'est pas disponible dans cette version.",
   "v1.frozen.wallet": "Aller au Wallet",
-  "v1.policies.intro": "Politiques d'ajustement de prix des enseignes au Canada (bibliothèque DealScan CA V4), en lecture seule. Une baisse de prix ne garantit rien : c'est à confirmer en magasin.",
+  "v1.policies.intro":
+    "Politiques d'ajustement de prix des enseignes au Canada (bibliothèque DealScan CA V4), en lecture seule. Une baisse de prix ne garantit rien : c'est à confirmer en magasin.",
   "v1.policies.search": "Rechercher une enseigne",
   "v1.policies.count": "Résultats : {n} · bibliothèque CA V{version}",
   "v1.policies.none": "Aucune enseigne trouvée",
@@ -1001,17 +1023,20 @@ export const fr = {
   "v1.policies.notes": "Notes",
   "v1.policies.inFrench": "(en français)",
   "v1.policies.sources": "Sources officielles",
-  "v1.policies.readOnly": "Résumé de la politique publiée par l'enseigne, en lecture seule. La politique de l'enseigne fait foi ; DealScan ne décide pas de votre droit à un ajustement.",
+  "v1.policies.readOnly":
+    "Résumé de la politique publiée par l'enseigne, en lecture seule. La politique de l'enseigne fait foi ; DealScan ne décide pas de votre droit à un ajustement.",
   "v1.notif.price_protect.title": "{brand} a baissé de {amount}\u00a0: choisis ton avantage",
   "v1.notif.price_protect.body": "Baisse financée par la marque (simulation). Ouvre pour choisir.",
   "v1.protect.metaTitle": "Choisis ton avantage",
   "v1.protect.back": "Wallet",
   "v1.protect.title": "{brand} a baissé de {amount}\u00a0: choisis ton avantage",
-  "v1.protect.intro": "La marque {brand} finance une baisse de prix sur {item} (simulation). DealScan ne détient pas d'argent : il te remet un code.",
+  "v1.protect.intro":
+    "La marque {brand} finance une baisse de prix sur {item} (simulation). DealScan ne détient pas d'argent : il te remet un code.",
   "v1.protect.final": "Ce choix est définitif.",
   "v1.protect.giftOption": "{amount} en carte cadeau de l'enseigne",
   "v1.protect.giftNet": "Baisse de {drop}, tu reçois {net} nets.",
-  "v1.protect.giftConditions": "Carte cadeau de l'enseigne, utilisable selon ses conditions. Expiration : inconnue.",
+  "v1.protect.giftConditions":
+    "Carte cadeau de l'enseigne, utilisable selon ses conditions. Expiration : inconnue.",
   "v1.protect.couponOption": "{amount} sur les produits {brand}",
   "v1.protect.couponNet": "{gift} + {bonus} de bonus de la marque.",
   "v1.protect.productsLine": "Produits visés : {products}",
@@ -1025,7 +1050,8 @@ export const fr = {
   "v1.protect.close": "Fermer",
   "v1.protect.expiresOn": "Expire le {date}",
   "v1.protect.expiryUnknown": "Expiration : inconnue",
-  "v1.protect.offlineNote": "Cet écran fonctionne sans connexion. Le vrai format de coupon sera décidé avec l'enseigne.",
+  "v1.protect.offlineNote":
+    "Cet écran fonctionne sans connexion. Le vrai format de coupon sera décidé avec l'enseigne.",
   "v1.protect.chosenCoupon": "Tu as choisi le coupon de la marque.",
   "v1.protect.chosenGift": "Tu as choisi la carte cadeau de l'enseigne.",
   "v1.protect.alreadyChosen": "Ton choix était déjà fait : il est définitif.",
@@ -1042,7 +1068,8 @@ export const fr = {
   "v1.protect.pendingChoice": "Choix à faire : carte cadeau ou coupon",
   "v1.protect.empty": "Aucun coupon pour l'instant.",
   "v1.protect.simulate": "Simuler une baisse Price Protect",
-  "v1.protect.simulateNote": "Baisse de 10 $ financée par la marque fictive, pour la ligne choisie (base locale seulement).",
+  "v1.protect.simulateNote":
+    "Baisse de 10 $ financée par la marque fictive, pour la ligne choisie (base locale seulement).",
   "v1.protect.result.created": "Baisse Price Protect créée : voir les notifications.",
   "v1.protect.result.already": "Cette ligne a déjà une baisse Price Protect.",
   "v1.protect.result.not_covered": "Aucune offre de marque pour cette ligne.",
@@ -1052,12 +1079,15 @@ export const fr = {
   "v1.wallet.sectionCoupons": "Coupons",
   "v1.receiptStatus.to_confirm": "Enseigne à confirmer",
   "v1.receiptStatus.to_check": "À vérifier",
-  "v1.failure.merchant_ambiguous": "Plusieurs enseignes possibles : à confirmer, aucune surveillance.",
+  "v1.failure.merchant_ambiguous":
+    "Plusieurs enseignes possibles : à confirmer, aucune surveillance.",
   "v1.failure.checks_pending": "Lecture à vérifier : corrige seulement le champ signalé.",
-  "v1.failure.ocr_invalid_response": "Lecture refusée : la réponse OCR n'était pas valide. Rien n'a été deviné.",
+  "v1.failure.ocr_invalid_response":
+    "Lecture refusée : la réponse OCR n'était pas valide. Rien n'a été deviné.",
   "v1.notWatched.sku_to_check": "Non surveillé : SKU à vérifier",
   "v1.check.sectionTitle": "À vérifier",
-  "v1.check.sectionIntro": "Certains champs lus ne semblent pas plausibles. Compare avec ton ticket et corrige seulement le champ signalé.",
+  "v1.check.sectionIntro":
+    "Certains champs lus ne semblent pas plausibles. Compare avec ton ticket et corrige seulement le champ signalé.",
   "v1.check.title.merchant": "Enseigne à confirmer",
   "v1.check.title.purchase_date": "Date d'achat à vérifier",
   "v1.check.title.total": "Total à vérifier",
@@ -1069,7 +1099,8 @@ export const fr = {
   "v1.check.code.date_too_old": "La date lue a plus d'un an.",
   "v1.check.code.total_unreadable": "Total illisible.",
   "v1.check.code.total_mismatch": "Le total ne correspond pas aux articles et aux taxes.",
-  "v1.check.code.sku_unreadable": "Le SKU contient autre chose que des chiffres (par exemple la lettre O au lieu du chiffre 0).",
+  "v1.check.code.sku_unreadable":
+    "Le SKU contient autre chose que des chiffres (par exemple la lettre O au lieu du chiffre 0).",
   "v1.check.code.sku_format": "Le SKU n'a pas le format attendu pour cette enseigne.",
   "v1.check.read": "Lu sur le ticket : {value}",
   "v1.check.readNone": "rien de lisible",
@@ -1078,7 +1109,8 @@ export const fr = {
   "v1.check.label.total": "Total imprimé",
   "v1.check.label.sku": "SKU imprimé (chiffres seulement)",
   "v1.check.hint.merchant": "Choisis seulement si le nom imprimé correspond.",
-  "v1.check.hint.purchase_date": "La date d'achat fixe le délai de surveillance et la fenêtre de 14 jours du Price Protect.",
+  "v1.check.hint.purchase_date":
+    "La date d'achat fixe le délai de surveillance et la fenêtre de 14 jours du Price Protect.",
   "v1.check.hint.total": "Montant en dollars, par exemple 863,41.",
   "v1.check.hint.sku": "Le SKU sert à reconnaître le produit : recopie-le exactement.",
   "v1.check.chooseMerchant": "Choisir…",
@@ -1095,17 +1127,23 @@ export const fr = {
   "v1.check.result.sku_format": "Ce SKU n'a pas le format attendu pour cette enseigne.",
   "v1.scan.fixture": "Lecture simulée (outil de test)",
   "v1.scan.fixtureDefault": "Ticket Best Buy fictif (par défaut)",
-  "v1.scan.fixtureNote": "Rejoue une réponse OCR enregistrée (fichier fictif). Aucun appel externe.",
-  "v1.simulatedReplayNote": "Lecture simulée : réponse OCR enregistrée rejouée (fichier fictif), quel que soit le fichier envoyé. Aucun service externe n'a été appelé.",
+  "v1.scan.fixtureNote":
+    "Rejoue une réponse OCR enregistrée (fichier fictif). Aucun appel externe.",
+  "v1.simulatedReplayNote":
+    "Lecture simulée : réponse OCR enregistrée rejouée (fichier fictif), quel que soit le fichier envoyé. Aucun service externe n'a été appelé.",
   "v1.receiptStatus.received": "Ticket reçu",
-  "v1.failure.in_review": "Ticket reçu. Un contrôle de la lecture est en cours : les articles concernés ne sont pas encore surveillés.",
+  "v1.failure.in_review":
+    "Ticket reçu. Un contrôle de la lecture est en cours : les articles concernés ne sont pas encore surveillés.",
   "v1.notWatched.in_review": "Non surveillé pour l'instant : lecture en cours de contrôle",
   "v1.notif.admin_review.title": "Un ticket est à corriger",
-  "v1.notif.admin_review.body": "La lecture automatique d'un ticket est incertaine. Ouvre la file « À corriger ».",
+  "v1.notif.admin_review.body":
+    "La lecture automatique d'un ticket est incertaine. Ouvre la file « À corriger ».",
   "v1.notif.receipt_ready.title": "Ticket prêt",
-  "v1.notif.receipt_ready.body": "Ton ticket a été lu : articles surveillés : {count}. Une baisse possible sera toujours à confirmer en magasin.",
+  "v1.notif.receipt_ready.body":
+    "Ton ticket a été lu : articles surveillés : {count}. Une baisse possible sera toujours à confirmer en magasin.",
   "v1.admin.title": "À corriger",
-  "v1.admin.intro": "Tickets dont la lecture automatique est incertaine. Corrige seulement le champ signalé, en comparant avec la photo. Chaque ouverture et chaque modification sont journalisées.",
+  "v1.admin.intro":
+    "Tickets dont la lecture automatique est incertaine. Corrige seulement le champ signalé, en comparant avec la photo. Chaque ouverture et chaque modification sont journalisées.",
   "v1.admin.emptyTitle": "Rien à corriger",
   "v1.admin.emptyText": "Aucun ticket en attente.",
   "v1.admin.forbiddenTitle": "Accès réservé",
@@ -1134,14 +1172,20 @@ export const fr = {
   "v1.admin.link": "File « À corriger » (admin)",
   "v1.check.result.forbidden": "Action réservée aux administrateurs.",
   "privacy.manualReviewTitle": "Contrôle manuel (texte provisoire)",
-  "privacy.manualReviewText": "Un contrôle manuel d'un ticket peut avoir lieu si la lecture automatique est incertaine. (Texte provisoire, à faire valider par un avocat.)",
+  "privacy.manualReviewText":
+    "Un contrôle manuel d'un ticket peut avoir lieu si la lecture automatique est incertaine. (Texte provisoire, à faire valider par un avocat.)",
   "v1.scan.retake": "Reprenez la photo",
-  "v1.scan.quality.too_small": "L'image est trop petite pour bien lire le ticket. Approchez-vous ou utilisez la caméra. Vous pouvez quand même l'envoyer.",
-  "v1.scan.quality.too_dark": "L'image est trop sombre. Ajoutez de la lumière et évitez les ombres. Vous pouvez quand même l'envoyer.",
-  "v1.task.note": "Tâche quotidienne simulée : expiration, relevé de prix fictif (un par produit et par jour), baisses possibles, notifications et rappels. Aucun appel externe. Le jour décalé permet de simuler une date future.",
+  "v1.scan.quality.too_small":
+    "L'image est trop petite pour bien lire le ticket. Approchez-vous ou utilisez la caméra. Vous pouvez quand même l'envoyer.",
+  "v1.scan.quality.too_dark":
+    "L'image est trop sombre. Ajoutez de la lumière et évitez les ombres. Vous pouvez quand même l'envoyer.",
+  "v1.task.note":
+    "Tâche quotidienne simulée : expiration, relevé de prix fictif (un par produit et par jour), baisses possibles, notifications et rappels. Aucun appel externe. Le jour décalé permet de simuler une date future.",
   "v1.task.run": "Lancer la tâche maintenant",
-  "v1.task.done": "Tâche terminée : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
-  "v1.task.doneWithErrors": "Tâche terminée avec des erreurs (voir le journal) : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
+  "v1.task.done":
+    "Tâche terminée : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
+  "v1.task.doneWithErrors":
+    "Tâche terminée avec des erreurs (voir le journal) : {read} prix relevés, {drops} baisses possibles, {reminders} rappels, {expired} expirations.",
   "v1.task.alreadyRunning": "Une exécution est déjà en cours.",
   "v1.task.simulationOnly": "Disponible seulement en simulation locale.",
   "v1.item.watchedShort": "Surveillé",
@@ -1157,7 +1201,8 @@ export const fr = {
   "v1.protect.bonusOffered": "+{amount} OFFERTS",
   "v1.protect.instantCoupon": "Coupon immédiat",
   "v1.protect.chooseCoupon": "Choisir mes {amount} {brand}",
-  "v1.protect.mention": "Baisse possible, à confirmer en magasin. Valable dans les {days} jours suivant l'achat.",
+  "v1.protect.mention":
+    "Baisse possible, à confirmer en magasin. Valable dans les {days} jours suivant l'achat.",
   "v1.protect.bravo": "Bravo !",
   "v1.protect.bravoWord": "Bravo",
   "v1.protect.bravoMark": " !",
@@ -1167,9 +1212,48 @@ export const fr = {
   "v1.protect.use": "Utiliser",
   "v1.wallet.usedTitle": "Déjà utilisés",
   "v1.wallet.expiredTitle": "Expirés",
-  "v1.wallet.tip": "Astuce : une baisse possible se confirme toujours en magasin, avant la fin de la surveillance.",
+  "v1.wallet.tip":
+    "Astuce : une baisse possible se confirme toujours en magasin, avant la fin de la surveillance.",
   "v1.wallet.couponsCount": "{count} coupon(s) disponible(s)",
   "v1.admin.skip": "Passer",
+  "home.hello": "Bonjour",
+  "home.tapToScan": "Appuyez pour scanner un ticket",
+  "home.scanAria": "Scanner un ticket (ouvre l'onglet Scanner)",
+  "v1.home.toConfirmShort": "À confirmer en magasin",
+  "v1.home.toConfirmCount": "{count} à confirmer",
+  "v1.home.before": "Avant le {date}",
+  "v1.home.potentialPill": "+{amount}",
+  "v1.home.potentialAria": "Potentiel de {amount}, à confirmer en magasin",
+  "scanner.title": "Scanner un ticket",
+  "scanner.titleAccent": "un ticket",
+  "scanner.intro": "Scannez un ticket pour vérifier les ajustements de prix.",
+  "scanner.takePhoto": "Prendre une photo",
+  "scanner.importFile": "Importer un fichier",
+  "scanner.importEmail": "Importer par courriel",
+  "scanner.soon": "À venir",
+  "design.accent.tickets": "tickets",
+  "v1.tickets.filters": "Filtrer les tickets",
+  "v1.tickets.filterAll": "Tous",
+  "v1.tickets.filterWatched": "En surveillance",
+  "v1.tickets.filterToConfirm": "À confirmer",
+  "v1.tickets.chipWatched": "En surveillance",
+  "v1.tickets.chipToConfirm": "À confirmer en magasin",
+  "v1.tickets.potentialLabel": "Potentiel d'ajustement",
+  "v1.tickets.filterEmpty": "Aucun ticket dans ce filtre.",
+  "v1.wallet.remaining": "Potentiel restant",
+  "v1.wallet.remainingNote":
+    "À confirmer en magasin : un potentiel n'est pas un remboursement reçu.",
+  "v1.wallet.refundsTitle": "Remboursements obtenus",
+  "v1.wallet.refundsNote":
+    "Déclarés par vous. DealScan ne vérifie pas le remboursement et ne verse rien.",
+  "v1.wallet.refundLine": "Remboursement reçu le {date}",
+  "v1.wallet.refundLineNoDate": "Remboursement reçu",
+  "v1.wallet.refundAria": "{amount}, déclaré par vous",
+  "v1.wallet.couponsTitle": "Mes coupons",
+  "v1.policies.subtitle": "Ajustements de prix par enseigne",
+  "v1.policies.country": "Pays",
+  "v1.policies.canada": "Canada",
+  "v1.policies.consult": "Consulter la politique",
 } as const;
 
 export type MessageKey = keyof typeof fr;

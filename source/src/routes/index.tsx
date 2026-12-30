@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ScanLine, ShieldCheck, TrendingDown, Wallet } from "lucide-react";
+import { Camera, ChevronRight, Mail, Upload } from "lucide-react";
 import { AppShell } from "@/components/dealscan/app-shell";
-import { Squiggle, Tiki } from "@/components/dealscan/design-b";
-import { Button } from "@/components/ui/button";
+import { DMark } from "@/components/dealscan/brand-d";
 import { ScanSheet } from "@/components/dealscan/scan-sheet";
 import { useLocale } from "@/hooks/use-locale";
 import { pageTitle, translate } from "@/lib/i18n";
@@ -26,72 +25,74 @@ export const Route = createFileRoute("/")({
   component: ScannerPage,
 });
 
+// Phase 10 (maquette « Scanner ») : titre, le D avec son trait de lumière, une phrase, deux boutons et la ligne
+// « Importer par courriel » désactivée (à venir : aucun comportement, aucun appel).
 function ScannerPage() {
-  const [open, setOpen] = useState(false);
+  const [start, setStart] = useState<"camera" | "upload" | null>(null);
   const { t } = useLocale();
-  const accent = t("scanner.headlineAccent");
-  const word = t("design.heroWord");
-  const i = accent.indexOf(word);
   return (
-    <AppShell>
-      <section className="flex min-h-[68vh] flex-col items-center justify-center text-center">
-        {/* Cadre de visée à gros arrondis, Tiki qui encourage. */}
-        <div className="relative mb-7 flex h-52 w-52 items-center justify-center rounded-[44px] bg-card shadow-[0_6px_0_var(--ds-step)]">
-          <Tiki size={110} coin className="-mt-4" />
-          {[
-            "left-0 top-0 border-l-[6px] border-t-[6px] rounded-tl-[44px]",
-            "right-0 top-0 border-r-[6px] border-t-[6px] rounded-tr-[44px]",
-            "bottom-0 left-0 border-b-[6px] border-l-[6px] rounded-bl-[44px]",
-            "bottom-0 right-0 border-b-[6px] border-r-[6px] rounded-br-[44px]",
-          ].map((c) => (
-            <span key={c} className={`absolute h-14 w-14 border-ds-violet ${c}`} />
-          ))}
-          <span className="absolute inset-x-8 bottom-9 h-1 rounded-full bg-ds-yellow" />
-        </div>
-        <h1 data-testid="slogan" className="max-w-xs text-[32px] leading-[1.1]">
-          {t("scanner.headline")}{" "}
-          {i >= 0 ? (
-            <>
-              {accent.slice(0, i)}
-              <span className="relative inline-block text-primary">
-                {word}
-                <Squiggle />
-              </span>
-              {accent.slice(i + word.length)}
-            </>
-          ) : (
-            <span className="text-primary">{accent}</span>
-          )}
-        </h1>
-        <p data-testid="slogan-note" className="mt-4 max-w-xs text-muted-foreground">
+    <AppShell title={t("scanner.title")} accent={t("scanner.titleAccent")}>
+      <section className="flex flex-col items-center text-center">
+        <DMark size={124} className="mt-3" />
+        <p
+          data-testid="slogan"
+          className="mt-4 max-w-[20rem] text-[18px] leading-snug text-foreground"
+        >
+          {t("scanner.intro")}
+        </p>
+        <p data-testid="slogan-note" className="mt-1 text-[10.5px] text-muted-foreground">
           {t("scanner.lead")}
         </p>
-        <Button
-          type="button"
-          variant="secondary"
-          size="lg"
-          onClick={() => setOpen(true)}
-          className="mt-8 text-lg"
-        >
-          <ScanLine className="h-6 w-6" aria-hidden="true" />
-          {t("scanner.cta")}
-        </Button>
-        <ul className="mt-10 flex flex-wrap justify-center gap-2 text-xs">
-          <li className="ds-chip ds-chip-muted">
-            <TrendingDown className="h-4 w-4" aria-hidden="true" />
-            {t("scanner.featureWatch")}
-          </li>
-          <li className="ds-chip ds-chip-watch">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            {t("scanner.featurePolicies")}
-          </li>
-          <li className="ds-chip ds-chip-yellow">
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-            {t("scanner.featureRefunds")}
-          </li>
-        </ul>
+        <div className="mt-6 w-full space-y-3.5">
+          <button
+            type="button"
+            data-testid="scanner-photo"
+            onClick={() => setStart("camera")}
+            className="grid h-[60px] w-full grid-cols-[2.5rem_1fr_2.5rem] items-center rounded-[14px] bg-ds-button px-3 text-[18px] font-bold text-white shadow-[0_6px_16px_rgba(96,16,236,0.28)] transition hover:brightness-110"
+          >
+            <Camera className="h-6 w-6 justify-self-center" strokeWidth={1.9} aria-hidden="true" />
+            <span>{t("scanner.takePhoto")}</span>
+            <ChevronRight
+              className="h-5 w-5 justify-self-center"
+              strokeWidth={2.6}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            data-testid="scanner-upload"
+            onClick={() => setStart("upload")}
+            className="ds-card grid h-[60px] w-full grid-cols-[2.5rem_1fr_2.5rem] items-center px-3 text-[18px] font-bold text-foreground transition hover:bg-accent"
+          >
+            <Upload className="h-6 w-6 justify-self-center" strokeWidth={1.9} aria-hidden="true" />
+            <span>{t("scanner.importFile")}</span>
+            <ChevronRight
+              className="h-5 w-5 justify-self-center"
+              strokeWidth={2.6}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            disabled
+            data-testid="scanner-email"
+            className="grid h-[60px] w-full cursor-not-allowed grid-cols-[2.5rem_1fr_auto] items-center gap-1 rounded-[14px] border border-border bg-ds-teal-soft/60 px-3 text-[17px] text-muted-foreground"
+          >
+            <Mail className="h-6 w-6 justify-self-center" strokeWidth={1.7} aria-hidden="true" />
+            <span className="text-left">{t("scanner.importEmail")}</span>
+            <span className="rounded-full bg-ds-yellow-soft px-2.5 py-1 text-[13px] font-semibold text-ds-ink-2">
+              {t("scanner.soon")}
+            </span>
+          </button>
+        </div>
       </section>
-      <ScanSheet open={open} onOpenChange={setOpen} />
+      <ScanSheet
+        open={start !== null}
+        onOpenChange={(o) => {
+          if (!o) setStart(null);
+        }}
+        startWith={start ?? undefined}
+      />
     </AppShell>
   );
 }
