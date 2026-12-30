@@ -1,2 +1,6 @@
 # Real receipt transcription: kept locally only
 controles/ticket.json
+
+# Maquettes de référence du fondateur (contiennent de vraies marques) : jamais versionnées.
+docs/design-reference/
+source/docs/design-reference/

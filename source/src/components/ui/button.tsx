@@ -4,27 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-// Phase 9 (Direction B) : pilules, ombre « marche », zone tactile ≥ 44 px. Logique inchangée.
+// Phase 10 (maquettes) : coins arrondis modérés, violet en dégradé, ombre légère, zone tactile ≥ 44 px.
+// Logique inchangée.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold cursor-pointer transition-[transform,box-shadow,background-color] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ds-violet disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[14px] text-sm font-semibold cursor-pointer transition-[transform,box-shadow,background-color,filter] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ds-violet disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_6px_0_var(--ds-violet-dark)] hover:bg-[var(--ds-violet-light)] active:translate-y-[3px] active:shadow-[0_3px_0_var(--ds-violet-dark)] mb-[6px]",
+          "bg-primary bg-ds-button text-primary-foreground shadow-[0_6px_16px_rgba(106,10,216,0.28)] hover:brightness-110 active:translate-y-[1px]",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-[0_5px_0_#8f1a2e] active:translate-y-[3px] active:shadow-[0_2px_0_#8f1a2e] mb-[5px]",
+          "bg-destructive text-destructive-foreground shadow-[0_4px_12px_rgba(200,36,63,0.22)] active:translate-y-[1px]",
         outline:
-          "border-2 border-primary bg-card text-primary hover:bg-accent active:translate-y-[2px]",
+          "border border-border bg-card text-primary shadow-[var(--ds-shadow-step)] hover:bg-accent active:translate-y-[1px]",
         secondary:
-          "bg-ds-yellow text-ds-ink shadow-[0_5px_0_var(--ds-yellow-dark)] hover:brightness-105 active:translate-y-[3px] active:shadow-[0_2px_0_var(--ds-yellow-dark)] mb-[5px]",
+          "border border-border bg-card text-foreground shadow-[var(--ds-shadow-step)] hover:bg-accent active:translate-y-[1px]",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default: "h-12 px-5",
         sm: "h-11 px-4 text-sm",
-        lg: "h-[58px] px-8 text-base",
+        lg: "h-14 px-6 text-base",
         icon: "h-11 w-11",
       },
     },
