@@ -3,9 +3,12 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Camera, FileText, FlaskConical, Receipt } from "lucide-react";
+import { ArrowLeft, Camera, ChevronRight, FlaskConical, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/dealscan/app-shell";
+import { StoreBadge } from "@/components/dealscan/brand-d";
+import { getMyWalletV1 } from "@/lib/v1/wallet-v1.functions";
+import { isPossible } from "@/lib/v1/wallet-v1";
 import { OriginalDocumentButton } from "@/components/dealscan/original-document";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,8 +39,18 @@ const STATUS_TONE = {
   warning: "ds-chip ds-chip-neutral",
 } as const;
 
-function SimulatedBadge() {
+function SimulatedBadge({ compact = false }: { compact?: boolean }) {
   const { t } = useLocale();
+  if (compact)
+    return (
+      <span
+        data-testid="simulated-badge"
+        className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+      >
+        <FlaskConical className="h-3 w-3" aria-hidden="true" />
+        {t("v1.simulatedBadge")}
+      </span>
+    );
   return (
     <span data-testid="simulated-badge" className="ds-chip bg-secondary text-secondary-foreground">
       <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
@@ -73,15 +86,36 @@ function AnalyzeButton({ receiptId }: { receiptId: string }) {
   );
 }
 
+type TicketFilter = "all" | "watched" | "toConfirm";
+const FILTERS: { key: TicketFilter; label: MessageKey }[] = [
+  { key: "all", label: "v1.tickets.filterAll" },
+  { key: "watched", label: "v1.tickets.filterWatched" },
+  { key: "toConfirm", label: "v1.tickets.filterToConfirm" },
+];
+
+/** Potentiel « à confirmer » de chaque ticket, lu dans le Wallet déjà calculé par le serveur (même cache). */
+function usePotentialByReceipt() {
+  const { user } = useAuth();
+  const get = useServerFn(getMyWalletV1);
+  const q = useQuery({ queryKey: ["v1-wallet", user?.id], enabled: !!user, queryFn: () => get() });
+  const map = new Map<string, number>();
+  for (const o of q.data?.lines ?? [])
+    if (o.receiptId && isPossible(o.status))
+      map.set(o.receiptId, (map.get(o.receiptId) ?? 0) + o.potentialCents);
+  return map;
+}
+
 export function V1TicketList() {
   const { user } = useAuth();
-  const { t, tn, money, day, date, code } = useLocale();
+  const { t, money, day, date } = useLocale();
   const list = useServerFn(listMyReceiptsV1);
   const { data, isPending, error } = useQuery({
     queryKey: ["v1-receipts", user?.id],
     enabled: !!user,
     queryFn: () => list(),
   });
+  const potentials = usePotentialByReceipt();
+  const [filter, setFilter] = useState<TicketFilter>("all");
   if (isPending)
     return (
       <div className="space-y-3">
@@ -95,65 +129,140 @@ export function V1TicketList() {
     return (
       <EmptyState icon={Receipt} title={t("tickets.emptyTitle")} text={t("tickets.emptyText")} />
     );
+  const shown = data.filter((r) =>
+    filter === "all"
+      ? true
+      : filter === "watched"
+        ? r.watched > 0
+        : (potentials.get(r.id) ?? 0) > 0,
+  );
   return (
-    <ul className="space-y-3" data-testid="v1-ticket-list">
-      {data.map((r) => (
-        <li
-          key={r.id}
-          className="relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 ds-card p-4"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] border-ds-ink bg-ds-yellow-soft text-ds-ink"
+    <div className="space-y-4">
+      <div
+        role="group"
+        aria-label={t("v1.tickets.filters")}
+        className="flex justify-between gap-2"
+        data-testid="v1-ticket-filters"
+      >
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            aria-pressed={filter === f.key}
+            data-testid={`v1-ticket-filter-${f.key}`}
+            onClick={() => setFilter(f.key)}
+            className={`h-11 whitespace-nowrap rounded-[12px] px-3.5 text-[15px] font-semibold tracking-tight transition-colors ${f.key === "all" ? "min-w-[84px]" : "flex-1"} ${filter === f.key ? "bg-ds-button text-white shadow-[0_4px_12px_rgba(96,16,236,0.25)]" : "border border-border bg-card text-foreground hover:bg-accent"}`}
           >
-            <FileText className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 space-y-1">
-            <Link
-              to="/tickets/$receiptId"
-              params={{ receiptId: r.id }}
-              className="block truncate font-display text-base after:absolute after:inset-0 after:rounded-[28px]"
-            >
-              {r.merchant ?? t("tickets.unknownMerchant")}
-            </Link>
-            <p className="text-sm text-muted-foreground">
-              {r.purchaseDate
-                ? `${t("tickets.purchasedOn", { date: day(r.purchaseDate) })} · `
-                : ""}
-              {t("tickets.importedOn", {
-                date: date(r.createdAt, { day: "numeric", month: "long" }),
-              })}
-              {r.totalCents != null ? ` · ${money(r.totalCents, r.currency)}` : ""}
-            </p>
-            {r.lines > 0 ? (
-              <p className="text-xs text-foreground">
-                {tn("v1.lines", r.lines)} · {tn("v1.watched", r.watched)}
-              </p>
-            ) : null}
-            {r.failureCode ? (
-              <p className="text-xs text-muted-foreground">
-                {t(receiptFailureKey(r.status, r.failureCode))}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span
-                data-testid="v1-receipt-status"
-                className={STATUS_TONE[receiptStatusTone(r.status, r.failureCode)]}
+            {t(f.label)}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <p
+          className="ds-card p-4 text-sm text-muted-foreground"
+          data-testid="v1-ticket-filter-empty"
+        >
+          {t("v1.tickets.filterEmpty")}
+        </p>
+      ) : (
+        <ul className="space-y-3" data-testid="v1-ticket-list">
+          {shown.map((r) => {
+            const potential = potentials.get(r.id) ?? 0;
+            const name = r.merchant ?? r.merchantRaw;
+            return (
+              <li
+                key={r.id}
+                className="relative ds-card px-3.5 pb-3 pt-3.5"
+                data-testid="v1-ticket-card"
               >
-                {t(receiptStatusKey(r.status, r.failureCode))}
-              </span>
-              {r.simulated ? <SimulatedBadge /> : null}
-            </div>
-            {r.status === "pending_analysis" ? (
-              <div className="space-y-2 pt-1">
-                <p className="text-xs text-muted-foreground">{t("v1.pendingOcr")}</p>
-                <AnalyzeButton receiptId={r.id} />
-              </div>
-            ) : null}
-          </div>
-        </li>
-      ))}
-    </ul>
+                <div className="flex items-start gap-3">
+                  <StoreBadge name={name} size={56} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          to="/tickets/$receiptId"
+                          params={{ receiptId: r.id }}
+                          className="block truncate text-[18px] font-bold leading-tight after:absolute after:inset-0 after:rounded-[20px]"
+                        >
+                          {r.merchant ?? t("tickets.unknownMerchant")}
+                        </Link>
+                        <p className="text-[15px] leading-snug text-muted-foreground">
+                          {r.purchaseDate
+                            ? day(r.purchaseDate, {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })
+                            : t("tickets.importedOn", {
+                                date: date(r.createdAt, { day: "numeric", month: "long" }),
+                              })}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                        {r.totalCents != null ? (
+                          <span className="text-[19px] font-bold leading-none">
+                            {money(r.totalCents, r.currency)}
+                          </span>
+                        ) : null}
+                        <ChevronRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+                      </div>
+                    </div>
+                    {r.failureCode ? (
+                      <p className="text-xs text-muted-foreground">
+                        {t(receiptFailureKey(r.status, r.failureCode))}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1.5">
+                      {potential > 0 ? (
+                        <span
+                          className="ds-chip ds-chip-watch px-3 py-1 text-[14px]"
+                          data-testid="v1-receipt-chip-to-confirm"
+                        >
+                          {t("v1.tickets.chipToConfirm")}
+                        </span>
+                      ) : r.watched > 0 ? (
+                        <span
+                          className="ds-chip ds-chip-watch px-3 py-1 text-[14px]"
+                          data-testid="v1-receipt-chip-watched"
+                        >
+                          {t("v1.tickets.chipWatched")}
+                        </span>
+                      ) : (
+                        <span
+                          data-testid="v1-receipt-status"
+                          className={STATUS_TONE[receiptStatusTone(r.status, r.failureCode)]}
+                        >
+                          {t(receiptStatusKey(r.status, r.failureCode))}
+                        </span>
+                      )}
+                      {r.simulated ? <SimulatedBadge compact /> : null}
+                    </div>
+                  </div>
+                </div>
+                {potential > 0 ? (
+                  <p
+                    className="mt-3 flex items-baseline gap-3 border-t border-border pl-1 pt-2.5 text-[14px] text-foreground"
+                    data-testid="v1-ticket-potential"
+                  >
+                    <span className="text-[17px] font-bold text-primary">
+                      +{money(potential, r.currency)}
+                    </span>
+                    {t("v1.tickets.potentialLabel")}
+                  </p>
+                ) : null}
+                {r.status === "pending_analysis" ? (
+                  <div className="space-y-2 pt-2">
+                    <p className="text-xs text-muted-foreground">{t("v1.pendingOcr")}</p>
+                    <AnalyzeButton receiptId={r.id} />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 

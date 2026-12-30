@@ -2,9 +2,10 @@
 // DealScan ne dit jamais si un achat donne droit à un ajustement : c'est à confirmer en magasin.
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, ChevronRight, ExternalLink, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/dealscan/app-shell";
 import { Input } from "@/components/ui/input";
+import { MapleLeaf, StoreBadge } from "@/components/dealscan/brand-d";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
 import { CA_V4, findPolicy, searchPolicies, type V1Policy } from "@/lib/v1/policies-v1";
@@ -25,8 +26,22 @@ function windowText(t: T, p: V1Policy) {
   });
 }
 
-function StatusBadge({ status }: { status: V1Policy["status"] }) {
+function StatusBadge({
+  status,
+  compact = false,
+}: {
+  status: V1Policy["status"];
+  compact?: boolean;
+}) {
   const { t } = useLocale();
+  if (compact)
+    return (
+      <span
+        className={`text-[11px] font-medium ${status === "confirmed_scope" ? "text-ds-success-text" : "text-muted-foreground"}`}
+      >
+        {t(statusKey(status))}
+      </span>
+    );
   const tone = status === "confirmed_scope" ? "ds-chip-success" : "ds-chip-yellow";
   return <span className={`ds-chip ${tone}`}>{t(statusKey(status))}</span>;
 }
@@ -36,44 +51,71 @@ export function V1PoliciesPage() {
   const [q, setQ] = useState("");
   const list = searchPolicies(CA_V4.policies, q);
   return (
-    <AppShell title={t("nav.policies")}>
-      <div data-testid="v1-policies" className="space-y-4">
-        <p className="text-sm text-muted-foreground">{t("v1.policies.intro")}</p>
+    <AppShell title={t("nav.policies")} accent={t("nav.policies")}>
+      <div data-testid="v1-policies" className="space-y-3">
+        <p className="-mt-4 pb-1 text-[20px] font-bold leading-tight text-foreground">
+          {t("v1.policies.subtitle")}
+        </p>
+        {/* Pays : la bibliothèque CA V4 ne couvre que le Canada (un seul choix, rien d'autre ne change). */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <label htmlFor="v1-policies-country" className="sr-only">
+            {t("v1.policies.country")}
+          </label>
+          <MapleLeaf
+            size={22}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
+          />
+          <select
+            id="v1-policies-country"
+            data-testid="v1-policies-country"
+            value="CA"
+            onChange={() => undefined}
+            className="h-12 w-full appearance-none rounded-[14px] border border-border bg-card pl-[52px] pr-10 text-[17px] font-bold text-foreground shadow-[var(--ds-shadow-step)]"
+          >
+            <option value="CA">{t("v1.policies.canada")}</option>
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground"
+            strokeWidth={2.4}
+            aria-hidden="true"
+          />
+        </div>
+        <div className="relative">
+          <Search
+            className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             aria-label={t("v1.policies.search")}
             placeholder={t("v1.policies.search")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="pl-9"
+            className="h-12 rounded-[14px] bg-card pl-12 text-[16px]"
           />
         </div>
-        <p className="text-xs text-muted-foreground" data-testid="v1-policies-count">
-          {t("v1.policies.count", { n: list.length, version: CA_V4.version ?? "?" })}
-        </p>
         {list.length ? (
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {list.map((p) => (
               <li key={p.id}>
                 <Link
                   to="/politiques/$policyId"
                   params={{ policyId: p.id }}
-                  className="flex items-center gap-3 ds-card p-4"
+                  className="flex items-center gap-3.5 ds-card py-2.5 pl-3.5 pr-3"
+                  data-testid="v1-policy-row"
                 >
+                  <StoreBadge name={p.merchant} size={48} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{p.merchant}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {windowText(t, p)}
-                      {p.memberDays != null
-                        ? ` · ${t("v1.policies.memberDays", { days: p.memberDays })}`
-                        : ""}
+                    <p className="truncate text-[18px] font-bold leading-tight">{p.merchant}</p>
+                    <p className="text-[15px] leading-tight text-foreground">
+                      {t("v1.policies.consult")}
                     </p>
-                    <div className="mt-1.5">
-                      <StatusBadge status={p.status} />
-                    </div>
+                    <StatusBadge status={p.status} compact />
                   </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <ChevronRight
+                    className="h-5 w-5 text-foreground"
+                    strokeWidth={2.6}
+                    aria-hidden="true"
+                  />
                 </Link>
               </li>
             ))}
@@ -85,6 +127,13 @@ export function V1PoliciesPage() {
             text={t("v1.policies.noneText")}
           />
         )}
+        {/* Mentions de la bibliothèque, en petit, sous la liste (la maquette n'en a pas). */}
+        <p className="pt-1 text-[11px] leading-snug text-muted-foreground">
+          {t("v1.policies.intro")}
+        </p>
+        <p className="text-[11px] text-muted-foreground" data-testid="v1-policies-count">
+          {t("v1.policies.count", { n: list.length, version: CA_V4.version ?? "?" })}
+        </p>
       </div>
     </AppShell>
   );
