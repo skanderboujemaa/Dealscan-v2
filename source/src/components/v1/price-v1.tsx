@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FlaskConical, Paperclip } from "lucide-react";
-import { DollarBadge } from "@/components/dealscan/design-b";
+import { FlaskConical, Paperclip, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,10 +66,10 @@ export function ItemPriceV1({
       {opp ? (
         <div
           data-testid="v1-opportunity"
-          className="rounded-[20px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-3 text-sm text-ds-ink"
+          className="rounded-[16px] border border-border bg-ds-yellow-soft p-3 text-sm text-ds-ink"
         >
-          <p className="flex items-center gap-3 font-display text-base">
-            <DollarBadge size={36} />
+          <p className="flex items-center gap-2 text-base font-bold text-primary">
+            <TrendingDown className="h-5 w-5" aria-hidden="true" />
             {t("v1.opportunity.title", { amount: money(opp.potentialCents, currency) })}
           </p>
           {possible ? null : (

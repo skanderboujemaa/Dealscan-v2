@@ -45,7 +45,10 @@ function PrivacyPage() {
         {t("privacy.back")}
       </Link>
       <h1 className="text-2xl font-extrabold tracking-tight">{t("privacy.title")}</h1>
-      <p role="note" className="rounded-[20px] border-2 border-ds-yellow-dark bg-ds-yellow-soft p-3 text-sm text-ds-ink">
+      <p
+        role="note"
+        className="rounded-[16px] border border-border bg-ds-yellow-soft p-3 text-sm text-ds-ink"
+      >
         {t("privacy.draft")}
       </p>
       <section className="space-y-1">

@@ -328,6 +328,22 @@ Limites : le contenu des politiques (conditions, exclusions, notes) et les texte
    `@font-face { font-family: "Sora"; font-weight: 800; font-display: swap; src: url("/fonts/Sora-ExtraBold.woff2") format("woff2"); }`
    Les jetons `--ds-font-display` et `--ds-font-text` les utilisent alors automatiquement.
 
+## V1 — Phase 10 : refonte visuelle selon les maquettes du fondateur (fait, apparence seulement)
+
+- Couleurs relevées sur les maquettes (fond #F7F0FE, texte #1A0964, violet #7C0CFC, dégradé du D #B46CFA → #34067F),
+  cartes blanches ou lilas, ombres légères, coins arrondis modérés ; polices système.
+- « D » dessiné en code (`src/components/dealscan/brand-d.tsx`) avec un trait de lumière animé, coupé par
+  `prefers-reduced-motion`. En-tête : carré D, « DealScan », feuille d'érable, cloche, initiales.
+- Barre du bas : Accueil, Scanner, Mes tickets, Wallet, Politiques ; libellés toujours visibles.
+- Accueil (« Bonjour » + prénom si connu, grand D = bouton de scan, « À confirmer en magasin »), Scanner,
+  Mes tickets (filtres), Wallet (carte violette, « Remboursements obtenus », coupons en dessous), Politiques.
+- Mascotte Tiki, étoiles, pièces et confettis retirés des écrans utilisateur (le fichier `design-b.tsx` reste,
+  non utilisé, en attendant un accord écrit pour le supprimer).
+- Pastilles d'enseigne et photos de produit : fichiers locaux `public/brands-local/stores|products/<slug>`
+  (ignorés par git), sinon une lettre ou une icône neutre. Maquettes : `docs/design-reference/` ignoré par git.
+- Phase 10b (fidélité) : couleurs relevées pixel par pixel sur les maquettes ; le D avec son faisceau aussi dans la
+  carte Wallet ; barre du bas en 5 colonnes égales ; mentions obligatoires gardées en petit.
+
 ## Avant le lancement (à faire)
 
 - Réserver le bouton « Lancer la tâche maintenant » (outils de test) à l'admin ; aujourd'hui tout compte local

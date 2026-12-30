@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Gift, QrCode, Store, Tag, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Confetti, StarBadge, Tiki } from "@/components/dealscan/design-b";
+import { DMark } from "@/components/dealscan/brand-d";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocale } from "@/hooks/use-locale";
 import type { MessageKey } from "@/lib/i18n";
@@ -110,9 +110,9 @@ export function BrandOfferTeaser() {
         <span className="block text-xs text-muted-foreground">{t("v1.protect.pendingChoice")}</span>
       </span>
       {bonus > 0 ? (
-        <StarBadge size={64} testId="v1-home-offer-star">
+        <span className="ds-chip ds-chip-watch shrink-0 font-bold" data-testid="v1-home-offer-star">
           {t("design.bonusShort", { amount: money(bonus, "CAD") })}
-        </StarBadge>
+        </span>
       ) : null}
     </Link>
   );
@@ -235,7 +235,6 @@ export function RewardFullScreen({
         data-mode="celebrate"
         className="ds-rays fixed inset-0 z-50 flex flex-col items-center overflow-y-auto px-5 pb-8 pt-6 text-white"
       >
-        <Confetti />
         <div className="flex w-full max-w-md justify-end">
           <button
             type="button"
@@ -246,7 +245,9 @@ export function RewardFullScreen({
             <X className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
-        <Tiki size={120} mood="fête" className="relative" />
+        <span className="relative mt-2 flex h-32 w-32 items-center justify-center rounded-[32px] bg-white shadow-[0_12px_28px_rgba(20,0,60,0.25)]">
+          <DMark size={78} />
+        </span>
         <h2 className="relative mt-2 text-[54px] leading-none" data-testid="v1-bravo">
           <span className="text-white">{t("v1.protect.bravoWord")}</span>
           <span className="text-ds-yellow">{t("v1.protect.bravoMark")}</span>
@@ -254,7 +255,7 @@ export function RewardFullScreen({
         <p className="relative mt-2 text-center text-base font-semibold text-white">
           {t("v1.protect.bravoText", { brand: reward.brandName })}
         </p>
-        <div className="relative mt-5 w-full max-w-sm -rotate-2 space-y-3 rounded-[28px] border-[3px] border-ds-teal bg-white p-4 text-ds-ink shadow-[0_8px_0_var(--ds-teal-dark)]">
+        <div className="relative mt-5 w-full max-w-sm space-y-3 rounded-[24px] bg-white p-4 text-ds-ink shadow-[0_12px_28px_rgba(20,0,60,0.25)]">
           <FictiveNotice />
           <div className="flex items-end justify-between gap-2">
             <span className="min-w-0 truncate font-display text-lg">{reward.brandName}</span>
@@ -402,7 +403,6 @@ export function ProtectChoiceScreen({ eventId }: { eventId: string }) {
         <h1 className="min-w-0 flex-1 text-[26px] leading-tight">
           {t("v1.protect.title", { brand: display.name, amount: money(e.dropCents, "CAD") })}
         </h1>
-        <Tiki size={64} coin className="shrink-0" />
       </div>
       <p className="text-sm text-muted-foreground">
         {t("v1.protect.intro", { brand: display.name, item: e.productLabel })}
@@ -443,10 +443,11 @@ export function ProtectChoiceScreen({ eventId }: { eventId: string }) {
           </button>
           <div className="ds-brand-card relative p-3 pt-4" data-testid="v1-coupon-offer">
             {bonus > 0 ? (
-              <span className="absolute -right-3 -top-7 z-10">
-                <StarBadge size={92} tilt={10} testId="v1-bonus-star">
-                  {t("v1.protect.bonusOffered", { amount: money(bonus, "CAD") })}
-                </StarBadge>
+              <span
+                className="absolute -top-3 right-4 z-10 rounded-full bg-ds-button px-3 py-1 text-xs font-bold text-white shadow-[0_4px_12px_rgba(106,10,216,0.3)]"
+                data-testid="v1-bonus-star"
+              >
+                {t("v1.protect.bonusOffered", { amount: money(bonus, "CAD") })}
               </span>
             ) : null}
             <BrandBanner banner={display.banner} name={display.name} arch />
